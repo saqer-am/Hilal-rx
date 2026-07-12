@@ -26,8 +26,6 @@ from pydantic import BaseModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core.fixtures import patients as fixture_patients
-from core.fixtures import windows as fixture_windows
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.solve import solve
 from core.window import build_window
@@ -35,6 +33,9 @@ from core.window import build_window
 app = FastAPI(title="HILAL Rx", version="0.1.0")
 
 # Lovable calls this from the browser. Set CORS on DAY 1, not day 5.
+from api.calendar_routes import router as calendar_router  # noqa: E402
+from api.override_routes import router as override_router  # noqa: E402
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],          # tighten before any real use
@@ -60,94 +61,21 @@ def _audit(case: dict, actor: str, action: str, detail: str = "") -> None:
     )
 
 
-def _constraint_lines(p) -> list[str]:
-    lines = [f"Route: {p.route}", f"Doses per day: {p.doses_per_day}"]
-
-    if p.forced_anchor:
-        lines.append(f"Anchor: {p.forced_anchor}")
-    if p.food_state.value != "any":
-        lines.append(f"Food state: {p.food_state.value.replace('_', ' ')}")
-    if p.min_gap_after_food_min:
-        lines.append(f"Minimum gap after food: {p.min_gap_after_food_min} min")
-    if p.min_gap_before_food_min:
-        lines.append(f"Minimum gap before food: {p.min_gap_before_food_min} min")
-    if p.min_interval_min:
-        lines.append(f"Minimum interval: {p.min_interval_min} min")
-    if p.max_interval_min:
-        lines.append(f"Maximum interval: {p.max_interval_min} min")
-    if p.preferred_window:
-        lines.append(f"Preference: {p.preferred_window} in eating window")
-    if p.spacing_conflicts:
-        for sc in p.spacing_conflicts:
-            lines.append(
-                f"Spacing: >= {sc.min_separation_h:g} h from tag '{sc.with_tag}'"
-            )
-    if p.fasting_hazard:
-        lines.append(f"Escalation flag: {p.fasting_hazard}")
-    if "narrow_therapeutic_index" in p.tags:
-        lines.append("Escalation flag: narrow therapeutic index")
-
-    return lines
-
-
-def _profile_payload(p) -> dict:
-    return {
-        "id": p.id,
-        "name_en": p.name_en,
-        "name_ar": p.name_ar,
-        "route": p.route,
-        "doses_per_day": p.doses_per_day,
-        "food_state": p.food_state.value,
-        "min_gap_after_food_min": p.min_gap_after_food_min,
-        "min_gap_before_food_min": p.min_gap_before_food_min,
-        "min_interval_min": p.min_interval_min,
-        "max_interval_min": p.max_interval_min,
-        "forced_anchor": p.forced_anchor,
-        "preferred_window": p.preferred_window,
-        "fasting_hazard": p.fasting_hazard,
-        "tags": p.tags,
-        "spacing_conflicts": [sc.__dict__ for sc in p.spacing_conflicts],
-        "status": p.status.value,
-        "source_document": p.source_document,
-        "source_section": p.source_section,
-        "rule_version": p.rule_version,
-        "verified_by": p.verified_by,
-        "verified_at": p.verified_at,
-        "escalates": p.escalates,
-        "constraint_summary": _constraint_lines(p),
-    }
-
-
 class CaseIn(BaseModel):
     city: str = "Riyadh"
     iftar: str = "18:12"
     suhoor_end: str = "05:04"
-    window_key: str | None = None
     medication_ids: list[str]
     demo_mode: bool = True
-    auto_refer: bool = False
 
 
 @app.post("/api/case")
 def create_case(body: CaseIn):
-    if not body.medication_ids:
-        raise HTTPException(422, "at least one medication profile is required")
-
     missing = [m for m in body.medication_ids if m not in PROFILES]
     if missing:
         raise HTTPException(404, f"unknown medication profiles: {missing}")
 
-    city = body.city
-    iftar, suhoor_end = body.iftar, body.suhoor_end
-    if body.window_key:
-        all_windows = fixture_windows()
-        if body.window_key not in all_windows:
-            raise HTTPException(404, f"unknown window fixture: {body.window_key}")
-        chosen = all_windows[body.window_key]
-        city = chosen["city"]
-        iftar, suhoor_end = chosen["iftar"], chosen["suhoor_end"]
-
-    w = build_window(iftar, suhoor_end)
+    w = build_window(body.iftar, body.suhoor_end)
     profiles = [PROFILES[m] for m in body.medication_ids]
 
     try:
@@ -160,9 +88,7 @@ def create_case(body: CaseIn):
     CASES[cid] = {
         "case_id": cid,
         "status": result.status,
-        "city": city,
         "window": w.as_dict(),
-        "window_key": body.window_key,
         "medication_ids": body.medication_ids,
         "demo_mode": body.demo_mode,
         "result": result,
@@ -171,34 +97,29 @@ def create_case(body: CaseIn):
     }
     _audit(CASES[cid], "system", "SOLVED",
            "feasible" if result.feasible else "UNSAT")
-
-    if body.auto_refer:
-        _issue_review_link(cid, CASES[cid], actor="system")
-
     return _view(cid, pharmacist=False)
 
 
 def _view(cid: str, *, pharmacist: bool) -> dict:
     c = CASES[cid]
     r: object = c["result"]
-    approved = c["status"] in ("APPROVED", "CALENDAR_REMINDERS_CREATED")
+    approved = c["status"] in (
+        "APPROVED",
+        "APPROVED_WITH_OVERRIDE",
+        "PHARMACIST_PRESCRIBED",
+        "CALENDAR_REMINDERS_CREATED",
+    )
 
     out = {
         "case_id": cid,
         "status": c["status"],
-        "city": c["city"],
         "window": c["window"],
-        "window_key": c["window_key"],
-        "medication_ids": c["medication_ids"],
-        "medications": [_profile_payload(PROFILES[i]) for i in c["medication_ids"]],
         "feasible": r.feasible,
         "escalations": r.escalations,
         "demo_warning": r.demo_warning,
         "blocking_constraints": r.blocking_constraints,
         "proof": r.proof,
-        "review_url": c.get("review", {}).get("review_url"),
-        "refer_endpoint": f"/api/case/{cid}/refer",
-        "reminders_endpoint": f"/api/case/{cid}/reminders",
+        "provenance": c.get("review", {}).get("override_provenance"),
     }
 
     # GATE: the patient never sees actionable times before approval.
@@ -226,23 +147,18 @@ def refer(cid: str):
     """Mint a single-use magic link. n8n picks this up and emails it."""
     if cid not in CASES:
         raise HTTPException(404, "no such case")
-    review = _issue_review_link(cid, CASES[cid], actor="patient")
-    return review
+    c = CASES[cid]
 
-
-def _issue_review_link(cid: str, c: dict, *, actor: str) -> dict:
     token = secrets.token_urlsafe(32)
     TOKENS[hashlib.sha256(token.encode()).hexdigest()] = cid
-    review_url = f"/review/{token}"
     c["review"] = {
-        "review_url": review_url,
         "expires_at": (datetime.now(timezone.utc) + timedelta(hours=72)).isoformat(),
         "decided_at": None,
     }
     c["status"] = "PHARMACIST_REVIEW_REQUIRED"
-    _audit(c, actor, "REFERRED", "magic link issued")
+    _audit(c, "patient", "REFERRED", "magic link issued")
 
-    return {"review_url": review_url, "expires_in_h": 72}
+    return {"review_url": f"/review/{token}", "expires_in_h": 72}
 
 
 def _case_for_token(token: str) -> tuple[str, dict]:
@@ -278,6 +194,10 @@ class Decision(BaseModel):
     rescue_id: str | None = None
 
 
+# Mount specific pharmacist-authority routes before the generic decision route.
+app.include_router(override_router)
+
+
 @app.post("/api/review/{token}/{decision}")
 def decide(token: str, decision: str, body: Decision = Decision()):
     if decision not in ("approve", "revise", "reject", "select-rescue"):
@@ -302,6 +222,10 @@ def decide(token: str, decision: str, body: Decision = Decision()):
     c["status"] = {"approve": "APPROVED",
                    "revise": "REVISED",
                    "reject": "REJECTED"}[decision]
+    if c["status"] == "APPROVED":
+        from core.override import provenance
+
+        c["review"]["override_provenance"] = provenance([], None)
     c["review"]["decided_at"] = datetime.now(timezone.utc).isoformat()
     TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)   # single use
     _audit(c, "pharmacist", c["status"], body.note)
@@ -315,7 +239,8 @@ def reminders(cid: str):
         raise HTTPException(404, "no such case")
     c = CASES[cid]
 
-    if c["status"] != "APPROVED":
+    approvable = {"APPROVED", "APPROVED_WITH_OVERRIDE", "PHARMACIST_PRESCRIBED"}
+    if c["status"] not in approvable:
         raise HTTPException(
             403,
             f"reminders require pharmacist approval. Case status is "
@@ -342,47 +267,163 @@ def audit(cid: str):
 
 @app.get("/api/profiles")
 def profiles():
-    return [_profile_payload(p) for p in PROFILES.values()]
+    return [
+        {"id": p.id, "name_en": p.name_en, "name_ar": p.name_ar,
+         "status": p.status.value}
+        for p in PROFILES.values()
+    ]
 
 
-@app.get("/api/windows")
-def windows():
-    return fixture_windows()
+# =====================================================================
+#  ADHAN ENGINE — calibrate once, compute every day
+# =====================================================================
+#
+# The user does NOT log prayer times. They calibrate ONCE (city + method +
+# offsets to match their local mosque) and every day of the fast is derived.
+#
+# The window MOVES daily, so feasibility MOVES daily. See /api/month.
+
+from datetime import date as _Date  # noqa: E402
+
+from core.adhan import (  # noqa: E402
+    CITIES,
+    METHODS as ADHAN_METHODS,
+    Calibration,
+    WindowImplausible,
+    day_window,
+    drift,
+)
+from core.month import solve_month  # noqa: E402
 
 
-@app.get("/api/demo/patients")
-def demo_patients():
-    out = {}
-    all_windows = fixture_windows()
-    for key, p in fixture_patients().items():
-        window_key = p["window"]
-        out[key] = {
-            **p,
-            "key": key,
-            "window_detail": all_windows.get(window_key),
-            "medications": [_profile_payload(PROFILES[i]) for i in p["medication_ids"]],
-        }
-    return out
+class CalibrationIn(BaseModel):
+    city: str = "Riyadh"
+    method: str = "UmmAlQura"
+    fajr_offset_min: int = 0        # nudge to match the user's actual mosque
+    maghrib_offset_min: int = 0
+    lat: float | None = None        # for a city not in the bundled list
+    lon: float | None = None
+    tz: str | None = None
 
-
-@app.get("/api/demo/patients/{key}")
-def demo_patient(key: str):
-    all_patients = demo_patients()
-    if key not in all_patients:
-        raise HTTPException(404, f"unknown demo patient: {key}")
-    return all_patients[key]
-
-
-@app.post("/api/demo/patients/{key}/case")
-def create_demo_case(key: str):
-    all_patients = fixture_patients()
-    if key not in all_patients:
-        raise HTTPException(404, f"unknown demo patient: {key}")
-    p = all_patients[key]
-    return create_case(
-        CaseIn(
-            window_key=p["window"],
-            medication_ids=p["medication_ids"],
-            demo_mode=True,
+    def to_cal(self) -> Calibration:
+        return Calibration(
+            city=self.city, method=self.method,
+            fajr_offset_min=self.fajr_offset_min,
+            maghrib_offset_min=self.maghrib_offset_min,
+            lat=self.lat, lon=self.lon, tz=self.tz,
         )
-    )
+
+
+@app.get("/api/adhan/cities")
+def adhan_cities():
+    """Bundled cities. No geocoding API needed."""
+    return [
+        {"city": c, "lat": lat, "lon": lon, "tz": tz, "default_method": m}
+        for c, (lat, lon, tz, m) in sorted(CITIES.items())
+    ]
+
+
+@app.get("/api/adhan/methods")
+def adhan_methods():
+    """
+    Calculation methods differ on the solar angle defining Fajr (MWL 18 deg,
+    Umm al-Qura 18.5, ISNA 15, Egyptian 19.5). Same city, same day, up to
+    ~20 min apart. For an adhan app that is a rounding error. For HILAL it is
+    a medication constraint that moves. So the user picks.
+    """
+    return sorted(ADHAN_METHODS)
+
+
+class DayIn(CalibrationIn):
+    date: _Date
+
+
+@app.post("/api/adhan/day")
+def adhan_day(body: DayIn):
+    """One day's eating window, computed offline."""
+    try:
+        dw = day_window(body.to_cal(), body.date)
+    except (KeyError, WindowImplausible) as e:
+        raise HTTPException(422, str(e))
+    return {
+        "date": dw.date.isoformat(),
+        "fajr": dw.fajr,
+        "maghrib": dw.maghrib,
+        "window": dw.window.as_dict(),
+    }
+
+
+class MonthIn(CalibrationIn):
+    start_date: _Date
+    days: int = 30
+    medication_ids: list[str]
+    demo_mode: bool = True
+
+
+@app.post("/api/month")
+def month(body: MonthIn):
+    """
+    THE FEATURE.
+
+    Solve the regimen for EVERY DAY of the fast. The eating window shrinks as
+    the month progresses, so a regimen that fits on day 1 can be provably
+    impossible by day 15. HILAL names the day BEFORE the fast begins.
+    """
+    missing = [m for m in body.medication_ids if m not in PROFILES]
+    if missing:
+        raise HTTPException(404, f"unknown medication profiles: {missing}")
+
+    cal = body.to_cal()
+    profs = [PROFILES[m] for m in body.medication_ids]
+
+    try:
+        d = drift(cal, body.start_date, body.days)
+        m = solve_month(profs, cal, body.start_date, body.days,
+                        demo_mode=body.demo_mode)
+    except (KeyError, WindowImplausible) as e:
+        raise HTTPException(422, str(e))
+    except UnverifiedProfileError as e:
+        raise HTTPException(422, str(e))          # THE GATE still applies
+
+    fail = m.first_failure
+    return {
+        "calibration": {
+            "city": cal.city, "method": cal.method,
+            "fajr_offset_min": cal.fajr_offset_min,
+            "maghrib_offset_min": cal.maghrib_offset_min,
+        },
+        "drift": {
+            "first_window_min": d["first"].window.eating_window_min,
+            "last_window_min": d["last"].window.eating_window_min,
+            "shrinks_by_min": d["shrinks_by_min"],
+            "shortest_day": d["shortest"].date.isoformat(),
+        },
+        "all_feasible": m.all_feasible,
+        "all_infeasible": m.all_infeasible,
+        "first_failure_day": fail.day_index if fail else None,
+        "first_failure_date": fail.day.date.isoformat() if fail else None,
+        "first_failure_proof": fail.result.proof if fail else None,
+        "summary": m.summary(),
+        "days": [
+            {
+                "day": dr.day_index,
+                "date": dr.day.date.isoformat(),
+                "fajr": dr.day.fajr,
+                "maghrib": dr.day.maghrib,
+                "eating_window_min": dr.day.window.eating_window_min,
+                "fast_duration_min": dr.day.window.fast_duration_min,
+                "feasible": dr.feasible,
+                # NEVER release actionable times from here. Approval gate holds.
+                "escalations": dr.result.escalations,
+            }
+            for dr in m.days
+        ],
+        "notice": (
+            "DRAFT - NOT APPROVED. Per-day feasibility only. No actionable "
+            "medication times are released until a pharmacist has approved."
+        ),
+    }
+
+
+# offline adhan engine: calibration, drift, month-wide solve
+app.include_router(calendar_router)

@@ -68,7 +68,7 @@ def _wrap_proof(p: Profile, w: Window) -> str | None:
     return (
         f"  {p.name_en}:\n"
         f"    With all doses inside the eating window, the overnight interval\n"
-        f"    is at least  {DAY_MIN} min - {w.eating_window_min} min "
+        f"    is at least  {w.cycle_min} min - {w.eating_window_min} min "
         f"= {fmt_dur(w.fast_duration_min)} (the fast).\n"
         f"    Maximum permitted interval       = {fmt_dur(p.max_interval_min)}.\n"
         f"    {fmt_dur(w.fast_duration_min)} > {fmt_dur(p.max_interval_min)}"

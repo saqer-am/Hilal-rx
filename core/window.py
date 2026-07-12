@@ -50,8 +50,8 @@ class Window:
 
     iftar_wall: int          # minutes past midnight, day N
     suhoor_end_wall: int     # minutes past midnight, day N+1
-    eating_window_min: int   # W
-    fast_duration_min: int   # 1440 - W
+    eating_window_min: int   # W - TRUE elapsed minutes, DST-safe
+    fast_duration_min: int   # TRUE elapsed minutes, DST-safe
 
     # meal anchors, in minutes-from-iftar
     iftar_meal_start: int
@@ -63,6 +63,18 @@ class Window:
     def n_slots(self) -> int:
         return self.eating_window_min // SLOT_MIN
 
+    @property
+    def cycle_min(self) -> int:
+        """
+        The TRUE length of one dosing cycle: fast + eating window.
+
+        This is 1440 on a normal day, but 1380 or 1500 across a DST boundary.
+        The overnight-wrap constraint in solve.py MUST use this, not a
+        hardcoded 1440, or the wrap arithmetic is an hour out on two days a
+        year - and the wrap is exactly what the mid-month failure depends on.
+        """
+        return self.fast_duration_min + self.eating_window_min
+
     def to_wall(self, t: int) -> str:
         """minutes-from-iftar -> wall clock 'HH:MM'."""
         return min_to_hhmm(self.iftar_wall + t)
@@ -72,6 +84,39 @@ class Window:
         d["iftar"] = min_to_hhmm(self.iftar_wall)
         d["suhoor_end"] = min_to_hhmm(self.suhoor_end_wall)
         return d
+
+
+def build_window_exact(
+    iftar_wall_min: int,
+    suhoor_end_wall_min: int,
+    eating_window_min: int,
+    fast_duration_min: int,
+) -> Window:
+    """
+    Build a Window from TRUE elapsed minutes computed upstream from tz-aware
+    datetimes. DST-safe. This is the path core/adhan.py uses.
+
+    build_window() below derives the durations from wall-clock subtraction,
+    which is correct only when the day is exactly 1440 minutes long.
+    """
+    if eating_window_min <= 0 or fast_duration_min <= 0:
+        raise ValueError(
+            f"degenerate window: eating={eating_window_min} fast={fast_duration_min}"
+        )
+    if eating_window_min < IFTAR_MEAL_MIN + SUHOOR_MEAL_MIN:
+        raise ValueError(
+            f"eating window {eating_window_min} min cannot contain both meals"
+        )
+    return Window(
+        iftar_wall=iftar_wall_min,
+        suhoor_end_wall=suhoor_end_wall_min,
+        eating_window_min=eating_window_min,
+        fast_duration_min=fast_duration_min,
+        iftar_meal_start=0,
+        iftar_meal_end=IFTAR_MEAL_MIN,
+        suhoor_meal_start=eating_window_min - SUHOOR_MEAL_MIN,
+        suhoor_meal_end=eating_window_min,
+    )
 
 
 def build_window(iftar: str, suhoor_end: str) -> Window:

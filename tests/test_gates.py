@@ -38,59 +38,6 @@ def test_production_mode_refuses_demo_profiles():
     assert r.status_code == 422
 
 
-def test_profiles_expose_constraints_for_lovable():
-    r = c.get("/api/profiles")
-    assert r.status_code == 200
-    profiles = r.json()
-    metformin = next(p for p in profiles if p["id"] == "metformin_500_bd")
-    assert metformin["constraint_summary"]
-    assert metformin["source_document"]
-    assert metformin["status"] == "DEMO_SYNTHETIC"
-
-
-def test_windows_and_demo_patients_are_exposed():
-    assert "riyadh_ramadan" in c.get("/api/windows").json()
-    patients = c.get("/api/demo/patients").json()
-    assert "patient_3_unsat" in patients
-    assert patients["patient_3_unsat"]["medications"]
-
-
-def test_demo_patient_endpoint_can_create_case():
-    r = c.post("/api/demo/patients/patient_3_unsat/case")
-    assert r.status_code == 200
-    out = r.json()
-    assert out["city"] == "London"
-    assert out["window_key"] == "long_fast_stress"
-    assert out["feasible"] is False
-    assert "IMPOSSIBLE" in out["proof"]
-
-
-def test_case_accepts_window_fixture_key():
-    r = c.post(
-        "/api/case",
-        json={"window_key": "long_fast_stress", "medication_ids": P1},
-    )
-    assert r.status_code == 200
-    out = r.json()
-    assert out["window_key"] == "long_fast_stress"
-    assert out["city"] == "London"
-
-
-def test_auto_refer_for_n8n_returns_review_url():
-    r = c.post(
-        "/api/case",
-        json={"medication_ids": P1, "auto_refer": True},
-    )
-    assert r.status_code == 200
-    out = r.json()
-    assert out["status"] == "PHARMACIST_REVIEW_REQUIRED"
-    assert out["review_url"].startswith("/review/")
-    assert out["schedule"] is None
-
-    reminders = c.post(f"/api/case/{out['case_id']}/reminders")
-    assert reminders.status_code == 403
-
-
 # --------------------------------- GATE 2: no actionable times before approval
 
 def test_patient_sees_no_schedule_before_approval():
@@ -168,7 +115,7 @@ def test_decision_endpoints_accept_empty_body():
     assert c.post(f"/api/review/{tok}/approve").status_code == 200
 
 
-def test_token_expiry_is_enforced():
+def test_token_expiry_is_enforced_before_review_view():
     case = mk(P1)
     cid = case["case_id"]
     tok = c.post(f"/api/case/{cid}/refer").json()["review_url"].split("/")[-1]

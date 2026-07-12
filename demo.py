@@ -17,35 +17,16 @@ from core.profiles import load_profiles
 from core.solve import solve
 from core.window import fmt_dur
 
-WINDOWS = windows()
+WKEY = "riyadh_ramadan"                    # preloaded fixture - no live API
+WCFG = windows()[WKEY]
+IFTAR, SUHOOR_END = WCFG["iftar"], WCFG["suhoor_end"]
 P = load_profiles()
 
 BAR = "=" * 74
 
 
-def _window_summary(window_key: str):
-    wcfg = WINDOWS[window_key]
-    w = get_window(window_key)
-    print(f"  City           {wcfg['city']} ({wcfg['calc_method']}, preloaded)")
-    print(f"  Iftar          {wcfg['iftar']}")
-    print(f"  Suhoor ends    {wcfg['suhoor_end']}")
-    print(f"  Eating window  {fmt_dur(w.eating_window_min)}")
-    print(f"  Fast           {fmt_dur(w.fast_duration_min)}")
-    return w
-
-
-def show(title, patient_or_ids, window_key=None):
-    if isinstance(patient_or_ids, dict):
-        ids = patient_or_ids["medication_ids"]
-        window_key = patient_or_ids["window"]
-    else:
-        ids = patient_or_ids
-
-    if window_key is None:
-        raise ValueError("window_key is required")
-
+def show(title, ids, w):
     print(f"\n{BAR}\n{title}\n{BAR}")
-    w = _window_summary(window_key)
     r = solve([P[i] for i in ids], w, demo_mode=True)
 
     if r.demo_warning:
@@ -69,21 +50,26 @@ def show(title, patient_or_ids, window_key=None):
 
 
 def main():
-    print(f"\n{BAR}\nHILAL Rx - Phase 0\n{BAR}")
-    print("  Preloaded fixtures only - no live prayer-time API during demo.")
+    w = get_window(WKEY)
+    print(f"\n{BAR}\nHILAL Rx — Phase 0\n{BAR}")
+    print(f"  City           {WCFG['city']} ({WCFG['calc_method']}, preloaded)")
+    print(f"  Iftar          {IFTAR}")
+    print(f"  Suhoor ends    {SUHOOR_END}")
+    print(f"  Eating window  {fmt_dur(w.eating_window_min)}")
+    print(f"  Fast           {fmt_dur(w.fast_duration_min)}")
 
     p1 = get_patient("patient_1_feasible")
     p2 = get_patient("patient_2_sensitive")
     p3 = get_patient("patient_3_unsat")
 
-    show(f"PATIENT 1 - {p1['label']}", p1)
-    show(f"PATIENT 2 - {p2['label']}", p2)
-    show(f"PATIENT 3 - {p3['label']}", p3)
+    show(f"PATIENT 1 — {p1['label']}", p1["medication_ids"], w)
+    show(f"PATIENT 2 — {p2['label']}", p2["medication_ids"], w)
+    show(f"PATIENT 3 — {p3['label']}", p3["medication_ids"], w)
 
     print(f"\n{BAR}\nPHARMACIST SELECTS a pre-approved rescue option -> SOLVER RE-RUNS\n{BAR}")
     rescued = [i for i in p3["medication_ids"] if i != "demo_tds_oral"]
     rescued.append(p3["rescue_id"])
-    show("PATIENT 3 - after pharmacist-selected rescue", rescued, p3["window"])
+    show("PATIENT 3 — after pharmacist-selected rescue", rescued, w)
 
     print(f"\n{BAR}")
     print("  Reminders are NOT created here. Only a pharmacist approval")

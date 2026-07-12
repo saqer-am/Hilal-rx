@@ -1,0 +1,17 @@
+{
+  "id": "demo_tds_tight",
+  "name_en": "Three-times-daily oral medicine, max 12 h 50 between doses (illustrative)",
+  "name_ar": "دواء فموي ثلاث مرات يومياً (نموذج توضيحي)",
+  "route": "oral",
+  "doses_per_day": 3,
+  "min_interval_min": 300,
+  "max_interval_min": 770,
+  "food_state": "any",
+  "tags": [],
+  "status": "DEMO_SYNTHETIC",
+  "source_document": "ILLUSTRATIVE. Replace with a real SPC-sourced TDS product.",
+  "source_section": "Constraint shape only: 3 doses/24h, min 5h, MAX 12h50 between doses. As the fast lengthens across the month, the overnight gap grows past the maximum permitted interval. Infeasibility follows from ARITHMETIC.",
+  "rule_version": "0.1",
+  "verified_by": null,
+  "verified_at": null
+}
