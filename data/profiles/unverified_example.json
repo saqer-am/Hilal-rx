@@ -1,0 +1,14 @@
+{
+  "id": "unverified_example",
+  "name_en": "Scaffolded medicine (not yet verified)",
+  "name_ar": "دواء غير موثق بعد",
+  "route": "oral",
+  "doses_per_day": 1,
+  "food_state": "any",
+  "status": "PHARMACIST_VERIFY",
+  "source_document": "",
+  "source_section": "",
+  "rule_version": "0.0",
+  "verified_by": null,
+  "verified_at": null
+}

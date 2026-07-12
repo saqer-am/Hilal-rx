@@ -1,0 +1,23 @@
+{
+  "_note": "The three demonstration patients. Run patient_3 LAST - it is the money shot.",
+  "patient_1_feasible": {
+    "label": "Feasible",
+    "window": "riyadh_ramadan",
+    "medication_ids": ["metformin_500_bd", "atorvastatin_20_od", "omeprazole_20_od"],
+    "expect": "feasible schedule, no unnecessary escalation"
+  },
+  "patient_2_sensitive": {
+    "label": "Clinically sensitive",
+    "window": "riyadh_ramadan",
+    "medication_ids": ["metformin_500_bd", "atorvastatin_20_od", "omeprazole_20_od", "gliclazide_mr_od"],
+    "expect": "feasible; once-daily gliclazide MR anchored to IFTAR (NOT reverse-and-reduce, that is the twice-daily rule); hypoglycaemia flag forces pharmacist review; no dose generated"
+  },
+  "patient_3_unsat": {
+    "label": "Provable infeasibility - THE MONEY SHOT",
+    "window": "long_fast_stress",
+    "medication_ids": ["metformin_500_bd", "atorvastatin_20_od", "omeprazole_20_od", "gliclazide_mr_od", "demo_tds_oral"],
+    "expect": "UNSAT on the London long-fast window; minimal blocking set isolates ONLY demo_tds_oral; arithmetic proof; pharmacist selects rescue. Replace demo_tds_oral with a real sourced TDS medicine profile before submission.",
+    "rescue_id": "demo_od_rescue",
+    "after_rescue": "feasible"
+  }
+}

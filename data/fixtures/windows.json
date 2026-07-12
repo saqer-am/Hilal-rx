@@ -1,0 +1,15 @@
+{
+  "_note": "PRELOADED prayer times. NEVER hit a live API during a demo. Replace with real Aladhan values for your chosen city, date and calculation method.",
+  "riyadh_ramadan": {
+    "city": "Riyadh", "country": "SA",
+    "calc_method": "UmmAlQura",
+    "iftar": "18:12", "suhoor_end": "05:04",
+    "_derived": "eating window 10 h 52 min, fast 13 h 08 min"
+  },
+  "long_fast_stress": {
+    "city": "London", "country": "GB",
+    "calc_method": "MWL",
+    "iftar": "19:00", "suhoor_end": "04:00",
+    "_derived": "eating window 9 h 00 min, fast 15 h 00 min - the harder case"
+  }
+}

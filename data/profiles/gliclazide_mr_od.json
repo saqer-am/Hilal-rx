@@ -1,0 +1,17 @@
+{
+  "id": "gliclazide_mr_od",
+  "name_en": "Gliclazide MR 30 mg, once daily",
+  "name_ar": "غليكلازيد ممتد المفعول ٣٠ ملغ، مرة يومياً",
+  "route": "oral",
+  "doses_per_day": 1,
+  "food_state": "with_food",
+  "forced_anchor": "iftar",
+  "fasting_hazard": "hypoglycaemia",
+  "tags": ["sulfonylurea"],
+  "status": "DEMO_SYNTHETIC",
+  "source_document": "TODO: IDF-DAR Practical Guidelines 2021",
+  "source_section": "TODO: sulfonylureas, once-daily MR -> iftar. NOT reverse-and-reduce (that is the TWICE-DAILY rule).",
+  "rule_version": "0.1",
+  "verified_by": null,
+  "verified_at": null
+}

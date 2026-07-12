@@ -1,0 +1,18 @@
+{
+  "id": "metformin_500_bd",
+  "name_en": "Metformin 500 mg tablet, twice daily",
+  "name_ar": "ميتفورمين ٥٠٠ ملغ، مرتين يومياً",
+  "route": "oral",
+  "doses_per_day": 2,
+  "min_interval_min": 360,
+  "max_interval_min": null,
+  "food_state": "with_food",
+  "preferred_window": null,
+  "tags": [],
+  "status": "DEMO_SYNTHETIC",
+  "source_document": "TODO: SPC / eMC",
+  "source_section": "TODO: 4.2 Posology",
+  "rule_version": "0.1",
+  "verified_by": null,
+  "verified_at": null
+}

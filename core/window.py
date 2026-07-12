@@ -1,0 +1,114 @@
+"""
+HILAL Rx - core/window.py
+
+Eating-window calculation.
+
+THE ONE RULE IN THIS FILE:
+    Never work in wall-clock time. Normalise everything to MINUTES-FROM-IFTAR.
+
+The eating window runs from iftar (maghrib) on day N to suhoor end (fajr) on
+day N+1. It crosses midnight. Every downstream module (compile, solve, proof)
+operates purely in the integer domain [0, W] where t=0 is iftar and t=W is the
+moment the fast begins. Wall-clock is reintroduced only at render time.
+
+Meal anchors within the window:
+    iftar meal   : t = 0            .. IFTAR_MEAL_MIN
+    suhoor meal  : t = W - SUHOOR_MEAL_MIN .. W
+
+The full dosing cycle is 1440 minutes. The overnight gap (last dose of day N to
+first dose of day N+1) is therefore  (t_first + 1440) - t_last.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, asdict
+
+DAY_MIN = 1440
+IFTAR_MEAL_MIN = 45     # duration of the iftar meal
+SUHOOR_MEAL_MIN = 45    # duration of the suhoor meal
+SLOT_MIN = 15           # time discretisation
+
+
+def hhmm_to_min(hhmm: str) -> int:
+    """'18:12' -> 1092 minutes past local midnight."""
+    h, m = hhmm.strip().split(":")
+    h, m = int(h), int(m)
+    if not (0 <= h < 24 and 0 <= m < 60):
+        raise ValueError(f"invalid time: {hhmm!r}")
+    return h * 60 + m
+
+
+def min_to_hhmm(mins: int) -> str:
+    """Minutes past local midnight (may exceed 1440) -> 'HH:MM'."""
+    mins %= DAY_MIN
+    return f"{mins // 60:02d}:{mins % 60:02d}"
+
+
+@dataclass(frozen=True)
+class Window:
+    """The eating window, normalised to minutes-from-iftar."""
+
+    iftar_wall: int          # minutes past midnight, day N
+    suhoor_end_wall: int     # minutes past midnight, day N+1
+    eating_window_min: int   # W
+    fast_duration_min: int   # 1440 - W
+
+    # meal anchors, in minutes-from-iftar
+    iftar_meal_start: int
+    iftar_meal_end: int
+    suhoor_meal_start: int
+    suhoor_meal_end: int
+
+    @property
+    def n_slots(self) -> int:
+        return self.eating_window_min // SLOT_MIN
+
+    def to_wall(self, t: int) -> str:
+        """minutes-from-iftar -> wall clock 'HH:MM'."""
+        return min_to_hhmm(self.iftar_wall + t)
+
+    def as_dict(self) -> dict:
+        d = asdict(self)
+        d["iftar"] = min_to_hhmm(self.iftar_wall)
+        d["suhoor_end"] = min_to_hhmm(self.suhoor_end_wall)
+        return d
+
+
+def build_window(iftar: str, suhoor_end: str) -> Window:
+    """
+    Build the eating window from wall-clock iftar (maghrib) and suhoor end (fajr).
+
+    suhoor_end is on the FOLLOWING day, so the window always wraps midnight.
+    """
+    iftar_w = hhmm_to_min(iftar)
+    suhoor_w = hhmm_to_min(suhoor_end)
+
+    # wrap: suhoor end is next-day, so add a full day before subtracting
+    W = (suhoor_w + DAY_MIN) - iftar_w
+
+    if not (0 < W < DAY_MIN):
+        raise ValueError(
+            f"degenerate eating window: iftar={iftar} suhoor_end={suhoor_end} -> {W} min"
+        )
+
+    if W < IFTAR_MEAL_MIN + SUHOOR_MEAL_MIN:
+        raise ValueError(
+            f"eating window {W} min cannot contain both meals "
+            f"({IFTAR_MEAL_MIN} + {SUHOOR_MEAL_MIN} min)"
+        )
+
+    return Window(
+        iftar_wall=iftar_w,
+        suhoor_end_wall=suhoor_w,
+        eating_window_min=W,
+        fast_duration_min=DAY_MIN - W,
+        iftar_meal_start=0,
+        iftar_meal_end=IFTAR_MEAL_MIN,
+        suhoor_meal_start=W - SUHOOR_MEAL_MIN,
+        suhoor_meal_end=W,
+    )
+
+
+def fmt_dur(mins: int) -> str:
+    """908 -> '15 h 08 min'. Used in the arithmetic proof."""
+    return f"{mins // 60} h {mins % 60:02d} min"

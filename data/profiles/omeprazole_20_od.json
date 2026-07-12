@@ -1,0 +1,17 @@
+{
+  "id": "omeprazole_20_od",
+  "name_en": "Omeprazole 20 mg gastro-resistant capsule, once daily",
+  "name_ar": "أوميبرازول ٢٠ ملغ، مرة يومياً",
+  "route": "oral",
+  "doses_per_day": 1,
+  "food_state": "empty_stomach",
+  "min_gap_after_food_min": 120,
+  "min_gap_before_food_min": 30,
+  "tags": [],
+  "status": "DEMO_SYNTHETIC",
+  "source_document": "TODO: SPC / eMC",
+  "source_section": "TODO: 4.2 Posology",
+  "rule_version": "0.1",
+  "verified_by": null,
+  "verified_at": null
+}

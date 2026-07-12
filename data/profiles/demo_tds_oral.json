@@ -1,0 +1,17 @@
+{
+  "id": "demo_tds_oral",
+  "name_en": "Three-times-daily oral medicine (illustrative profile)",
+  "name_ar": "دواء فموي ثلاث مرات يومياً (نموذج توضيحي)",
+  "route": "oral",
+  "doses_per_day": 3,
+  "min_interval_min": 360,
+  "max_interval_min": 600,
+  "food_state": "any",
+  "tags": [],
+  "status": "DEMO_SYNTHETIC",
+  "source_document": "ILLUSTRATIVE. Not a claim about any real product.",
+  "source_section": "Constraint shape only: 3 doses/24h, min 6h, max 10h. Infeasibility follows from ARITHMETIC, not from any clinical assertion.",
+  "rule_version": "0.1",
+  "verified_by": null,
+  "verified_at": null
+}
