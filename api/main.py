@@ -42,12 +42,14 @@ def root():
         "endpoints": [
             "/api/profiles", "/api/cities", "/api/methods",
             "/api/case", "/api/month/solve", "/api/relaxable",
+            "/api/prescan", "/api/prescan/accept",
         ],
     }
 
 # Lovable calls this from the browser. Set CORS on DAY 1, not day 5.
 from api.calendar_routes import router as calendar_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
+from api.prescan_routes import router as prescan_router  # noqa: E402
 
 app.add_middleware(
     CORSMiddleware,
@@ -440,3 +442,4 @@ def month(body: MonthIn):
 
 # offline adhan engine: calibration, drift, month-wide solve
 app.include_router(calendar_router)
+app.include_router(prescan_router)
