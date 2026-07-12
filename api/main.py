@@ -32,6 +32,19 @@ from core.window import build_window
 
 app = FastAPI(title="HILAL Rx", version="0.1.0")
 
+
+@app.get("/")
+def root():
+    return {
+        "app": "HILAL Rx",
+        "status": "ok",
+        "docs": "/docs",
+        "endpoints": [
+            "/api/profiles", "/api/cities", "/api/methods",
+            "/api/case", "/api/month/solve", "/api/relaxable",
+        ],
+    }
+
 # Lovable calls this from the browser. Set CORS on DAY 1, not day 5.
 from api.calendar_routes import router as calendar_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
