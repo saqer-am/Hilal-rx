@@ -1,0 +1,4 @@
+# Generated national catalogue caches. Rebuild them from the official source.
+data/nhs_dmd.sqlite3
+data/nhs_dmd.sqlite3-*
+data/nhs_dmd.trud.zip

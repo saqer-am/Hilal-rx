@@ -1,0 +1,310 @@
+[
+  {
+    "id": "cefalexin-500mg-capsules",
+    "generic_name": "Cefalexin",
+    "display_name": "Cefalexin 500 mg capsules",
+    "brand_names": [],
+    "aliases": ["Cephalexin"],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["500 mg"],
+    "food_guidance": "The SmPC states that cefalexin may be given without regard to meals.",
+    "administration_guidance": "Swallow as prescribed. Section 4.2 describes several indication-dependent regimens; the prescription determines which applies.",
+    "label_context": "For most adult infections, this product's SmPC describes 500 mg every 8 hours. It also lists 6-hourly and 12-hourly regimens for particular infections. This is label context, not a dose recommendation.",
+    "warnings": [
+      "Check for previous cephalosporin or penicillin hypersensitivity; severe reactions including anaphylaxis have occurred.",
+      "Marked renal impairment can require a lower dose and closer clinical review.",
+      "Significant diarrhoea during antibiotic treatment requires clinical assessment."
+    ],
+    "solver_profile_id": "cefalexin_500_q8h",
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Cefalexin 500mg Capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3, 4.4 and 5.2",
+        "document_last_updated": "2024-09-20",
+        "url": "https://www.medicines.org.uk/emc/product/554/smpc"
+      }
+    ]
+  },
+  {
+    "id": "amoxicillin-500mg-capsules",
+    "generic_name": "Amoxicillin",
+    "display_name": "Amoxicillin 500 mg capsules",
+    "brand_names": [],
+    "aliases": ["Amoxycillin"],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["500 mg"],
+    "food_guidance": "The SmPC states that food does not impair absorption.",
+    "administration_guidance": "Swallow the capsule with water without opening it. Timing and duration must follow the prescription.",
+    "label_context": "Section 4.2 lists different 8-hourly, 12-hourly and other regimens according to infection, severity, age, weight and renal function. This is label context, not a dose recommendation.",
+    "warnings": [
+      "Do not use in people with penicillin hypersensitivity or a history of severe immediate reaction to another beta-lactam unless clinically directed.",
+      "The selected regimen depends on the infection, likely organism, severity and renal function.",
+      "Serious hypersensitivity and severe skin reactions require urgent clinical attention."
+    ],
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Amoxicillin 500 mg Capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3 and 4.4",
+        "document_last_updated": "2026-03-02",
+        "url": "https://www.medicines.org.uk/emc/product/10638/smpc"
+      }
+    ]
+  },
+  {
+    "id": "flucloxacillin-500mg-capsules",
+    "generic_name": "Flucloxacillin",
+    "display_name": "Flucloxacillin 500 mg capsules",
+    "brand_names": [],
+    "aliases": [],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["500 mg"],
+    "food_guidance": "Take at least 1 hour before or 2 hours after meals.",
+    "administration_guidance": "Take with a full 250 ml glass of water and do not lie down immediately afterwards.",
+    "label_context": "The product has indication- and severity-dependent regimens. HILAL displays the label but follows the entered prescription; it does not choose the dose.",
+    "warnings": [
+      "Contraindicated with beta-lactam hypersensitivity or previous flucloxacillin-associated jaundice or hepatic dysfunction.",
+      "Hepatitis and cholestatic jaundice can occur and may begin after treatment has ended.",
+      "Severe renal failure can require a reduced dose or longer interval."
+    ],
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Flucloxacillin Capsules BP 500 mg",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3 and 4.4",
+        "document_last_updated": "2025-09-02",
+        "url": "https://www.medicines.org.uk/emc/product/14151/smpc"
+      }
+    ]
+  },
+  {
+    "id": "metformin-500mg-tablets",
+    "generic_name": "Metformin",
+    "display_name": "Metformin hydrochloride 500 mg tablets",
+    "brand_names": [],
+    "aliases": ["Metformin hydrochloride"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["500 mg"],
+    "food_guidance": "Take during or after meals.",
+    "administration_guidance": "Take the prescribed number of tablets with meals. The dose is individualised using glucose response and renal function.",
+    "label_context": "The SmPC describes 500 mg or 850 mg two or three times daily as an adult starting regimen, followed by individual adjustment. This is label context, not a dose recommendation.",
+    "warnings": [
+      "Renal function must be assessed; metformin is contraindicated when GFR is below 30 ml/min.",
+      "Dehydration, severe infection or acute cardiorespiratory illness can increase the risk of lactic acidosis and require prompt clinical advice.",
+      "Long-term treatment can reduce vitamin B12 levels."
+    ],
+    "solver_profile_id": "metformin_500_bd",
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Metformin Hydrochloride 500 mg Film-coated Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3 and 4.4",
+        "document_last_updated": "2025-07-14",
+        "url": "https://www.medicines.org.uk/emc/product/13959/smpc"
+      }
+    ]
+  },
+  {
+    "id": "gliclazide-30mg-prolonged-release-tablets",
+    "generic_name": "Gliclazide",
+    "display_name": "Gliclazide 30 mg prolonged-release tablets",
+    "brand_names": ["Xywin"],
+    "aliases": ["Gliclazide MR", "Gliclazide modified release"],
+    "route": "oral",
+    "form": "prolonged-release tablet",
+    "strengths": ["30 mg"],
+    "food_guidance": "Take as a single intake at breakfast time; regular carbohydrate intake is important.",
+    "administration_guidance": "Swallow the tablet whole and follow the prescribed dose. Do not increase the next dose after a missed dose.",
+    "label_context": "The SmPC describes 30 to 120 mg as one daily intake at breakfast, adjusted to metabolic response. This is label context, not a dose recommendation.",
+    "warnings": [
+      "Hypoglycaemia can be severe or prolonged, particularly with irregular meals, skipped meals or fasting.",
+      "Regular food and carbohydrate intake and glucose monitoring are important.",
+      "Severe renal or hepatic insufficiency and interacting medicines require specialist review."
+    ],
+    "solver_profile_id": "gliclazide_mr_od",
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Xywin 30 mg Prolonged-release Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.4 and 4.8",
+        "document_last_updated": "2026-06-02",
+        "url": "https://www.medicines.org.uk/emc/product/102251/smpc"
+      }
+    ]
+  },
+  {
+    "id": "atorvastatin-20mg-tablets",
+    "generic_name": "Atorvastatin",
+    "display_name": "Atorvastatin 20 mg tablets",
+    "brand_names": [],
+    "aliases": ["Atorvastatin calcium"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["20 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Take the prescribed daily dose at any time of day; consistent timing can support adherence.",
+    "label_context": "The dose is individualised according to cholesterol level, treatment goal and response. HILAL does not select or adjust it.",
+    "warnings": [
+      "Promptly report unexplained muscle pain, cramps or weakness, especially with malaise or fever.",
+      "Active liver disease is a contraindication and liver injury symptoms require review.",
+      "Several anti-infective and antiviral medicines can interact and increase muscle toxicity risk."
+    ],
+    "solver_profile_id": "atorvastatin_20_od",
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Atorvastatin 20 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3, 4.4 and 4.5",
+        "document_last_updated": "2025-05-12",
+        "url": "https://www.medicines.org.uk/emc/product/13311/smpc"
+      }
+    ]
+  },
+  {
+    "id": "omeprazole-20mg-capsules",
+    "generic_name": "Omeprazole",
+    "display_name": "Omeprazole 20 mg gastro-resistant capsules",
+    "brand_names": [],
+    "aliases": [],
+    "route": "oral",
+    "form": "gastro-resistant hard capsule",
+    "strengths": ["20 mg"],
+    "food_guidance": "This product's patient leaflet states that it may be taken with food or on an empty stomach.",
+    "administration_guidance": "Take in the morning, swallow the capsule whole with water, and do not chew or crush the gastro-resistant pellets.",
+    "label_context": "Dose and duration differ by indication and must follow the prescription. HILAL does not infer them from the medicine name.",
+    "warnings": [
+      "Unexplained weight loss, difficulty swallowing, vomiting blood or black stools require prompt medical assessment.",
+      "Long-term treatment can affect magnesium or vitamin B12 and may require monitoring.",
+      "Omeprazole has clinically important interactions, including a contraindication with nelfinavir."
+    ],
+    "solver_profile_id": "omeprazole_20_od",
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Omeprazole 20 mg Gastro-Resistant Capsules, Hard",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3, 4.4 and 4.5",
+        "document_last_updated": "2023-04-27",
+        "url": "https://www.medicines.org.uk/emc/product/10340/smpc"
+      },
+      {
+        "title": "Omeprazole 20 mg Gastro-Resistant Capsules, Hard",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "PIL",
+        "section": "2, 3 and 4",
+        "document_last_updated": "2023-04-27",
+        "url": "https://www.medicines.org.uk/emc/product/10340/pil"
+      }
+    ]
+  },
+  {
+    "id": "levothyroxine-100microgram-tablets",
+    "generic_name": "Levothyroxine",
+    "display_name": "Levothyroxine 100 microgram tablets",
+    "brand_names": [],
+    "aliases": ["Levothyroxine sodium", "Thyroxine"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["100 micrograms"],
+    "food_guidance": "The SmPC says the daily dose is preferably taken before breakfast or the first meal of the day.",
+    "administration_guidance": "Take consistently according to the prescription and product instructions; monitoring determines the individual dose.",
+    "label_context": "Levothyroxine dosing varies with age, cardiac disease, response and thyroid tests. This entry does not recommend an amount.",
+    "warnings": [
+      "Dose changes require thyroid-function monitoring and must not be made by HILAL.",
+      "Cardiovascular disease and older age require cautious initiation and adjustment.",
+      "Overtreatment can cause symptoms including rapid pulse, tremor, insomnia and chest pain."
+    ],
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Levothyroxine 100 micrograms Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3 and 4.4",
+        "document_last_updated": "2025-07-08",
+        "url": "https://www.medicines.org.uk/emc/product/12781/smpc"
+      }
+    ]
+  },
+  {
+    "id": "alendronic-acid-70mg-tablets",
+    "generic_name": "Alendronic acid",
+    "display_name": "Alendronic acid 70 mg tablets",
+    "brand_names": [],
+    "aliases": ["Alendronate", "Alendronate sodium"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["70 mg"],
+    "food_guidance": "Take at least 30 minutes before the first food, drink or other medicine of the day, using plain water only.",
+    "administration_guidance": "Take on arising with at least 200 ml plain water; swallow whole and remain upright for at least 30 minutes. Do not take at bedtime.",
+    "label_context": "The linked product is labelled as one 70 mg tablet once weekly. The prescription determines whether this product and regimen apply.",
+    "warnings": [
+      "Contraindicated with certain oesophageal disorders, hypocalcaemia, or inability to remain upright for 30 minutes.",
+      "Difficulty or pain on swallowing, chest pain, or new or worsening heartburn requires prompt review.",
+      "Not recommended when creatinine clearance is below 35 ml/min."
+    ],
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Alendronic Acid 70 mg Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3 and 4.4",
+        "document_last_updated": "2026-05-21",
+        "url": "https://www.medicines.org.uk/emc/product/100151/smpc"
+      }
+    ]
+  },
+  {
+    "id": "warfarin-5mg-tablets",
+    "generic_name": "Warfarin",
+    "display_name": "Warfarin 5 mg tablets",
+    "brand_names": [],
+    "aliases": ["Warfarin sodium"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["5 mg"],
+    "food_guidance": "Take at the same time each day, preferably on an empty stomach; avoid sudden major dietary changes without clinical advice.",
+    "administration_guidance": "Take only the dose specified by the anticoagulation service or prescriber. INR monitoring controls the individual dose.",
+    "label_context": "Warfarin dosing is individualised against INR. HILAL never calculates or changes the amount.",
+    "warnings": [
+      "Bleeding is the principal risk; follow the anticoagulation service's monitoring and emergency advice.",
+      "Many medicines, herbal products, supplements and major dietary changes can alter anticoagulation.",
+      "The dose must be guided by INR and the patient's individual therapeutic range."
+    ],
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-13",
+    "sources": [
+      {
+        "title": "Warfarin 5 mg tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.2, 4.3, 4.4 and 4.5",
+        "document_last_updated": "2025-07-04",
+        "url": "https://www.medicines.org.uk/emc/product/14333/smpc"
+      }
+    ]
+  }
+]
