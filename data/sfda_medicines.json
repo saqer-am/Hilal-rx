@@ -1,0 +1,10 @@
+{
+  "source": "Saudi Food and Drug Authority Registered Drug Service",
+  "source_status": "SFDA_REGISTERED",
+  "api_documentation": "https://developer.sfda.gov.sa/apidoc/registered-drug-service/84",
+  "imported_from": null,
+  "fetched_at": null,
+  "count": 0,
+  "rejected_count": 0,
+  "medicines": []
+}

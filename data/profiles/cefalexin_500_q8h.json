@@ -1,0 +1,17 @@
+{
+  "id": "cefalexin_500_q8h",
+  "name_en": "Cefalexin 500 mg capsules, prescribed every 8 hours",
+  "name_ar": "Cefalexin 500 mg capsules, every 8 hours",
+  "route": "oral",
+  "doses_per_day": 3,
+  "min_interval_min": 480,
+  "max_interval_min": 480,
+  "food_state": "any",
+  "tags": ["antibiotic", "source_backed_candidate"],
+  "status": "PHARMACIST_VERIFY",
+  "source_document": "Cefalexin 500mg Capsules SmPC, emc product 554, last updated 20 Sep 2024",
+  "source_section": "Section 4.2: most adult infections respond to 500 mg every 8 hours; for oral use. The prescribed regimen and patient context still require pharmacist verification.",
+  "rule_version": "1.0-candidate",
+  "verified_by": null,
+  "verified_at": null
+}

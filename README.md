@@ -32,3 +32,61 @@ is the moat. Do not let a coding agent fill it in.
 
 Flip `demo_mode=False` and the solver refuses to run until they are `VERIFIED`.
 That is the point.
+
+## Medicine search
+
+The search API combines two deliberately separate layers:
+
+- `data/medicines.json`: curated SPC/PIL display cards.
+- `data/nhs_dmd.sqlite3`: generated NHS dm+d product-identity cache.
+- `data/sfda_medicines.json`: cached SFDA registered-product identities.
+
+Neither layer creates a solver rule. Only a separately signed `VERIFIED`
+profile in `data/profiles/` may produce a schedule.
+
+### Import the SFDA catalogue
+
+Create an app and subscribe to Registered Drug Product in the SFDA developer
+portal. Put these values in Replit Secrets, never in Git:
+
+```text
+SFDA_DRUGS_URL=<subscribed registered-drug list endpoint>
+SFDA_TOKEN_URL=<subscribed OAuth token endpoint>
+SFDA_CONSUMER_KEY=<consumer key>
+SFDA_CONSUMER_SECRET=<consumer secret>
+```
+
+Then build the offline cache:
+
+```bash
+python scripts/import_sfda_medicines.py
+```
+
+### Import the complete NHS dm+d catalogue
+
+dm+d is the NHS standard product dictionary. It contains product names, codes,
+brands and packs, but it is not clinical decision support and does not supply a
+verified HILAL dose, food rule or warning set.
+
+Create a free NHS TRUD account, subscribe to **NHSBSA dm+d** item `24`, and
+accept its Open Government Licence. Put the account's API key in Replit
+Secrets:
+
+```text
+TRUD_API_KEY=<your private TRUD API key>
+```
+
+Then download the latest weekly release and build the indexed local cache:
+
+```bash
+python scripts/import_nhs_dmd.py
+```
+
+An official ZIP downloaded manually from TRUD can also be imported:
+
+```bash
+python scripts/import_nhs_dmd.py --archive path/to/nhsbsa-dmd-release.zip
+```
+
+The generated SQLite database is intentionally excluded from Git because the
+complete release is large. Run the import once in each deployed environment.
