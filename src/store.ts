@@ -1,0 +1,58 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { Calibration } from "@/lib/api";
+
+export interface MyMedicine {
+  id: string;
+  display_name: string;
+  route?: string;
+  form?: string;
+  strengths?: string[];
+  times_per_day: number;
+  instructions: string;
+  verification_status: string;
+  solver_eligible: boolean;
+}
+
+interface State {
+  calibration: Calibration;
+  start_date: string;
+  days: number;
+  medicines: MyMedicine[];
+  setCalibration: (c: Partial<Calibration>) => void;
+  setStartDate: (d: string) => void;
+  setDays: (n: number) => void;
+  addMedicine: (m: MyMedicine) => void;
+  removeMedicine: (id: string) => void;
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export const useApp = create<State>()(
+  persist(
+    (set) => ({
+      calibration: {
+        city: "Riyadh",
+        method: "UmmAlQura",
+        fajr_offset_min: 0,
+        maghrib_offset_min: 0,
+      },
+      start_date: today(),
+      days: 30,
+      medicines: [],
+      setCalibration: (c) =>
+        set((s) => ({ calibration: { ...s.calibration, ...c } })),
+      setStartDate: (d) => set({ start_date: d }),
+      setDays: (n) => set({ days: n }),
+      addMedicine: (m) =>
+        set((s) => ({
+          medicines: s.medicines.some((x) => x.id === m.id)
+            ? s.medicines
+            : [...s.medicines, m],
+        })),
+      removeMedicine: (id) =>
+        set((s) => ({ medicines: s.medicines.filter((m) => m.id !== id) })),
+    }),
+    { name: "hilal.app" },
+  ),
+);
