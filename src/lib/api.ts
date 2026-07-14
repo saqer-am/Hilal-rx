@@ -56,6 +56,7 @@ export interface MedicineSearchResult {
   food_guidance?: string;
   verification_status: "VERIFIED" | "PHARMACIST_VERIFY" | string;
   solver_eligible: boolean;
+  solver_profile_id?: string | null;
   catalogue_source?: string;
   clinical_information_url?: string;
 }
