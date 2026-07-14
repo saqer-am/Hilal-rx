@@ -4,6 +4,7 @@ import type { Calibration } from "@/lib/api";
 
 export interface MyMedicine {
   id: string;
+  solver_profile_id?: string | null;
   display_name: string;
   route?: string;
   form?: string;

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, type MedicineSearchResult } from "@/lib/api";
@@ -40,6 +40,7 @@ function useDebounced<T>(v: T, ms = 250) {
 
 function Medicines() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const { medicines, addMedicine, removeMedicine } = useApp();
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 250);
@@ -99,6 +100,7 @@ function Medicines() {
           if (!addTarget) return;
           addMedicine({
             id: addTarget.id,
+            solver_profile_id: addTarget.solver_profile_id ?? null,
             display_name: addTarget.display_name,
             route: addTarget.route,
             form: addTarget.form,
@@ -143,7 +145,12 @@ function Medicines() {
         )}
 
         <div className="flex justify-end pt-4">
-          <Button size="lg" className="h-12 px-8" disabled={medicines.length === 0}>
+          <Button
+            size="lg"
+            className="h-12 px-8"
+            disabled={medicines.length === 0}
+            onClick={() => navigate({ to: "/result" })}
+          >
             {t("check_my_fast")}
           </Button>
         </div>
