@@ -86,6 +86,67 @@ export interface ClinicalDoc {
   sections: ClinicalSection[];
 }
 
+export interface Requirement {
+  profile_id: string;
+  medicine: string;
+  field_name: string;
+  current_min: number;
+  required_min: number;
+  delta_min: number;
+  binding_day: number;
+  binding_date: string;
+  describe: string;
+}
+
+export interface PrescanResponse {
+  clean: boolean;
+  resolvable: boolean;
+  feasible_days: number;
+  total_days: number;
+  first_failure_day: number | null;
+  first_failure_date: string | null;
+  tightest_day: number;
+  tightest_window_min: number;
+  summary: string;
+  requirements: Requirement[];
+  unresolvable: string[];
+  notice: string;
+  escalations?: string[];
+  demo_warning?: string;
+  per_day?: Array<{ day: number; date: string; feasible: boolean }>;
+}
+
+export interface CaseResponse {
+  case_id: string;
+  status: string;
+  window?: {
+    eating_window_min: number;
+    fast_duration_min: number;
+    iftar: string;
+    suhoor_end: string;
+  };
+  feasible: boolean;
+  escalations: string[];
+  demo_warning?: string;
+  blocking_constraints: Array<{ medicine?: string; describe?: string; [k: string]: unknown }>;
+  notice?: string;
+}
+
+export interface ReferResponse {
+  case_id: string;
+  review_url: string;
+  review_token?: string;
+  status?: string;
+}
+
+interface ScanBody {
+  calibration: Calibration;
+  start_date: string;
+  days: number;
+  medication_ids: string[];
+  demo_mode: boolean;
+}
+
 export const api = {
   cities: () => j<City[]>("/api/cities"),
   methods: () => j<string[]>("/api/methods"),
@@ -104,4 +165,13 @@ export const api = {
     ),
   clinical: (id: string) =>
     j<ClinicalDoc>(`/api/medicines/${encodeURIComponent(id)}/clinical`),
+  prescan: (body: ScanBody) =>
+    j<PrescanResponse>("/api/prescan", { method: "POST", body: JSON.stringify(body) }),
+  createCase: (body: ScanBody) =>
+    j<CaseResponse>("/api/case", { method: "POST", body: JSON.stringify(body) }),
+  refer: (cid: string) =>
+    j<ReferResponse>(`/api/case/${encodeURIComponent(cid)}/refer`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
 };
