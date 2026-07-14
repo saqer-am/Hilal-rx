@@ -1,12 +1,12 @@
 # HILAL Rx — Phase 0
 
-Deterministic constraint solver. **32 tests green.** Phase 0 is done.
+Deterministic constraint solver. **116 tests green.** Phase 0 is done.
 
 ## Run
 ```bash
 pip install ortools fastapi uvicorn pytest httpx
 python demo.py                 # the three patients, end to end
-python -m pytest tests/ -q     # 32 tests: solver + safety gates
+python -m pytest tests/ -q     # solver, API and safety gates
 uvicorn api.main:app --reload  # the API
 ```
 
@@ -37,12 +37,37 @@ That is the point.
 
 The search API combines two deliberately separate layers:
 
-- `data/medicines.json`: curated SPC/PIL display cards.
+- `data/medicines.json`: 48 manually reviewed, exact-product SmPC display cards.
 - `data/nhs_dmd.sqlite3`: generated NHS dm+d product-identity cache.
 - `data/sfda_medicines.json`: cached SFDA registered-product identities.
 
 Neither layer creates a solver rule. Only a separately signed `VERIFIED`
 profile in `data/profiles/` may produce a schedule.
+
+Every search result exposes a consistent, Lovable-ready clinical page:
+
+```text
+GET /api/medicines/{id}/clinical
+```
+
+The response always contains Uses (SmPC 4.1), How to take it and food/fasting
+(4.2), contraindications (4.3), warnings (4.4), interactions (4.5), pregnancy
+and breastfeeding (4.6), side effects (4.8), and exact source metadata. A
+section is populated only when exact-product source-backed content exists.
+Otherwise it returns `NOT_EXTRACTED` or `SOURCE_MATCH_REQUIRED` with an empty
+item list and links to the official MHRA/emc search. Missing clinical content
+is never inferred from the product name.
+
+All 48 curated products currently return `COMPLETE` with all eight sections.
+The NHS dm+d and SFDA identity catalogues remain separate: unmatched products
+keep the same page shape but return `SOURCE_MATCH_REQUIRED` until an exact
+product document is manually linked and reviewed.
+
+Every clinical page also includes an `official_documents` section. It reports
+`EXACT_PRODUCT_SOURCE_LINKED` only when the selected product has a reviewed
+direct document link. All other records receive MHRA and emc search links with
+`SOURCE_MATCH_REQUIRED`; a search result is never misrepresented as an exact
+product match.
 
 ### Import the SFDA catalogue
 

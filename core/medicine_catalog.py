@@ -25,7 +25,17 @@ _REQUIRED_FIELDS = {
     "food_guidance",
     "administration_guidance",
     "warnings",
+    "clinical_sections",
+    "source_reviewed_at",
     "sources",
+}
+
+_REQUIRED_CLINICAL_SECTIONS = {
+    "uses",
+    "contraindications",
+    "interactions",
+    "pregnancy_breastfeeding",
+    "side_effects",
 }
 
 
@@ -59,11 +69,45 @@ def load_medicines(path: Path | None = None) -> dict[str, dict]:
             raise CatalogueError(f"duplicate medicine id: {medicine_id}")
         if not medicine["sources"]:
             raise CatalogueError(f"{medicine_id} has no source")
+
+        clinical_sections = medicine["clinical_sections"]
+        if not isinstance(clinical_sections, dict):
+            raise CatalogueError(
+                f"{medicine_id} clinical_sections must be an object"
+            )
+        missing_sections = sorted(
+            _REQUIRED_CLINICAL_SECTIONS - clinical_sections.keys()
+        )
+        if missing_sections:
+            raise CatalogueError(
+                f"{medicine_id} is missing clinical sections: {missing_sections}"
+            )
+        for section_id in _REQUIRED_CLINICAL_SECTIONS:
+            items = clinical_sections[section_id]
+            if not isinstance(items, list) or not items or not all(
+                isinstance(item, str) and item.strip() for item in items
+            ):
+                raise CatalogueError(
+                    f"{medicine_id}.{section_id} must contain reviewed text"
+                )
+
+        has_exact_smpc = False
         for source_record in medicine["sources"]:
             if not source_record.get("url", "").startswith("https://"):
                 raise CatalogueError(
                     f"{medicine_id} has a non-HTTPS or missing source URL"
                 )
+            if (
+                source_record.get("document_type") == "SmPC"
+                and source_record.get("url", "").startswith(
+                    "https://www.medicines.org.uk/emc/product/"
+                )
+            ):
+                has_exact_smpc = True
+        if not has_exact_smpc:
+            raise CatalogueError(
+                f"{medicine_id} has no exact-product emc SmPC"
+            )
 
         medicines[medicine_id] = medicine
     return medicines

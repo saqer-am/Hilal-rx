@@ -16,14 +16,32 @@
       "Marked renal impairment can require a lower dose and closer clinical review.",
       "Significant diarrhoea during antibiotic treatment requires clinical assessment."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of susceptible respiratory tract, middle-ear, skin and soft-tissue, bone and joint, genitourinary (including acute prostatitis), and dental infections."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to cefalexin, any listed excipient, or a known allergy to cephalosporin antibiotics."
+      ],
+      "interactions": [
+        "Probenecid can reduce renal excretion of cefalexin. The SmPC also identifies nephrotoxicity concerns with certain potent diuretics and nephrotoxic antibiotics, and a potential interaction with metformin."
+      ],
+      "pregnancy_breastfeeding": [
+        "The SmPC advises caution during pregnancy. Cefalexin is present in breast milk, so use while breast-feeding also requires clinical assessment."
+      ],
+      "side_effects": [
+        "Diarrhoea is the most frequent adverse effect; nausea, vomiting, dyspepsia and abdominal pain can also occur.",
+        "Serious but less common reactions include anaphylaxis, severe skin reactions, blood-count changes, liver effects and neurotoxicity, particularly with renal impairment."
+      ]
+    },
     "solver_profile_id": "cefalexin_500_q8h",
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Cefalexin 500mg Capsules",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3, 4.4 and 5.2",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2024-09-20",
         "url": "https://www.medicines.org.uk/emc/product/554/smpc"
       }
@@ -46,14 +64,33 @@
       "The selected regimen depends on the infection, likely organism, severity and renal function.",
       "Serious hypersensitivity and severe skin reactions require urgent clinical attention."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of susceptible infections including selected respiratory, ear, urinary, dental, gastrointestinal and skin infections; the SmPC also includes H. pylori eradication, Lyme disease and endocarditis prophylaxis."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to amoxicillin, penicillins or an excipient, or after a severe immediate hypersensitivity reaction to another beta-lactam."
+      ],
+      "interactions": [
+        "Key interactions in the SmPC include probenecid, allopurinol, tetracyclines, oral anticoagulants and methotrexate; monitoring or treatment review may be required."
+      ],
+      "pregnancy_breastfeeding": [
+        "Amoxicillin may be used in pregnancy when the expected benefits outweigh potential risks.",
+        "Small quantities enter breast milk; breast-feeding use requires a benefit-risk assessment because sensitisation, diarrhoea or fungal infection can occur in the infant."
+      ],
+      "side_effects": [
+        "The most commonly reported adverse effects are diarrhoea, nausea and skin rash.",
+        "Serious reactions include anaphylaxis, severe skin reactions, antibiotic-associated colitis, blood disorders, liver injury and seizures in susceptible patients."
+      ]
+    },
     "solver_profile_id": null,
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Amoxicillin 500 mg Capsules",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3 and 4.4",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2026-03-02",
         "url": "https://www.medicines.org.uk/emc/product/10638/smpc"
       }
@@ -76,14 +113,34 @@
       "Hepatitis and cholestatic jaundice can occur and may begin after treatment has ended.",
       "Severe renal failure can require a reduced dose or longer interval."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of infections caused by susceptible Gram-positive organisms, including beta-lactamase-producing staphylococci and streptococci."
+      ],
+      "contraindications": [
+        "Do not use with beta-lactam hypersensitivity or a history of flucloxacillin-associated jaundice or hepatic dysfunction."
+      ],
+      "interactions": [
+        "The SmPC identifies interactions or monitoring concerns with probenecid, oral typhoid vaccine, methotrexate, sugammadex, warfarin, bacteriostatic antibiotics and voriconazole.",
+        "Concurrent paracetamol can contribute to high anion-gap metabolic acidosis in patients with recognised risk factors."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy should be reserved for cases where the expected benefit outweighs potential risk.",
+        "Trace quantities can enter breast milk; use while breast-feeding requires a benefit-risk assessment, including sensitisation risk."
+      ],
+      "side_effects": [
+        "Minor gastrointestinal effects such as nausea, vomiting and diarrhoea can occur; rash and urticaria are uncommon.",
+        "Rare serious effects include anaphylaxis, severe skin reactions, interstitial nephritis, hepatitis and cholestatic jaundice, which can appear after treatment has ended."
+      ]
+    },
     "solver_profile_id": null,
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Flucloxacillin Capsules BP 500 mg",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3 and 4.4",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2025-09-02",
         "url": "https://www.medicines.org.uk/emc/product/14151/smpc"
       }
@@ -106,14 +163,33 @@
       "Dehydration, severe infection or acute cardiorespiratory illness can increase the risk of lactic acidosis and require prompt clinical advice.",
       "Long-term treatment can reduce vitamin B12 levels."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of type 2 diabetes when diet and exercise alone do not provide adequate glucose control, as monotherapy or with other glucose-lowering medicines including insulin."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, acute metabolic acidosis, diabetic pre-coma, severe renal failure below the stated GFR threshold, severe tissue-hypoxia states, liver failure, acute alcohol intoxication or alcoholism."
+      ],
+      "interactions": [
+        "Iodinated contrast procedures, alcohol, medicines that can impair renal function, medicines with hyperglycaemic effects and organic-cation transporter inhibitors or inducers can require interruption, monitoring or clinical review."
+      ],
+      "pregnancy_breastfeeding": [
+        "The SmPC states that metformin can be considered during pregnancy and around conception if clinically needed; glucose control and individual review remain essential.",
+        "Metformin enters breast milk. Because available infant data are limited, this SmPC does not recommend breast-feeding during treatment and calls for an individual benefit-risk decision."
+      ],
+      "side_effects": [
+        "Nausea, vomiting, diarrhoea, abdominal pain and loss of appetite are very common when treatment starts and often resolve.",
+        "Other important effects include vitamin B12 reduction and the rare but serious risk of lactic acidosis."
+      ]
+    },
     "solver_profile_id": "metformin_500_bd",
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Metformin Hydrochloride 500 mg Film-coated Tablets",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3 and 4.4",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2025-07-14",
         "url": "https://www.medicines.org.uk/emc/product/13959/smpc"
       }
@@ -136,14 +212,34 @@
       "Regular food and carbohydrate intake and glucose monitoring are important.",
       "Severe renal or hepatic insufficiency and interacting medicines require specialist review."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of type 2 diabetes in adults when diet, physical activity and weight loss alone do not adequately control blood glucose."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to gliclazide, sulfonylureas or sulfonamides; type 1 diabetes; diabetic ketoacidosis, pre-coma or coma; severe renal or liver failure; concurrent miconazole; or while breast-feeding."
+      ],
+      "interactions": [
+        "Miconazole is contraindicated because of severe hypoglycaemia risk. Alcohol and phenylbutazone are not recommended.",
+        "Many glucose-lowering medicines, some antibiotics, anti-inflammatory medicines, corticosteroids, St John's wort, fluoroquinolones and warfarin can alter glucose control or anticoagulation."
+      ],
+      "pregnancy_breastfeeding": [
+        "The SmPC advises avoiding gliclazide during pregnancy and describes insulin as the preferred treatment for diabetes in pregnancy.",
+        "Use during breast-feeding is contraindicated because neonatal hypoglycaemia cannot be excluded."
+      ],
+      "side_effects": [
+        "Hypoglycaemia is the most frequent adverse reaction and can be prolonged or severe, especially if meals are irregular or missed.",
+        "Abdominal pain, nausea, vomiting, indigestion, diarrhoea and constipation can occur; rarer effects include skin, blood and liver reactions."
+      ]
+    },
     "solver_profile_id": "gliclazide_mr_od",
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Xywin 30 mg Prolonged-release Tablets",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.4 and 4.8",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2026-06-02",
         "url": "https://www.medicines.org.uk/emc/product/102251/smpc"
       }
@@ -166,14 +262,33 @@
       "Active liver disease is a contraindication and liver injury symptoms require review.",
       "Several anti-infective and antiviral medicines can interact and increase muscle toxicity risk."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Used with diet to reduce elevated cholesterol and triglycerides in specified lipid disorders, and to prevent cardiovascular events in patients assessed as high risk."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, active liver disease or persistent unexplained marked transaminase elevation, during pregnancy or breast-feeding, or with glecaprevir/pibrentasvir."
+      ],
+      "interactions": [
+        "Strong CYP3A4 or transport-protein inhibitors can raise atorvastatin exposure and muscle-toxicity risk. Important examples include some macrolide antibiotics, azole antifungals, antivirals and ciclosporin.",
+        "Systemic fusidic acid must not be used concurrently; fibrates, ezetimibe, daptomycin and large quantities of grapefruit juice also require clinical review."
+      ],
+      "pregnancy_breastfeeding": [
+        "Atorvastatin is contraindicated during pregnancy and breast-feeding. The SmPC also requires appropriate contraception for people who could become pregnant."
+      ],
+      "side_effects": [
+        "Common effects include headache, nasopharyngitis, gastrointestinal symptoms, muscle or joint pain, and changes in liver enzymes or blood glucose.",
+        "Rare but serious effects include myopathy, rhabdomyolysis, severe allergic reactions, liver injury and severe skin reactions."
+      ]
+    },
     "solver_profile_id": "atorvastatin_20_od",
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Atorvastatin 20 mg film-coated tablets",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3, 4.4 and 4.5",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2025-05-12",
         "url": "https://www.medicines.org.uk/emc/product/13311/smpc"
       }
@@ -196,14 +311,34 @@
       "Long-term treatment can affect magnesium or vitamin B12 and may require monitoring.",
       "Omeprazole has clinically important interactions, including a contraindication with nelfinavir."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment and prevention of specified duodenal and gastric ulcers, H. pylori eradication with antibiotics, NSAID-associated ulcers, reflux disease and pathological acid hypersecretion."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to omeprazole, substituted benzimidazoles or an excipient, or together with nelfinavir."
+      ],
+      "interactions": [
+        "Omeprazole changes gastric acidity and inhibits CYP2C19, so it can alter exposure to other medicines. Nelfinavir is contraindicated, atazanavir is not recommended, and concurrent clopidogrel is discouraged.",
+        "The SmPC also identifies interactions with medicines including digoxin, warfarin, phenytoin, tacrolimus, methotrexate, rifampicin and St John's wort."
+      ],
+      "pregnancy_breastfeeding": [
+        "The SmPC states that omeprazole can be used during pregnancy.",
+        "It is excreted in breast milk but is not expected to affect the child at therapeutic doses."
+      ],
+      "side_effects": [
+        "The most common effects are headache, abdominal pain, constipation, diarrhoea, flatulence, nausea and vomiting.",
+        "Serious reported effects include severe skin reactions, acute tubulointerstitial nephritis, low magnesium and severe allergic reactions."
+      ]
+    },
     "solver_profile_id": "omeprazole_20_od",
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Omeprazole 20 mg Gastro-Resistant Capsules, Hard",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3, 4.4 and 4.5",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2023-04-27",
         "url": "https://www.medicines.org.uk/emc/product/10340/smpc"
       },
@@ -234,14 +369,34 @@
       "Cardiovascular disease and older age require cautious initiation and adjustment.",
       "Overtreatment can cause symptoms including rapid pulse, tremor, insomnia and chest pain."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Control of hypothyroidism, including congenital hypothyroidism in infants, acquired hypothyroidism in children and juvenile myxoedema."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, thyrotoxicosis, untreated adrenal gland disorder or insufficiency, or initiate during acute myocardial infarction, myocarditis or pancarditis."
+      ],
+      "interactions": [
+        "Levothyroxine can affect warfarin, diabetes medicines, tricyclic antidepressants, sympathomimetics and cardiac glycosides.",
+        "Antacids, calcium, iron, sucralfate and bile-acid sequestrants can reduce absorption and require separation; proton-pump inhibitors and several enzyme-inducing medicines can alter treatment requirements."
+      ],
+      "pregnancy_breastfeeding": [
+        "During pregnancy, the risk of treatment must be weighed against the substantial risk of untreated hypothyroidism; combined levothyroxine and antithyroid treatment for hyperthyroidism is not indicated.",
+        "Levothyroxine is present in breast milk at low concentrations."
+      ],
+      "side_effects": [
+        "Adverse effects usually indicate excessive dosing and can include restlessness, insomnia, tremor, sweating, diarrhoea, headache, weight loss and muscle weakness.",
+        "Important cardiovascular effects include palpitations, rapid heart rate, arrhythmia and angina. Hypersensitivity reactions can also occur."
+      ]
+    },
     "solver_profile_id": null,
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Levothyroxine 100 micrograms Tablets",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3 and 4.4",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2025-07-08",
         "url": "https://www.medicines.org.uk/emc/product/12781/smpc"
       }
@@ -264,14 +419,33 @@
       "Difficulty or pain on swallowing, chest pain, or new or worsening heartburn requires prompt review.",
       "Not recommended when creatinine clearance is below 35 ml/min."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of postmenopausal osteoporosis; the SmPC states that alendronic acid reduces vertebral and hip-fracture risk."
+      ],
+      "contraindications": [
+        "Do not use with oesophageal abnormalities or other factors delaying oesophageal emptying, inability to sit or stand upright for at least 30 minutes, hypersensitivity, or hypocalcaemia."
+      ],
+      "interactions": [
+        "Food, beverages including mineral water, calcium supplements, antacids and other oral medicines can reduce absorption and must not be taken during the specified separation period.",
+        "NSAIDs can add to gastrointestinal irritation and require caution."
+      ],
+      "pregnancy_breastfeeding": [
+        "Alendronic acid should not be used during pregnancy. It is unknown whether it enters human milk, so the decision on breast-feeding or treatment requires an individual benefit-risk assessment."
+      ],
+      "side_effects": [
+        "Reported effects include abdominal pain, indigestion, acid regurgitation, nausea, constipation, diarrhoea, headache, and bone, muscle or joint pain.",
+        "Important serious effects include oesophagitis or oesophageal ulceration, hypocalcaemia, osteonecrosis of the jaw, atypical femoral fracture and severe skin or allergic reactions."
+      ]
+    },
     "solver_profile_id": null,
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Alendronic Acid 70 mg Tablets",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3 and 4.4",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2026-05-21",
         "url": "https://www.medicines.org.uk/emc/product/100151/smpc"
       }
@@ -294,16 +468,1941 @@
       "Many medicines, herbal products, supplements and major dietary changes can alter anticoagulation.",
       "The dose must be guided by INR and the patient's individual therapeutic range."
     ],
+    "clinical_sections": {
+      "uses": [
+        "Prevention of systemic embolism in rheumatic heart disease with atrial fibrillation and after prosthetic heart-valve insertion; prevention and treatment of venous thrombosis and pulmonary embolism; and transient cerebral ischaemic attacks."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, haemorrhagic stroke, clinically significant bleeding, during specified high-risk periods around major surgery or childbirth, or during the first and third trimesters of pregnancy.",
+        "Medicines whose interaction creates a significantly increased bleeding risk can also make treatment contraindicated."
+      ],
+      "interactions": [
+        "Warfarin has a narrow therapeutic range and interacts with many prescription, over-the-counter, herbal and vitamin products. Starting, stopping or changing another product can require additional INR monitoring.",
+        "Foods and major dietary changes, especially changes affecting vitamin K intake, can alter anticoagulation and should be discussed with the anticoagulation service."
+      ],
+      "pregnancy_breastfeeding": [
+        "Warfarin can cause fetal malformations and death and is contraindicated in the first and third trimesters of pregnancy; effective contraception is required during treatment.",
+        "The SmPC states that warfarin can be used during breast-feeding at therapeutic doses."
+      ],
+      "side_effects": [
+        "Bleeding is the principal adverse effect and can occur at gastrointestinal, urinary, intracranial or other sites.",
+        "Other reported effects include nausea, vomiting, diarrhoea, pancreatitis, skin reactions, hair loss, liver effects, purple-toe syndrome and calciphylaxis."
+      ]
+    },
     "solver_profile_id": null,
-    "source_reviewed_at": "2026-07-13",
+    "source_reviewed_at": "2026-07-14",
     "sources": [
       {
         "title": "Warfarin 5 mg tablets",
         "organisation": "electronic Medicines Compendium (emc)",
         "document_type": "SmPC",
-        "section": "4.2, 4.3, 4.4 and 4.5",
+        "section": "4.1 to 4.8",
         "document_last_updated": "2025-07-04",
         "url": "https://www.medicines.org.uk/emc/product/14333/smpc"
+      }
+    ]
+  },
+  {
+    "id": "paracetamol-500mg-tablets-flamingo",
+    "generic_name": "Paracetamol",
+    "display_name": "Paracetamol Tablets 500 mg (Flamingo Pharma)",
+    "brand_names": [],
+    "aliases": ["Acetaminophen"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["500 mg"],
+    "food_guidance": "Section 4.2 of this SmPC gives no meal-related restriction.",
+    "administration_guidance": "For oral administration only. Follow the product label or prescription and do not combine it with another paracetamol-containing product.",
+    "label_context": "For adults and people aged 16 years and over, this product's SmPC describes one or two tablets up to four times daily, at least 4 hours apart, with no more than four doses in 24 hours. This is product-label context, not a personal recommendation.",
+    "warnings": [
+      "Do not exceed the stated dose or take another paracetamol-containing product at the same time.",
+      "Overdose can cause delayed, serious liver damage even if the person initially feels well and requires immediate medical assessment.",
+      "Liver or kidney impairment, heavy alcohol use and glutathione-depleted states require clinical advice."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Short-term relief of pain and fever, including headache, toothache, backache, muscular or rheumatic pain, period pain, sore throat, cold and flu symptoms, and pain from non-serious arthritis."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to paracetamol or any ingredient in this exact product."
+      ],
+      "interactions": [
+        "Regular use can enhance warfarin and other coumarin anticoagulants. Cholestyramine can reduce absorption, while metoclopramide and domperidone can accelerate it.",
+        "Concurrent flucloxacillin can contribute to high anion-gap metabolic acidosis in patients with recognised risk factors."
+      ],
+      "pregnancy_breastfeeding": [
+        "The SmPC states that paracetamol may be used during pregnancy if clinically needed, at the lowest effective exposure for the shortest necessary period.",
+        "Paracetamol enters breast milk in amounts the SmPC does not consider clinically significant; published data do not contraindicate breast-feeding."
+      ],
+      "side_effects": [
+        "Adverse effects at labelled doses are uncommon. Very rare reported effects include serious allergic or skin reactions, bronchospasm, blood disorders and liver dysfunction.",
+        "High anion-gap metabolic acidosis has been reported in patients with risk factors."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Paracetamol Tablets 500mg",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-09-02",
+        "url": "https://www.medicines.org.uk/emc/product/13494/smpc"
+      }
+    ]
+  },
+  {
+    "id": "ibuprofen-200mg-tablets-flamingo",
+    "generic_name": "Ibuprofen",
+    "display_name": "Ibuprofen 200 mg Tablets BP (Flamingo Pharma)",
+    "brand_names": [],
+    "aliases": ["Ibuprofen BP"],
+    "route": "oral",
+    "form": "sugar-coated tablet",
+    "strengths": ["200 mg"],
+    "food_guidance": "Section 4.2 of this SmPC gives no meal-related instruction for this product.",
+    "administration_guidance": "Take with water. This product is for short-term oral use; follow its label and do not combine it with another NSAID.",
+    "label_context": "For adults and people aged 12 years and over, this product's SmPC describes one or two tablets up to three times daily, at least 4 hours apart, with no more than six tablets in 24 hours. This is product-label context, not a personal recommendation.",
+    "warnings": [
+      "Use the lowest effective exposure for the shortest duration; gastrointestinal bleeding or perforation can occur without warning.",
+      "Kidney, liver, cardiovascular, asthma and gastrointestinal conditions require careful review, and dehydration increases renal risk in younger people.",
+      "Ibuprofen can mask symptoms of infection; persistent or worsening symptoms require assessment."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Short-term relief of migraine, headache, backache, dental and nerve pain, period pain, rheumatic or muscular pain, pain from non-serious arthritis, fever, and cold or flu symptoms."
+      ],
+      "contraindications": [
+        "Do not use with ibuprofen hypersensitivity; a previous aspirin or NSAID hypersensitivity reaction; active or recurrent peptic ulcer or bleeding; previous NSAID-related gastrointestinal bleeding or perforation; severe heart, kidney or liver failure; or during the third trimester of pregnancy."
+      ],
+      "interactions": [
+        "Avoid other NSAIDs. Regular ibuprofen may reduce low-dose aspirin's antiplatelet effect, and anticoagulants, antiplatelets, corticosteroids and SSRIs can increase bleeding risk.",
+        "Diuretics, antihypertensives, lithium, methotrexate, ciclosporin, tacrolimus, mifepristone, zidovudine and quinolone antibiotics are among the other clinically important interactions."
+      ],
+      "pregnancy_breastfeeding": [
+        "Ibuprofen is contraindicated during the third trimester. Earlier pregnancy use requires clinical assessment and the lowest exposure for the shortest time when clearly necessary.",
+        "Very low concentrations have been found in breast milk and are considered unlikely to affect a breast-fed infant."
+      ],
+      "side_effects": [
+        "Gastrointestinal effects are the most frequent and include indigestion, abdominal pain, nausea, vomiting and diarrhoea; ulceration, bleeding or perforation can be serious or fatal.",
+        "Other serious effects include kidney or liver injury, bronchospasm, fluid retention, severe skin reactions, aseptic meningitis and cardiovascular events."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Ibuprofen 200mg Tablets BP",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-09-02",
+        "url": "https://www.medicines.org.uk/emc/product/13553/smpc"
+      }
+    ]
+  },
+  {
+    "id": "amlodipine-5mg-tablets-flamingo",
+    "generic_name": "Amlodipine",
+    "display_name": "Amlodipine 5 mg tablets (Flamingo Pharma)",
+    "brand_names": [],
+    "aliases": ["Amlodipine besilate"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["5 mg"],
+    "food_guidance": "Section 4.2 of this SmPC gives no meal-related instruction for this product.",
+    "administration_guidance": "Take the tablet by mouth according to the prescription. The dose depends on the indication, response, age and liver function.",
+    "label_context": "For hypertension and angina in adults, this SmPC describes 5 mg once daily as the usual initial dose, with individual adjustment. This is label context, not a dose recommendation.",
+    "warnings": [
+      "Severe low blood pressure, shock, significant aortic outflow obstruction and unstable heart failure after acute myocardial infarction are contraindications.",
+      "Heart failure and impaired liver function require cautious use and monitoring.",
+      "Dizziness, headache, fatigue or nausea can impair driving or use of machinery, especially at treatment initiation."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of high blood pressure, chronic stable angina and vasospastic (Prinzmetal's) angina."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to amlodipine, dihydropyridines or an excipient; severe hypotension; shock; left-ventricular outflow obstruction; or haemodynamically unstable heart failure after acute myocardial infarction."
+      ],
+      "interactions": [
+        "Strong or moderate CYP3A4 inhibitors can increase amlodipine exposure, while inducers can reduce or vary it. Grapefruit or grapefruit juice is not recommended for this product.",
+        "Amlodipine can increase tacrolimus, mTOR inhibitor, ciclosporin and simvastatin exposure; the SmPC limits simvastatin to 20 mg daily when used together."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy is recommended only when there is no safer alternative and the untreated disease presents the greater risk.",
+        "Amlodipine enters human milk; continuing either breast-feeding or treatment requires an individual benefit-risk decision."
+      ],
+      "side_effects": [
+        "Commonly reported effects include sleepiness, dizziness, headache, palpitations, flushing, abdominal pain, nausea, ankle swelling, oedema and fatigue.",
+        "Rare or very rare serious effects include severe hypotension, pancreatitis, hepatitis, blood disorders, severe allergic reactions and severe skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Amlodipine 5mg Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-11-12",
+        "url": "https://www.medicines.org.uk/emc/product/101604/smpc"
+      }
+    ]
+  },
+  {
+    "id": "ramipril-5mg-capsules-brown-burk",
+    "generic_name": "Ramipril",
+    "display_name": "Ramipril 5 mg capsules (Brown & Burk)",
+    "brand_names": [],
+    "aliases": [],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["5 mg"],
+    "food_guidance": "May be taken before, with or after meals; the SmPC states that food does not change bioavailability.",
+    "administration_guidance": "Take at the same time each day, swallow with liquid, and do not chew or crush the capsule. Follow the individual prescription.",
+    "label_context": "The SmPC contains different starting, titration and maintenance regimens for hypertension, cardiovascular prevention, kidney disease, heart failure and post-infarction care. This is label context, not a dose recommendation.",
+    "warnings": [
+      "Blood pressure, kidney function and potassium require assessment, particularly after starting treatment or changing the dose.",
+      "Swelling of the face, lips, tongue or airway can be angioedema and requires emergency medical attention.",
+      "A persistent dry cough, low blood pressure, high potassium and deterioration in kidney function are recognised treatment concerns."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of high blood pressure, selected cardiovascular-risk reduction, specified diabetic and non-diabetic kidney disease, symptomatic heart failure, and secondary prevention after myocardial infarction with heart failure."
+      ],
+      "contraindications": [
+        "Do not use with ACE-inhibitor hypersensitivity, a history of angioedema, sacubitril/valsartan within the specified 36-hour separation, certain extracorporeal treatments, significant renal-artery stenosis, unstable low-blood-pressure states, or during the second and third trimesters of pregnancy.",
+        "Aliskiren is contraindicated concurrently in people with diabetes or the renal impairment threshold specified by the SmPC."
+      ],
+      "interactions": [
+        "Sacubitril/valsartan is contraindicated within the required separation period. Other renin-angiotensin medicines, potassium supplements or salt substitutes, potassium-sparing diuretics, trimethoprim, ciclosporin and heparin can increase potassium or kidney risk.",
+        "Diuretics and other blood-pressure-lowering agents, lithium, diabetes medicines, NSAIDs and medicines increasing angioedema risk can require monitoring or treatment review."
+      ],
+      "pregnancy_breastfeeding": [
+        "Ramipril is not recommended in the first trimester and is contraindicated in the second and third trimesters. Treatment should be reviewed immediately when pregnancy is planned or identified.",
+        "The SmPC does not recommend ramipril during breast-feeding because information is insufficient, especially for newborn or preterm infants."
+      ],
+      "side_effects": [
+        "Common effects include headache, dizziness, persistent dry cough, low blood pressure, gastrointestinal symptoms, rash, muscle cramps, fatigue and raised potassium.",
+        "Serious effects include angioedema, severe hypotension, kidney or liver impairment, pancreatitis, severe skin reactions and severe blood-count abnormalities."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Ramipril 5 mg Capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-09-29",
+        "url": "https://www.medicines.org.uk/emc/product/10674/smpc"
+      }
+    ]
+  },
+  {
+    "id": "aspirin-75mg-gastro-resistant-tablets-dexcel",
+    "generic_name": "Aspirin",
+    "display_name": "Aspirin 75 mg gastro-resistant tablets (Dexcel)",
+    "brand_names": [],
+    "aliases": ["Acetylsalicylic acid", "ASA"],
+    "route": "oral",
+    "form": "gastro-resistant tablet",
+    "strengths": ["75 mg"],
+    "food_guidance": "Section 4.2 of this SmPC gives no meal-related instruction for this product.",
+    "administration_guidance": "Swallow the tablet whole with water. Do not cut, chew or crush the gastro-resistant tablet.",
+    "label_context": "For long-term secondary cardiovascular or cerebrovascular prevention, this product's SmPC describes 75 to 150 mg once daily, with treatment review. A doctor should be consulted before first use. This is label context, not a personal recommendation.",
+    "warnings": [
+      "This 75 mg product is for antiplatelet use and is not suitable as a painkiller, anti-inflammatory or fever medicine.",
+      "Bleeding risk increases around surgery and with medicines that affect clotting; unusual bleeding requires clinical review.",
+      "A history of ulceration, asthma or salicylate sensitivity, high blood pressure, kidney or liver disease, gout and heavy menstrual bleeding require careful assessment."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Secondary prevention of thrombotic cardiovascular or cerebrovascular disease and prevention following bypass surgery."
+      ],
+      "contraindications": [
+        "Do not use with salicylate, aspirin or excipient hypersensitivity; recurrent peptic ulcer or gastrointestinal bleeding; bleeding or clotting disorders; gout; severe liver or kidney impairment; methotrexate above 15 mg per week; or doses above 100 mg daily during the third trimester of pregnancy."
+      ],
+      "interactions": [
+        "Methotrexate above 15 mg weekly is contraindicated. Anticoagulants, other antiplatelets, thrombolytics, NSAIDs, SSRIs, corticosteroids and alcohol can increase bleeding or ulceration risk.",
+        "Ibuprofen or metamizole may reduce aspirin's antiplatelet effect. The SmPC also lists interactions with uricosurics, digoxin, diabetes medicines, diuretics, antihypertensives, valproate, phenytoin, ciclosporin and tacrolimus."
+      ],
+      "pregnancy_breastfeeding": [
+        "Low-dose use in pregnancy requires specialised obstetric direction and monitoring; doses above 100 mg daily are contraindicated in the third trimester.",
+        "Small quantities enter breast milk. The SmPC permits short-term recommended-dose use but says breast-feeding should stop for long-term or higher-dose use."
+      ],
+      "side_effects": [
+        "Increased bleeding tendency is common; nose, gum or gastrointestinal bleeding can occur and bleeding time can remain prolonged after treatment stops.",
+        "Other important effects include indigestion or ulceration, bronchospasm and allergic reactions, blood disorders, kidney impairment, tinnitus and gout attacks."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Aspirin 75mg Gastro-Resistant Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-04-16",
+        "url": "https://www.medicines.org.uk/emc/product/2614/smpc"
+      }
+    ]
+  },
+  {
+    "id": "apixaban-umedica-5mg-tablets",
+    "generic_name": "Apixaban",
+    "display_name": "Apixaban Umedica 5 mg film-coated tablets",
+    "brand_names": ["Apixaban Umedica"],
+    "aliases": [],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["5 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Swallow with water according to the prescription. The SmPC also gives exact-product instructions for crushing and immediate administration when a whole tablet cannot be swallowed.",
+    "label_context": "The labelled dose and duration differ substantially between atrial fibrillation, acute clot treatment, recurrence prevention, age, weight, kidney function and paediatric weight bands. HILAL displays the label but never selects the regimen.",
+    "warnings": [
+      "Bleeding is the principal risk. Severe or persistent bleeding, head injury, surgery and invasive procedures require urgent clinical direction.",
+      "Stopping apixaban without prescriber direction increases thrombosis risk; treatment interruptions must be clinically managed.",
+      "Kidney or liver impairment, low body weight and medicines affecting clotting or apixaban exposure require review."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Prevention of stroke and systemic embolism in eligible adults with non-valvular atrial fibrillation, and treatment and recurrence prevention of deep-vein thrombosis and pulmonary embolism.",
+        "This exact SmPC also includes treatment and recurrence prevention of venous thromboembolism in specified paediatric patients from 28 days to under 18 years."
+      ],
+      "contraindications": [
+        "Do not use with active clinically significant bleeding, liver disease causing coagulopathy and relevant bleeding risk, or a lesion or condition presenting major-bleeding risk.",
+        "Concurrent anticoagulants are contraindicated except in the specific switching, catheter-maintenance and ablation circumstances listed in the SmPC."
+      ],
+      "interactions": [
+        "Other anticoagulants are generally contraindicated. Antiplatelets, aspirin, NSAIDs, SSRIs and SNRIs can increase bleeding risk.",
+        "Strong combined CYP3A4 and P-gp inhibitors can substantially increase exposure and are not recommended; strong inducers such as rifampicin, carbamazepine, phenytoin, phenobarbital and St John's wort can reduce effectiveness."
+      ],
+      "pregnancy_breastfeeding": [
+        "The SmPC advises avoiding apixaban during pregnancy as a precaution because human data are absent.",
+        "Infant risk during breast-feeding cannot be excluded; a clinical decision is required whether to stop breast-feeding or avoid apixaban."
+      ],
+      "side_effects": [
+        "Common reactions include bleeding, bruising, nosebleeds, haematoma, anaemia and nausea; the frequency varies by indication and population.",
+        "Bleeding can occur at gastrointestinal, urinary, eye, brain, surgical or other sites and can be severe or life-threatening. Allergic reactions and liver-test abnormalities also occur."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Apixaban Umedica 5 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-07-08",
+        "url": "https://www.medicines.org.uk/emc/product/102384/smpc"
+      }
+    ]
+  },
+  {
+    "id": "sertraline-50mg-tablets-flamingo",
+    "generic_name": "Sertraline",
+    "display_name": "Sertraline 50 mg film-coated tablets (Flamingo Pharma)",
+    "brand_names": [],
+    "aliases": ["Sertraline hydrochloride"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["50 mg"],
+    "food_guidance": "May be taken with or without food. Grapefruit juice is not recommended.",
+    "administration_guidance": "Take once daily in the morning or evening as prescribed. Do not stop abruptly; withdrawal should be managed by the prescriber.",
+    "label_context": "Starting and adjustment schedules differ by indication, age, response and liver function. Dose changes in this SmPC are spaced by at least one week. This is label context, not a personal recommendation.",
+    "warnings": [
+      "Worsening depression, suicidal thoughts or major behavioural change require urgent clinical assessment, especially early in treatment or after a dose change.",
+      "Serotonin syndrome can be life-threatening and is more likely with other serotonergic medicines or opioids.",
+      "Bleeding, low sodium, seizures, mania, angle-closure glaucoma and QT prolongation are recognised concerns in susceptible patients."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of major depressive episodes and prevention of recurrence, panic disorder, obsessive-compulsive disorder, social anxiety disorder and post-traumatic stress disorder; paediatric licensing is limited to OCD from age 6 to 17 years."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, pimozide, or irreversible monoamine oxidase inhibitors. The SmPC requires at least 14 days after stopping an irreversible MAOI before sertraline and at least 7 days after stopping sertraline before an irreversible MAOI."
+      ],
+      "interactions": [
+        "MAO inhibitors and pimozide are contraindicated. Other serotonergic medicines, opioids, lithium and medicines prolonging QT can increase serious reaction risk; alcohol and grapefruit juice are not recommended.",
+        "Anticoagulants, aspirin, NSAIDs and other platelet-active medicines can increase bleeding. Strong CYP3A4 inhibitors should be avoided and CYP2D6 or CYP2C19 interactions can be clinically relevant."
+      ],
+      "pregnancy_breastfeeding": [
+        "Sertraline is not recommended during pregnancy unless the expected benefit outweighs risk; late-pregnancy exposure can cause neonatal symptoms and may increase persistent pulmonary hypertension and postpartum bleeding risk.",
+        "Small quantities enter breast milk. This SmPC recommends breast-feeding use only when the clinician judges the benefit to outweigh potential risk."
+      ],
+      "side_effects": [
+        "Nausea is the most common adverse effect. Other common effects include diarrhoea, dry mouth, insomnia or sleepiness, dizziness, headache, fatigue, sweating, tremor and sexual dysfunction.",
+        "Serious effects include serotonin syndrome, suicidal behaviour, seizures, severe low sodium, abnormal bleeding, severe skin or allergic reactions and heart-rhythm abnormalities. Withdrawal symptoms can occur after abrupt discontinuation."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Sertraline 50 mg Film-Coated Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-09-02",
+        "url": "https://www.medicines.org.uk/emc/product/13523/smpc"
+      }
+    ]
+  },
+  {
+    "id": "doxycycline-100mg-capsules-sovereign",
+    "generic_name": "Doxycycline",
+    "display_name": "Doxycycline 100 mg capsules (Sovereign Medical)",
+    "brand_names": [],
+    "aliases": ["Doxycycline hyclate"],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["100 mg"],
+    "food_guidance": "If stomach irritation occurs, this SmPC permits administration with food or milk and states that absorption is not notably affected.",
+    "administration_guidance": "Swallow with plenty of water while sitting or standing, well before bedtime, to reduce oesophageal irritation and ulceration.",
+    "label_context": "The SmPC contains indication-specific daily, twice-daily, single-dose and prophylaxis regimens. The prescription and diagnosis determine which applies; HILAL does not choose one.",
+    "warnings": [
+      "Doxycycline can irritate or ulcerate the oesophagus; water, upright posture and avoiding administration close to bedtime are important product instructions.",
+      "Sunlight can cause an exaggerated sunburn reaction, and severe skin reactions require immediate medical assessment.",
+      "Headache with visual symptoms can indicate raised intracranial pressure and requires prompt assessment."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of a broad range of susceptible respiratory, urinary, sexually transmitted, ophthalmic, rickettsial and other infections; the SmPC also contains specific prophylaxis indications including malaria, leptospirosis and scrub typhus."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to doxycycline, another tetracycline or an excipient, during pregnancy, or while breast-feeding."
+      ],
+      "interactions": [
+        "Aluminium-, calcium- or magnesium-containing antacids, iron, zinc and bismuth reduce absorption and require maximum practical separation.",
+        "The SmPC also identifies warfarin, penicillins, enzyme-inducing anti-seizure medicines, alcohol, ciclosporin, methoxyflurane and systemic retinoids as clinically important interactions."
+      ],
+      "pregnancy_breastfeeding": [
+        "Doxycycline is contraindicated during pregnancy because tetracyclines can affect developing teeth and bone.",
+        "Tetracyclines enter breast milk, and this exact product is contraindicated while breast-feeding."
+      ],
+      "side_effects": [
+        "Nausea, vomiting, indigestion, diarrhoea, headache, rash, photosensitivity and fungal overgrowth can occur.",
+        "Serious effects include oesophagitis or ulceration, antibiotic-associated colitis, severe allergic or skin reactions, raised intracranial pressure with possible visual loss, blood disorders and liver injury."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Doxycycline 100mg Capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-03-24",
+        "url": "https://www.medicines.org.uk/emc/product/13082/smpc"
+      }
+    ]
+  },
+  {
+    "id": "co-amoxiclav-500mg-125mg-tablets-brown-burk",
+    "generic_name": "Co-amoxiclav",
+    "display_name": "Co-amoxiclav 500 mg/125 mg film-coated tablets (Brown & Burk)",
+    "brand_names": [],
+    "aliases": ["Amoxicillin with clavulanic acid", "Amoxicillin/clavulanate"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["500 mg/125 mg"],
+    "food_guidance": "Administer with a meal to reduce gastrointestinal intolerance.",
+    "administration_guidance": "For oral use. Take the prescribed course at evenly spaced times and complete it unless the prescriber changes the plan.",
+    "label_context": "The dose, interval and duration depend on the infection, likely organism, age, weight, kidney function and liver function. This is product-label context, not a personal antibiotic recommendation.",
+    "warnings": [
+      "Serious and occasionally fatal allergy can occur, particularly in people with a previous penicillin or other beta-lactam reaction.",
+      "Persistent or severe diarrhoea during or after treatment may indicate antibiotic-associated colitis and requires prompt clinical assessment.",
+      "Liver injury can appear during treatment or several weeks afterwards; kidney impairment also changes the appropriate regimen."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of susceptible bacterial infections including acute bacterial sinusitis, acute otitis media, acute exacerbations of chronic bronchitis, community-acquired pneumonia, cystitis, pyelonephritis, skin and soft-tissue infections, severe dental abscesses, and bone and joint infections."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to amoxicillin, clavulanic acid, any penicillin or an excipient; a history of a severe immediate reaction to another beta-lactam; or previous jaundice or liver impairment caused by amoxicillin/clavulanic acid."
+      ],
+      "interactions": [
+        "Oral anticoagulants may require closer INR or prothrombin-time monitoring. Probenecid is not recommended, and methotrexate toxicity may increase.",
+        "Allopurinol can increase allergic skin reactions. The SmPC also describes reduced active mycophenolic-acid exposure with mycophenolate mofetil and recommends close clinical monitoring."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use during pregnancy should be avoided unless the clinician considers it essential.",
+        "Both active substances enter breast milk. Breast-feeding may continue only after a benefit-risk assessment, with attention to infant diarrhoea, fungal infection or sensitisation."
+      ],
+      "side_effects": [
+        "Diarrhoea, nausea, vomiting and mucocutaneous candidosis are among the most commonly reported effects.",
+        "Serious effects include anaphylaxis, severe skin reactions, antibiotic-associated colitis, liver injury or jaundice, blood disorders, seizures and kidney injury."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Co-amoxiclav 500mg/125mg Film-coated Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-12-02",
+        "url": "https://www.medicines.org.uk/emc/product/101680/smpc"
+      }
+    ]
+  },
+  {
+    "id": "azithromycin-250mg-tablets-milpharm",
+    "generic_name": "Azithromycin",
+    "display_name": "Azithromycin 250 mg film-coated tablets (Milpharm)",
+    "brand_names": [],
+    "aliases": ["Azithromycin dihydrate"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["250 mg"],
+    "food_guidance": "May be taken with or without a meal. Taking it immediately before a meal may improve gastrointestinal tolerability.",
+    "administration_guidance": "Swallow the tablets whole as a single daily dose at the prescribed time. Course length and tablet count depend on the infection.",
+    "label_context": "The SmPC contains different regimens for different infections and patient groups. HILAL displays those label facts but does not select an antibiotic, dose or course.",
+    "warnings": [
+      "Azithromycin can prolong the QT interval and may trigger serious arrhythmia in susceptible patients or with interacting medicines.",
+      "Severe liver injury, severe allergy and severe skin reactions require immediate assessment and discontinuation by a clinician.",
+      "Severe or persistent diarrhoea during or after treatment may be antibiotic-associated colitis."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of susceptible infections including bacterial sinusitis, acute otitis media, pharyngitis or tonsillitis, acute exacerbations of chronic bronchitis, community-acquired pneumonia, skin and soft-tissue infections, and uncomplicated Chlamydia trachomatis urethritis or cervicitis."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to azithromycin, erythromycin, another macrolide or ketolide antibiotic, or an excipient."
+      ],
+      "interactions": [
+        "Medicines that prolong QT can add to arrhythmia risk. P-glycoprotein substrates such as digoxin and colchicine may have increased exposure and need monitoring.",
+        "The SmPC also highlights antacids, oral anticoagulants, ciclosporin and ergot derivatives. Medicine-specific timing, monitoring or avoidance may be required."
+      ],
+      "pregnancy_breastfeeding": [
+        "There are no adequate controlled pregnancy studies; use in pregnancy only when the expected benefit justifies potential risk.",
+        "Azithromycin is excreted in human milk. A clinician should weigh treatment against breast-feeding and monitor the infant for possible gastrointestinal or fungal effects."
+      ],
+      "side_effects": [
+        "Diarrhoea is very common. Nausea, abdominal pain, vomiting, headache and changes in blood tests can also occur.",
+        "Serious effects include anaphylaxis, severe skin reactions, QT prolongation or torsade de pointes, liver failure, antibiotic-associated colitis, pancreatitis and hearing impairment."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Azithromycin 250 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-05-21",
+        "url": "https://www.medicines.org.uk/emc/product/2272/smpc"
+      }
+    ]
+  },
+  {
+    "id": "lansoprazole-30mg-capsules-krka",
+    "generic_name": "Lansoprazole",
+    "display_name": "Lansoprazole 30 mg gastro-resistant capsules (KRKA)",
+    "brand_names": [],
+    "aliases": ["Lansoprazole gastro-resistant capsules"],
+    "route": "oral",
+    "form": "gastro-resistant hard capsule",
+    "strengths": ["30 mg"],
+    "food_guidance": "Take at least 30 minutes before food for best effect.",
+    "administration_guidance": "Swallow whole with liquid. If necessary, the capsule may be opened, but the pellets must not be chewed or crushed.",
+    "label_context": "Dose and duration differ for ulcers, reflux, H. pylori eradication, NSAID protection and hypersecretory conditions. This is label context, not a personal treatment recommendation.",
+    "warnings": [
+      "Persistent or unexplained alarm symptoms should be assessed because symptom relief does not exclude gastric malignancy.",
+      "Longer treatment can be associated with low magnesium, vitamin B12 deficiency, fractures and gastrointestinal infection in susceptible patients.",
+      "Severe or persistent diarrhoea, kidney inflammation or a photosensitive rash with joint pain requires clinical review."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of duodenal and gastric ulcers, reflux oesophagitis and symptomatic gastro-oesophageal reflux disease; reflux prophylaxis; H. pylori eradication with antibiotics; treatment or prevention of NSAID-associated ulcers; and Zollinger-Ellison syndrome."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to lansoprazole or an excipient. This exact SmPC also states that lansoprazole must not be administered with atazanavir."
+      ],
+      "interactions": [
+        "It can alter absorption of medicines that depend on stomach acidity, including atazanavir, nelfinavir, ketoconazole, itraconazole and digoxin.",
+        "Tacrolimus exposure may increase. High-dose methotrexate may require temporary lansoprazole withdrawal, and sucralfate or antacids should be separated from lansoprazole."
+      ],
+      "pregnancy_breastfeeding": [
+        "Lansoprazole is not recommended during pregnancy because human data are limited.",
+        "It is unknown whether lansoprazole enters human milk. A clinician must decide whether to discontinue breast-feeding or discontinue or abstain from treatment."
+      ],
+      "side_effects": [
+        "Common effects include headache, dizziness, nausea, diarrhoea, abdominal pain, constipation, vomiting, wind, dry mouth or throat, rash, itching, fatigue and raised liver enzymes.",
+        "Serious effects include severe allergy or skin reactions, colitis, kidney inflammation, severe liver injury, blood disorders and clinically important low magnesium."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Lansoprazole 30 mg gastro-resistant capsules, hard",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2023-02-07",
+        "url": "https://www.medicines.org.uk/emc/product/14551/smpc"
+      }
+    ]
+  },
+  {
+    "id": "simvastatin-20mg-tablets-brown-burk",
+    "generic_name": "Simvastatin",
+    "display_name": "Simvastatin 20 mg film-coated tablets (Brown & Burk)",
+    "brand_names": [],
+    "aliases": ["Simvastatin tablets"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["20 mg"],
+    "food_guidance": "May be taken with or without food. Avoid grapefruit juice because it can increase simvastatin exposure and muscle-toxicity risk.",
+    "administration_guidance": "Take the prescribed dose as a single dose in the evening.",
+    "label_context": "The prescribed dose depends on the indication, cholesterol response, age and interacting medicines. Product-label dose limits do not replace the prescription.",
+    "warnings": [
+      "Unexplained muscle pain, tenderness or weakness can indicate myopathy or rhabdomyolysis and needs prompt assessment.",
+      "Active liver disease is a contraindication; liver symptoms or unexplained persistent transaminase elevation require clinical review.",
+      "Systemic fusidic acid and several strong enzyme inhibitors can make simvastatin unsafe unless treatment is stopped or changed by a clinician."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of primary hypercholesterolaemia or mixed dyslipidaemia as an adjunct to diet, treatment of homozygous familial hypercholesterolaemia, and reduction of cardiovascular morbidity and mortality in patients at high cardiovascular risk."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, active liver disease or unexplained persistent transaminase elevation, pregnancy or breast-feeding, or concomitant potent CYP3A4 inhibitors, gemfibrozil, ciclosporin or danazol."
+      ],
+      "interactions": [
+        "Potent CYP3A4 inhibitors, ciclosporin, danazol and gemfibrozil are contraindicated. Systemic fusidic acid requires simvastatin to be stopped for the treatment period.",
+        "Amiodarone, amlodipine, verapamil, diltiazem, fibrates, lomitapide and several transporter inhibitors impose caution or product-label dose limits. Grapefruit juice should be avoided."
+      ],
+      "pregnancy_breastfeeding": [
+        "Simvastatin is contraindicated during pregnancy. Treatment should be suspended if pregnancy occurs.",
+        "Breast-feeding is contraindicated because excretion in human milk is unknown and serious infant adverse reactions are possible."
+      ],
+      "side_effects": [
+        "Reported effects include headache, dizziness, abdominal symptoms, constipation, nausea, rash, itching, weakness and muscle pain or cramps.",
+        "Serious effects include myopathy or rhabdomyolysis, immune-mediated necrotising myopathy, liver injury, severe allergy, pancreatitis, blood disorders and interstitial lung disease."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Simvastatin 20 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-05-20",
+        "url": "https://www.medicines.org.uk/emc/product/10666/smpc"
+      }
+    ]
+  },
+  {
+    "id": "clopidogrel-75mg-tablets-zentiva",
+    "generic_name": "Clopidogrel",
+    "display_name": "Clopidogrel 75 mg film-coated tablets (Zentiva)",
+    "brand_names": [],
+    "aliases": ["Clopidogrel hydrogen sulfate"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["75 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "For oral use. Take at the prescribed time; treatment may be clopidogrel alone or combined with aspirin depending on the indication.",
+    "label_context": "Loading doses, aspirin combination and treatment duration differ by event and intervention. HILAL does not choose among those regimens or alter a prescription.",
+    "warnings": [
+      "Clopidogrel increases bleeding risk; unexpected, prolonged or serious bleeding requires prompt assessment.",
+      "Thrombotic thrombocytopenic purpura is rare but can be life-threatening and requires urgent specialist treatment.",
+      "CYP2C19 activity and interacting medicines can reduce formation of clopidogrel's active metabolite."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Prevention of atherothrombotic events after myocardial infarction or ischaemic stroke and in established peripheral arterial disease; use with aspirin in acute coronary syndrome and selected recent minor stroke or high-risk TIA; and selected atrial-fibrillation patients unsuitable for vitamin K antagonists."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, severe hepatic impairment, or active pathological bleeding such as a peptic ulcer or intracranial haemorrhage."
+      ],
+      "interactions": [
+        "Other anticoagulants, antiplatelet medicines, aspirin, NSAIDs, SSRIs and SNRIs can add to bleeding risk and require clinical judgement.",
+        "Omeprazole and esomeprazole can reduce active-metabolite exposure and their concomitant use is discouraged. The SmPC also identifies CYP2C19 modifiers, morphine and rosuvastatin interactions."
+      ],
+      "pregnancy_breastfeeding": [
+        "Because clinical pregnancy exposure data are unavailable, it is preferable not to use clopidogrel during pregnancy as a precaution.",
+        "It is unknown whether clopidogrel enters human milk. Breast-feeding should not continue during treatment according to this SmPC."
+      ],
+      "side_effects": [
+        "Bleeding is the most common reaction. Bruising, nosebleeds, gastrointestinal bleeding, diarrhoea, abdominal pain and indigestion are reported.",
+        "Serious effects include major or intracranial haemorrhage, thrombotic thrombocytopenic purpura, severe blood-cell disorders, liver failure, severe allergy and severe skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Clopidogrel 75 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2024-04-22",
+        "url": "https://www.medicines.org.uk/emc/product/2147/smpc"
+      }
+    ]
+  },
+  {
+    "id": "bisoprolol-5mg-tablets-ipca",
+    "generic_name": "Bisoprolol",
+    "display_name": "Bisoprolol 5 mg film-coated tablets (Ipca)",
+    "brand_names": [],
+    "aliases": ["Bisoprolol fumarate"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["5 mg"],
+    "food_guidance": "Take in the morning; it may be taken with food.",
+    "administration_guidance": "Swallow with liquid and do not chew. Do not stop suddenly unless a clinician directs it, especially with ischaemic heart disease.",
+    "label_context": "Hypertension, angina and heart-failure regimens are not interchangeable. Heart-failure treatment requires staged titration and monitoring by the treating clinician.",
+    "warnings": [
+      "Excessive slowing of the heart, low blood pressure or worsening heart failure requires clinical review.",
+      "Abrupt withdrawal can worsen cardiac disease; treatment is normally reduced gradually when clinically appropriate.",
+      "Bisoprolol can mask warning signs of low blood glucose or thyrotoxicosis and can provoke bronchospasm in susceptible patients."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of hypertension and stable chronic angina, and treatment of stable chronic heart failure with reduced systolic left-ventricular function alongside standard therapy."
+      ],
+      "contraindications": [
+        "Do not use in acute or decompensated heart failure requiring intravenous inotropes, cardiogenic shock, significant untreated conduction disease, symptomatic bradycardia or hypotension, severe asthma, severe peripheral arterial occlusive disease or Raynaud's syndrome, untreated phaeochromocytoma, metabolic acidosis, or hypersensitivity."
+      ],
+      "interactions": [
+        "Verapamil-type calcium-channel blockers, diltiazem, class I antiarrhythmics and centrally acting antihypertensives can cause clinically important cardiac effects and some combinations are not recommended.",
+        "Other rate-lowering medicines, insulin or diabetes medicines, anaesthetics, NSAIDs, beta-sympathomimetics and ergot derivatives also require consideration."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy only when clearly necessary. Placental perfusion and fetal growth should be monitored; the newborn may need monitoring for bradycardia and hypoglycaemia.",
+        "Breast-feeding is not recommended because human milk excretion data are unavailable."
+      ],
+      "side_effects": [
+        "Common effects include dizziness, headache, tiredness, cold or numb extremities, low blood pressure, nausea, vomiting, diarrhoea and constipation.",
+        "Serious effects include marked bradycardia, worsening heart failure, conduction block, bronchospasm, hepatitis and severe hypersensitivity."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Bisoprolol 5mg Film-coated Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-02-12",
+        "url": "https://www.medicines.org.uk/emc/product/14905/smpc"
+      }
+    ]
+  },
+  {
+    "id": "rivaroxaban-sandoz-20mg-tablets",
+    "generic_name": "Rivaroxaban",
+    "display_name": "Rivaroxaban Sandoz 20 mg film-coated tablets",
+    "brand_names": ["Rivaroxaban Sandoz"],
+    "aliases": ["Rivaroxaban"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["20 mg"],
+    "food_guidance": "The 20 mg tablet must be taken with food. If crushed, it must be followed immediately by food.",
+    "administration_guidance": "Swallow with food. If swallowing is difficult, this product may be crushed and mixed with water or apple puree, or administered through a gastric tube, according to the SmPC.",
+    "label_context": "Rivaroxaban dose and duration depend on indication, treatment phase, age, weight, kidney function and bleeding risk. The 20 mg product page does not replace a prescribed anticoagulation plan.",
+    "warnings": [
+      "Bleeding can be serious or fatal; unexplained weakness, swelling, pain, breathlessness, severe headache, black stools or visible blood needs urgent assessment.",
+      "Kidney function, liver disease, recent surgery, cancer and other bleeding risks can change whether this strength is suitable.",
+      "Spinal or epidural procedures can cause a haematoma with paralysis risk and require specialist timing of anticoagulation."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "In adults, prevention of stroke and systemic embolism in eligible non-valvular atrial fibrillation, treatment of deep-vein thrombosis and pulmonary embolism, and prevention of recurrent DVT and PE; this strength also has a weight-limited paediatric VTE indication after initial parenteral anticoagulation."
+      ],
+      "contraindications": [
+        "Do not use with active clinically significant bleeding; a lesion or condition posing a significant major-bleeding risk; most concomitant anticoagulants; hepatic disease with coagulopathy and clinically relevant bleeding risk; pregnancy; breast-feeding; or hypersensitivity."
+      ],
+      "interactions": [
+        "Strong combined CYP3A4 and P-gp inhibitors, including systemic azole antifungals and HIV protease inhibitors, can greatly increase exposure and are not recommended. Strong inducers can reduce exposure.",
+        "Other anticoagulants, NSAIDs, aspirin, antiplatelet medicines, SSRIs and SNRIs increase bleeding risk and require clinical assessment."
+      ],
+      "pregnancy_breastfeeding": [
+        "Rivaroxaban is contraindicated during pregnancy; women of child-bearing potential should avoid pregnancy during treatment.",
+        "Rivaroxaban is contraindicated during breast-feeding. A decision is required between stopping breast-feeding and stopping or avoiding treatment."
+      ],
+      "side_effects": [
+        "Bleeding and anaemia are prominent effects. Bruising, nosebleeds, gastrointestinal bleeding, headache, dizziness, low blood pressure, gastrointestinal symptoms, fever, swelling and tiredness can occur.",
+        "Serious effects include intracranial or internal bleeding, compartment syndrome, thrombocytopenia, severe allergy or skin reactions, liver injury and anticoagulant-related kidney injury."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Rivaroxaban Sandoz 20 mg Film-coated Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2024-05-20",
+        "url": "https://www.medicines.org.uk/emc/product/15578/smpc"
+      }
+    ]
+  },
+  {
+    "id": "losartan-50mg-tablets-brown-burk",
+    "generic_name": "Losartan",
+    "display_name": "Losartan potassium 50 mg film-coated tablets (Brown & Burk)",
+    "brand_names": [],
+    "aliases": ["Losartan potassium"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["50 mg"],
+    "food_guidance": "May be taken with or without food. This exact SmPC advises avoiding grapefruit juice.",
+    "administration_guidance": "Swallow the tablet whole with a glass of water at the prescribed time.",
+    "label_context": "The dose depends on indication, blood-pressure response, volume status, liver function and other medicines. HILAL displays label context and does not adjust antihypertensive treatment.",
+    "warnings": [
+      "Losartan must not be continued in the second or third trimester of pregnancy and is not recommended in the first trimester.",
+      "Low blood pressure, high potassium and reduced kidney function can occur, especially with dehydration, kidney disease or interacting medicines.",
+      "Swelling of the face, lips, tongue or throat, or unexplained severe abdominal symptoms suggesting intestinal angioedema, needs urgent assessment."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of essential hypertension in adults and children aged 6 to 18 years; renal disease in hypertensive adults with type 2 diabetes and proteinuria; chronic heart failure when ACE inhibitors are unsuitable; and reduction of stroke risk in hypertensive patients with ECG-documented left-ventricular hypertrophy."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, severe hepatic impairment, during the second or third trimester of pregnancy, or with aliskiren-containing products in diabetes or renal impairment below the SmPC threshold."
+      ],
+      "interactions": [
+        "Potassium supplements, potassium-sparing medicines, trimethoprim, heparin and potassium salt substitutes can increase potassium. Dual renin-angiotensin system blockade increases hypotension, hyperkalaemia and kidney injury.",
+        "NSAIDs can reduce the antihypertensive effect and worsen renal function; lithium can accumulate. Fluconazole, rifampicin and grapefruit juice can affect formation or exposure of the active metabolite."
+      ],
+      "pregnancy_breastfeeding": [
+        "Losartan is not recommended in the first trimester and is contraindicated in the second and third trimesters because of fetal and neonatal toxicity.",
+        "Losartan is not recommended while breast-feeding; an alternative with a better established safety profile is preferred, especially for a newborn or preterm infant."
+      ],
+      "side_effects": [
+        "Dizziness, low blood pressure, weakness, fatigue, high potassium, low blood glucose and changes in kidney function are reported in relevant patient groups.",
+        "Serious effects include angioedema, severe hypotension, acute kidney injury, liver injury, blood disorders and rhabdomyolysis."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Losartan Potassium 50 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-02-25",
+        "url": "https://www.medicines.org.uk/emc/product/10812/smpc"
+      }
+    ]
+  },
+  {
+    "id": "citalopram-20mg-tablets-amarox",
+    "generic_name": "Citalopram",
+    "display_name": "Citalopram 20 mg film-coated tablets (Amarox)",
+    "brand_names": [],
+    "aliases": ["Citalopram hydrobromide"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["20 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Take as a single daily dose at any time of day. Do not stop abruptly; discontinuation is normally tapered by the prescriber.",
+    "label_context": "Starting dose, maximum dose and titration differ with indication, age, liver function and CYP2C19 metabolism. The label information is not a personal antidepressant recommendation.",
+    "warnings": [
+      "Worsening depression, suicidal thoughts or major behavioural change needs urgent clinical assessment, especially early in treatment or after dose changes.",
+      "Serotonin syndrome can be life-threatening and is more likely with MAO inhibitors and other serotonergic medicines.",
+      "Citalopram causes dose-dependent QT prolongation; heart disease, slow heart rate and low potassium or magnesium can increase arrhythmia risk."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of depressive illness in the initial phase and as maintenance against relapse or recurrence, and treatment of panic disorder with or without agoraphobia."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity; within the specified washout periods for monoamine oxidase inhibitors; with linezolid unless close monitoring facilities exist; with pimozide; in known QT prolongation or congenital long-QT syndrome; or with other medicines known to prolong QT."
+      ],
+      "interactions": [
+        "MAO inhibitors and QT-prolonging medicines are contraindicated. Other serotonergic medicines, including some opioids, triptans, lithium and tryptophan, increase serotonin-syndrome risk.",
+        "Anticoagulants, NSAIDs and antiplatelet medicines can increase bleeding. Cimetidine and CYP2C19 inhibitors can increase exposure; St John's wort can increase adverse effects."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use during pregnancy only when clearly necessary after careful benefit-risk consideration. Late-pregnancy exposure can cause neonatal symptoms and may increase persistent pulmonary hypertension and postpartum bleeding risk.",
+        "Citalopram enters breast milk. Available information is insufficient to exclude risk, so the clinician should assess the individual benefit and risk."
+      ],
+      "side_effects": [
+        "Very common or common effects include nausea, dry mouth, sweating, sleep disturbance or sleepiness, headache, tremor, dizziness, tiredness and sexual dysfunction.",
+        "Serious effects include suicidal behaviour, serotonin syndrome, seizures, severe low sodium, abnormal bleeding, severe allergy or skin reactions, mania and QT-related ventricular arrhythmia. Withdrawal symptoms are common if stopped abruptly."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Citalopram 20 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-07-29",
+        "url": "https://www.medicines.org.uk/emc/product/13911/smpc"
+      }
+    ]
+  },
+  {
+    "id": "prednisolone-5mg-tablets-strides",
+    "generic_name": "Prednisolone",
+    "display_name": "Prednisolone Tablets BP 5 mg (Strides Pharma UK)",
+    "brand_names": [],
+    "aliases": ["Prednisolone 5 mg tablets"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["5 mg"],
+    "food_guidance": "Take the daily dose in the morning after breakfast.",
+    "administration_guidance": "For oral use. Do not stop suddenly after prolonged or repeated systemic treatment; the prescriber determines whether and how slowly to reduce it.",
+    "label_context": "The initial dose can vary widely by disease and severity, and treatment may be single, divided, alternate-day, short-course or prolonged. HILAL never selects or changes a steroid regimen.",
+    "warnings": [
+      "Systemic corticosteroids suppress immune and adrenal function; infection can be more severe while its usual signs are masked.",
+      "Abrupt withdrawal after prolonged or repeated treatment can cause adrenal crisis, hypotension and death.",
+      "Potentially severe mood, behavioural or psychotic reactions can begin within days or weeks of starting systemic steroids."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Management of corticosteroid-responsive allergic, connective-tissue, rheumatic, skin, neoplastic, gastrointestinal, respiratory, haematological and renal conditions, including severe allergy, asthma, inflammatory disorders, selected cancers and nephrotic syndrome."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, systemic infection unless specific anti-infective therapy is being given, or ocular herpes simplex because of corneal-perforation risk."
+      ],
+      "interactions": [
+        "Strong CYP3A inhibitors can increase systemic steroid effects, while enzyme inducers such as rifampicin, carbamazepine and phenytoin can reduce efficacy. Live vaccines can be unsafe during immunosuppressive treatment.",
+        "NSAIDs, anticoagulants, diabetes medicines, antihypertensives, diuretics, digoxin and other potassium-lowering medicines can have clinically important interactions or monitoring requirements."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use during pregnancy only when benefits to the mother and child outweigh risks. Repeated or prolonged exposure may affect fetal growth, and neonatal adrenal suppression is possible.",
+        "Prednisolone enters breast milk in small amounts. Doses up to 40 mg daily are unlikely to cause systemic infant effects; infants exposed to 40 mg or more daily should be monitored for adrenal suppression."
+      ],
+      "side_effects": [
+        "Effects vary with dose, timing and duration and include increased infection risk, indigestion, mood or sleep change, increased appetite, fluid retention, high blood pressure, high glucose, muscle weakness, skin thinning and osteoporosis.",
+        "Serious effects include adrenal suppression, severe psychiatric reactions, gastrointestinal ulcer or bleeding, pancreatitis, eye disease, severe infection, blood clots, avascular necrosis and severe withdrawal reactions. Growth can be suppressed in children."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Prednisolone Tablets BP 5 mg",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2023-04-25",
+        "url": "https://www.medicines.org.uk/emc/product/14313/smpc"
+      }
+    ]
+  },
+  {
+    "id": "nitrofurantoin-100mg-pr-capsules-glenmark",
+    "generic_name": "Nitrofurantoin",
+    "display_name": "Nitrofurantoin Glenmark 100 mg prolonged-release hard capsules",
+    "brand_names": [],
+    "aliases": ["Nitrofurantoin 100 mg modified-release capsules"],
+    "route": "oral",
+    "form": "prolonged-release hard capsule",
+    "strengths": ["100 mg"],
+    "food_guidance": "Take with food or milk, for example at meal times. Food increases bioavailability and can reduce gastrointestinal reactions.",
+    "administration_guidance": "For oral use. Use exactly the prescribed course and duration; this fixed-strength product is not suitable for children under 12 years.",
+    "label_context": "For acute or recurrent uncomplicated UTI and pyelitis in adults and children over 12, section 4.2 describes 100 mg twice daily for seven days. This is label context, not a personal dose recommendation.",
+    "warnings": [
+      "Stop and obtain clinical assessment for new breathing difficulty, cough, chest pain, jaundice, unexplained bruising or neurological symptoms.",
+      "Renal function is critical: this product is contraindicated below eGFR 45 mL/min, with only limited short-course consideration at eGFR 30 to 44 under clinical supervision.",
+      "Long-term treatment requires monitoring for pulmonary, hepatic, haematological and neurological toxicity."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment and prophylaxis of susceptible acute or recurrent uncomplicated lower urinary tract infection or pyelitis in adults and patients over 12 years; it is not indicated for renal cortical or perinephric abscess."
+      ],
+      "contraindications": [
+        "Do not use with nitrofuran hypersensitivity, eGFR below 45 mL/min, G6PD deficiency, acute porphyria, in infants under three months, or at term pregnancy during labour and delivery."
+      ],
+      "interactions": [
+        "Magnesium trisilicate reduces absorption; probenecid and sulfinpyrazone reduce renal excretion; urine alkalisation and carbonic-anhydrase inhibitors can reduce antibacterial activity; quinolones can be antagonised.",
+        "Antibacterials can inactivate oral typhoid vaccine, and nitrofurantoin can interfere with some urine-glucose tests."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy only after careful assessment and at the lowest appropriate dose; it is contraindicated during labour and delivery because of possible neonatal haemolysis.",
+        "Breast-feeding must be temporarily avoided when the infant is known or suspected to have an erythrocyte-enzyme deficiency including G6PD deficiency."
+      ],
+      "side_effects": [
+        "Nausea, vomiting, abdominal pain, diarrhoea, headache, dizziness and yellow or brown urine can occur.",
+        "Serious reactions include acute or chronic pulmonary injury, hepatitis or hepatic necrosis, peripheral neuropathy, blood dyscrasias, haemolysis, anaphylaxis and severe skin reactions including DRESS and Stevens-Johnson syndrome."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Nitrofurantoin 100 mg prolonged release capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-06-17",
+        "url": "https://www.medicines.org.uk/emc/product/102026/smpc"
+      }
+    ]
+  },
+  {
+    "id": "clarithromycin-500mg-tablets-brown-burk",
+    "generic_name": "Clarithromycin",
+    "display_name": "Clarithromycin 500 mg film-coated tablets (Brown & Burk UK)",
+    "brand_names": [],
+    "aliases": ["Clarithromycin 500 mg tablets"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["500 mg"],
+    "food_guidance": "The tablets may be taken with or without food.",
+    "administration_guidance": "Swallow with water and follow the prescribed indication-specific regimen and duration. Renal impairment can require a reduced regimen.",
+    "label_context": "Section 4.2 contains different regimens for infection treatment and H. pylori eradication. The prescription and clinical assessment determine the regimen; HILAL does not select it.",
+    "warnings": [
+      "Clarithromycin can prolong the QT interval and has multiple serious CYP3A-mediated interactions; a complete medicine check is essential.",
+      "Stop and seek assessment for jaundice, severe or persistent diarrhoea, severe skin reaction, palpitations or allergic symptoms.",
+      "Use antibacterial therapy only for susceptible infections and review local resistance guidance."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of susceptible respiratory, ear, skin and soft-tissue infections and, in combination regimens, eradication of H. pylori in adults with duodenal ulcer."
+      ],
+      "contraindications": [
+        "Do not use with macrolide hypersensitivity, previous QT prolongation or ventricular arrhythmia, hypokalaemia, severe hepatic failure with renal impairment, or with contraindicated interacting medicines.",
+        "Contraindicated combinations include cisapride, pimozide, astemizole, terfenadine, ergot alkaloids, oral midazolam, simvastatin or lovastatin, colchicine, ticagrelor, ranolazine and lomitapide."
+      ],
+      "interactions": [
+        "Clarithromycin strongly inhibits CYP3A and can substantially alter many medicines, including some statins, anticoagulants, antiarrhythmics, calcium-channel blockers, immunosuppressants and benzodiazepines.",
+        "Other QT-prolonging medicines and electrolyte disturbances increase arrhythmia risk; medicine reconciliation is required before use."
+      ],
+      "pregnancy_breastfeeding": [
+        "Safety in pregnancy has not been established; use, especially in the first trimester, requires careful benefit-risk assessment.",
+        "Clarithromycin and its active metabolite enter breast milk, so the clinician should assess breast-feeding benefits against treatment risks."
+      ],
+      "side_effects": [
+        "Common effects include nausea, vomiting, abdominal pain, diarrhoea, indigestion, headache, altered taste and insomnia.",
+        "Serious effects include QT-related arrhythmia, severe liver injury, C. difficile colitis, hearing disturbance, severe allergy, blood disorders and severe skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Clarithromycin 500 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-02-17",
+        "url": "https://www.medicines.org.uk/emc/product/10641/smpc"
+      }
+    ]
+  },
+  {
+    "id": "metronidazole-400mg-tablets-milpharm",
+    "generic_name": "Metronidazole",
+    "display_name": "Metronidazole Tablets BP 400 mg (Milpharm)",
+    "brand_names": [],
+    "aliases": ["Metronidazole 400 mg tablets"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["400 mg"],
+    "food_guidance": "Swallow during or after a meal with water; do not chew.",
+    "administration_guidance": "Follow the prescribed regimen and complete the course. Different infections use different dose frequencies and durations.",
+    "label_context": "Section 4.2 lists indication-, age- and weight-dependent regimens. This card does not choose a regimen or replace the prescription.",
+    "warnings": [
+      "Avoid alcohol during treatment and for at least 48 hours after the final dose because a disulfiram-like reaction can occur.",
+      "Prolonged or high-dose use requires monitoring for neurological effects and blood-count changes.",
+      "Stop and seek review for ataxia, dizziness, confusion, seizures, peripheral numbness, jaundice or severe skin reaction."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment and prevention of susceptible anaerobic infection and treatment of specified protozoal, genital, dental and gastrointestinal infections, including trichomoniasis, bacterial vaginosis, amoebiasis and giardiasis."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to metronidazole, another nitroimidazole derivative, or an excipient."
+      ],
+      "interactions": [
+        "Alcohol and disulfiram can cause serious reactions. Metronidazole can increase anticoagulant effect and lithium, busulfan or ciclosporin exposure.",
+        "Enzyme inducers such as phenytoin and phenobarbital can alter exposure; fluorouracil toxicity and some laboratory results can also be affected."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy only when clearly needed after clinical assessment; high-dose short regimens require particular caution.",
+        "Metronidazole enters breast milk. Depending on regimen, the clinician may advise avoiding treatment or temporarily interrupting breast-feeding."
+      ],
+      "side_effects": [
+        "Nausea, vomiting, diarrhoea, abdominal discomfort, reduced appetite, headache and metallic or unpleasant taste can occur.",
+        "Serious reactions include peripheral neuropathy, seizures, encephalopathy, blood dyscrasias, pancreatitis, severe liver injury, severe allergy and severe skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Metronidazole 400 mg Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-04-30",
+        "url": "https://www.medicines.org.uk/emc/product/12817/smpc"
+      }
+    ]
+  },
+  {
+    "id": "ciprofloxacin-500mg-tablets-ranbaxy",
+    "generic_name": "Ciprofloxacin",
+    "display_name": "Ciprofloxacin 500 mg film-coated tablets (Ranbaxy UK)",
+    "brand_names": [],
+    "aliases": ["Ciprofloxacin 500 mg tablets"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["500 mg"],
+    "food_guidance": "May be taken independently of meals; absorption is faster on an empty stomach. Do not take with dairy products or mineral-fortified drinks alone.",
+    "administration_guidance": "Swallow unchewed with fluid. Separate from oral calcium, magnesium, aluminium or iron products as directed in the SmPC and prescription.",
+    "label_context": "Section 4.2 contains indication- and renal-function-specific regimens. Fluoroquinolone use is restricted because prolonged, disabling and potentially irreversible adverse reactions can occur.",
+    "warnings": [
+      "Stop at the first sign of tendon pain or swelling, neuropathy, severe psychiatric or neurological symptoms, or a serious allergic or skin reaction.",
+      "Fluoroquinolones can cause long-lasting disabling multi-system reactions and require careful selection in higher-risk patients.",
+      "Review risks including QT prolongation, dysglycaemia, C. difficile infection and aortic aneurysm or valve disease."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of specified susceptible bacterial infections in adults and children where the SmPC criteria are met, generally when commonly recommended antibiotics are inappropriate."
+      ],
+      "contraindications": [
+        "Do not use with quinolone hypersensitivity or together with tizanidine."
+      ],
+      "interactions": [
+        "Tizanidine is contraindicated. Multivalent-cation products reduce absorption and require separation; theophylline, caffeine, warfarin, methotrexate and CYP1A2 substrates can require monitoring.",
+        "Systemic corticosteroids increase tendon-injury risk, and other QT-prolonging medicines can increase arrhythmia risk."
+      ],
+      "pregnancy_breastfeeding": [
+        "Avoid during pregnancy because a risk to developing joint cartilage cannot be excluded.",
+        "Ciprofloxacin is excreted in breast milk and should not be used during breast-feeding because of potential articular damage."
+      ],
+      "side_effects": [
+        "Nausea and diarrhoea are common; headache, dizziness, sleep disturbance, rash and musculoskeletal symptoms can occur.",
+        "Serious effects include tendon rupture, potentially irreversible neuropathy, seizures or psychiatric reactions, severe dysglycaemia, QT arrhythmia, aortic complications, liver injury, C. difficile colitis and severe allergy or skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Ciprofloxacin 500 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-05-14",
+        "url": "https://www.medicines.org.uk/emc/product/4346/smpc"
+      }
+    ]
+  },
+  {
+    "id": "furosemide-40mg-tablets-ipca",
+    "generic_name": "Furosemide",
+    "display_name": "Furosemide 40 mg tablets (Ipca Laboratories UK)",
+    "brand_names": [],
+    "aliases": ["Frusemide 40 mg tablets"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["40 mg"],
+    "food_guidance": "Section 4.2 does not impose a meal-specific rule. Take consistently as prescribed; food can reduce absorption of some oral furosemide formulations.",
+    "administration_guidance": "The prescribed daily dose is usually taken in the morning. Monitoring of fluid status, renal function and electrolytes is central to safe use.",
+    "label_context": "The SmPC describes different regimens for oedema and hypertension. HILAL does not choose or change a diuretic dose.",
+    "warnings": [
+      "Excess diuresis can cause dehydration, low blood pressure, kidney injury and serious sodium, potassium or magnesium disturbance.",
+      "Monitor renal function and electrolytes, especially in older people and those taking interacting cardiovascular medicines.",
+      "Hearing toxicity can occur, particularly with rapid high exposure, renal impairment or other ototoxic medicines."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of oedema associated with cardiac, hepatic or renal disease, including pulmonary or peripheral oedema, and treatment of mild to moderate hypertension."
+      ],
+      "contraindications": [
+        "Do not use with furosemide or sulfonamide hypersensitivity, anuria or severe renal failure specified by this SmPC, severe hypovolaemia or dehydration, severe hypotension, severe sodium or potassium depletion, hepatic coma, Addison's disease or digitalis intoxication.",
+        "This product's SmPC also contraindicates concurrent potassium supplements or potassium-sparing diuretics and use during breast-feeding."
+      ],
+      "interactions": [
+        "ACE inhibitors, ARBs, other antihypertensives and diuretics can increase hypotension or renal risk; NSAIDs can reduce effect and worsen renal function.",
+        "Aminoglycosides and other ototoxic medicines increase hearing risk; low potassium increases digoxin arrhythmia risk. Lithium exposure can rise, and colestyramine or colestipol should be separated."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy only for compelling clinical reasons, with monitoring of fetal growth.",
+        "Furosemide passes into breast milk and can inhibit lactation; this exact SmPC lists breast-feeding as contraindicated."
+      ],
+      "side_effects": [
+        "Fluid depletion, hypotension and electrolyte disturbances are prominent risks; uric acid, glucose, creatinine and lipids can rise.",
+        "Serious effects include kidney injury, arrhythmia, hearing loss, pancreatitis, blood dyscrasias, liver injury and severe allergic or skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Furosemide 40 mg tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-07-15",
+        "url": "https://www.medicines.org.uk/emc/product/12129/smpc"
+      }
+    ]
+  },
+  {
+    "id": "indapamide-natrilix-sr-1-5mg-tablets",
+    "generic_name": "Indapamide",
+    "display_name": "Natrilix SR 1.5 mg prolonged-release tablets",
+    "brand_names": ["Natrilix SR"],
+    "aliases": ["Indapamide 1.5 mg modified-release tablets"],
+    "route": "oral",
+    "form": "prolonged-release film-coated tablet",
+    "strengths": ["1.5 mg"],
+    "food_guidance": "Section 4.2 does not specify a meal requirement.",
+    "administration_guidance": "Take once per 24 hours, preferably in the morning, swallowed whole with water; do not chew.",
+    "label_context": "Natrilix SR is licensed for essential hypertension in adults. Increasing the dose does not increase its antihypertensive action but does increase diuresis.",
+    "warnings": [
+      "Sodium, potassium, magnesium, calcium and renal function require monitoring; severe disturbances can cause dehydration, hypotension or arrhythmia.",
+      "Stop treatment if hepatic encephalopathy occurs and protect exposed skin if photosensitivity develops.",
+      "Particular caution is required in older people, gout, diabetes, arrhythmia risk and renal or hepatic impairment."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of essential hypertension in adults."
+      ],
+      "contraindications": [
+        "Do not use with indapamide or sulfonamide hypersensitivity, severe renal failure, hepatic encephalopathy or severe liver impairment, or hypokalaemia."
+      ],
+      "interactions": [
+        "Lithium is not recommended because toxicity can increase. Medicines that cause torsades de pointes require caution because low potassium increases arrhythmia risk.",
+        "NSAIDs, ACE inhibitors, other potassium-lowering medicines, metformin, iodinated contrast, calcium, ciclosporin, tacrolimus and systemic corticosteroids can require monitoring or adjustment."
+      ],
+      "pregnancy_breastfeeding": [
+        "Avoid during pregnancy as a precaution; prolonged third-trimester thiazide exposure can reduce maternal plasma volume and uteroplacental blood flow.",
+        "Indapamide is not recommended during breast-feeding because infant risk cannot be excluded and related diuretics can reduce milk production."
+      ],
+      "side_effects": [
+        "Hypokalaemia and skin hypersensitivity reactions are the most commonly reported effects; low sodium or magnesium, dizziness, headache and gastrointestinal effects can occur.",
+        "Serious reactions include severe electrolyte disturbance, arrhythmia, pancreatitis, hepatic encephalopathy, blood dyscrasias, kidney injury, acute angle-closure glaucoma and severe skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Natrilix SR 1.5 mg Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2022-07-14",
+        "url": "https://www.medicines.org.uk/emc/product/1152/smpc"
+      }
+    ]
+  },
+  {
+    "id": "dapagliflozin-sandoz-10mg-tablets",
+    "generic_name": "Dapagliflozin",
+    "display_name": "Dapagliflozin Sandoz 10 mg film-coated tablets",
+    "brand_names": [],
+    "aliases": ["Dapagliflozin 10 mg tablets", "Forxiga"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["10 mg"],
+    "food_guidance": "May be taken with or without food at any time of day.",
+    "administration_guidance": "Swallow whole with water and follow the prescription. Do not double a forgotten dose.",
+    "label_context": "This product is licensed for specified patients with type 2 diabetes, symptomatic chronic heart failure or chronic kidney disease. The indication and co-treatment determine clinical monitoring.",
+    "warnings": [
+      "Diabetic ketoacidosis can occur even when blood glucose is not markedly raised; urgent assessment is needed for nausea, vomiting, abdominal pain, excessive thirst, breathing difficulty, confusion or unusual fatigue.",
+      "Assess volume status and renal function, particularly during acute illness, fasting, dehydration or diuretic treatment.",
+      "Genital infection, serious urinary infection and rare Fournier's gangrene require prompt recognition."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of insufficiently controlled type 2 diabetes mellitus in adults and children aged 10 years and above, and treatment of symptomatic chronic heart failure and chronic kidney disease in adults."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to dapagliflozin or an excipient."
+      ],
+      "interactions": [
+        "Diuretics can increase dehydration and hypotension risk. Insulin or sulfonylureas can increase hypoglycaemia risk and may require prescriber-led adjustment.",
+        "Dapagliflozin can increase renal lithium excretion and lower lithium concentrations, so monitoring may be required."
+      ],
+      "pregnancy_breastfeeding": [
+        "Do not use during the second and third trimesters; when pregnancy is detected, treatment should be stopped under clinical direction.",
+        "Do not use during breast-feeding because risk to the infant, particularly the developing kidney, cannot be excluded."
+      ],
+      "side_effects": [
+        "Genital infection, urinary infection, increased urination, dizziness, rash and lipid changes can occur; hypoglycaemia is common with insulin or sulfonylureas.",
+        "Serious effects include diabetic ketoacidosis, pyelonephritis or urosepsis, severe volume depletion, Fournier's gangrene and severe allergy."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Dapagliflozin Sandoz 10 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-01-26",
+        "url": "https://www.medicines.org.uk/emc/product/100757/smpc"
+      }
+    ]
+  },
+  {
+    "id": "empagliflozin-10mg-tablets-jardiance",
+    "generic_name": "Empagliflozin",
+    "display_name": "Empagliflozin 10 mg film-coated tablets (previously known as Jardiance)",
+    "brand_names": ["Jardiance"],
+    "aliases": ["Empagliflozin 10 mg tablets"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["10 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Swallow whole with water at a consistent time and follow the prescribed indication-specific plan.",
+    "label_context": "The SmPC covers type 2 diabetes, symptomatic chronic heart failure and chronic kidney disease. HILAL does not select an indication or dose.",
+    "warnings": [
+      "Diabetic ketoacidosis can occur with only moderately raised glucose; stop and seek urgent assessment if suggestive symptoms develop.",
+      "Monitor renal function and volume status, especially during acute illness, reduced intake, dehydration or diuretic treatment.",
+      "Promptly assess serious urinary infection, genital infection, foot complications or symptoms of Fournier's gangrene."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of adults and eligible children with insufficiently controlled type 2 diabetes, and treatment of adults with symptomatic chronic heart failure or chronic kidney disease."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to empagliflozin or an excipient."
+      ],
+      "interactions": [
+        "Diuretics can increase volume-depletion risk. Insulin and insulin secretagogues can increase hypoglycaemia risk and may require prescriber-led adjustment.",
+        "Empagliflozin can increase renal lithium excretion and lower lithium concentrations, so concentration monitoring may be needed."
+      ],
+      "pregnancy_breastfeeding": [
+        "Avoid during pregnancy; animal data raise concern for kidney development during later pregnancy.",
+        "Do not use during breast-feeding because a risk to the infant cannot be excluded."
+      ],
+      "side_effects": [
+        "Genital infection, urinary infection, increased urination, thirst, rash and constipation can occur; hypoglycaemia is common with insulin or sulfonylureas.",
+        "Serious effects include diabetic ketoacidosis, severe urinary infection, volume depletion, Fournier's gangrene and severe allergic reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Empagliflozin 10 mg film-coated tablets (previously known as Jardiance)",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-05-11",
+        "url": "https://www.medicines.org.uk/emc/product/5441/smpc"
+      }
+    ]
+  },
+  {
+    "id": "sitagliptin-100mg-tablets-morningside",
+    "generic_name": "Sitagliptin",
+    "display_name": "Sitagliptin 100 mg film-coated tablets (Morningside Healthcare)",
+    "brand_names": [],
+    "aliases": ["Sitagliptin 100 mg tablets", "Januvia"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["100 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Take once daily as prescribed. Renal function determines whether a lower-strength product is required.",
+    "label_context": "Licensed for specified adults with type 2 diabetes as monotherapy or in combination with other glucose-lowering treatment. This is not a personal treatment recommendation.",
+    "warnings": [
+      "Renal function should be assessed before and during treatment because dose selection changes with kidney impairment.",
+      "Stop and seek urgent assessment for persistent severe abdominal pain suggesting pancreatitis or for a serious allergic or blistering skin reaction.",
+      "Hypoglycaemia risk rises when used with insulin or a sulfonylurea."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Improvement of glycaemic control in adults with type 2 diabetes as monotherapy in selected patients or in authorised combinations with metformin, sulfonylureas, PPAR-gamma agonists or insulin."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to sitagliptin or an excipient."
+      ],
+      "interactions": [
+        "Sitagliptin has limited interaction potential, but digoxin exposure can rise slightly. Insulin or sulfonylureas increase hypoglycaemia risk and may require prescriber-led adjustment."
+      ],
+      "pregnancy_breastfeeding": [
+        "Do not use during pregnancy because adequate human safety data are unavailable.",
+        "Do not use during breast-feeding because it is unknown whether sitagliptin enters human milk."
+      ],
+      "side_effects": [
+        "Headache and gastrointestinal effects can occur; hypoglycaemia is more frequent with insulin or sulfonylureas.",
+        "Serious effects include pancreatitis, severe hypersensitivity or skin reactions including Stevens-Johnson syndrome, bullous pemphigoid, kidney impairment and severe joint pain."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Sitagliptin 100 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-06-19",
+        "url": "https://www.medicines.org.uk/emc/product/101056/smpc"
+      }
+    ]
+  },
+  {
+    "id": "fluoxetine-20mg-capsules-milpharm",
+    "generic_name": "Fluoxetine",
+    "display_name": "Fluoxetine 20 mg capsules (Milpharm)",
+    "brand_names": [],
+    "aliases": ["Fluoxetine 20 mg capsules", "Prozac"],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["20 mg"],
+    "food_guidance": "May be taken with or without food; food does not affect bioavailability.",
+    "administration_guidance": "Take as prescribed as a single or divided daily dose. Do not stop or change treatment without clinical guidance because discontinuation symptoms can occur.",
+    "label_context": "The SmPC covers major depression, obsessive-compulsive disorder, bulimia nervosa and selected paediatric depression with psychological therapy. The condition and response determine the regimen.",
+    "warnings": [
+      "Monitor for suicidal thinking or clinical worsening, particularly early in treatment and after dose changes.",
+      "Urgent assessment is required for serotonin syndrome, mania, seizure, severe bleeding, severe skin reaction or marked agitation.",
+      "Fluoxetine has a long half-life, so interactions and washout requirements can persist for weeks after stopping."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of adult major depressive episodes, obsessive-compulsive disorder and bulimia nervosa, and moderate to severe major depression in patients aged 8 years and over when combined with psychological therapy under the SmPC criteria."
+      ],
+      "contraindications": [
+        "Do not use with irreversible non-selective monoamine oxidase inhibitors; required washout periods apply. This SmPC also contraindicates combination with metoprolol used in cardiac failure."
+      ],
+      "interactions": [
+        "MAO inhibitors are contraindicated. Other serotonergic medicines increase serotonin-syndrome risk, and tamoxifen should generally be avoided because fluoxetine inhibits CYP2D6.",
+        "Anticoagulants, antiplatelets and NSAIDs increase bleeding risk; CYP2D6 substrates, seizure-threshold-lowering and QT-prolonging medicines can require review."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use during pregnancy only when the clinical condition requires it after benefit-risk assessment; late exposure can cause neonatal effects and may increase persistent pulmonary hypertension and postpartum bleeding risk.",
+        "Fluoxetine and its metabolite enter breast milk. If treatment is necessary during breast-feeding, the clinician should consider the lowest effective dose and monitor the infant."
+      ],
+      "side_effects": [
+        "Headache, nausea, diarrhoea, insomnia, fatigue, anxiety, tremor, sweating and sexual dysfunction are common.",
+        "Serious effects include suicidal behaviour, serotonin syndrome, seizure, mania, abnormal bleeding, hyponatraemia, QT-related arrhythmia, severe skin or allergic reactions and withdrawal symptoms."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Fluoxetine 20mg Capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-06-19",
+        "url": "https://www.medicines.org.uk/emc/product/11909/smpc"
+      }
+    ]
+  },
+  {
+    "id": "mirtazapine-15mg-tablets-amarox",
+    "generic_name": "Mirtazapine",
+    "display_name": "Mirtazapine 15 mg film-coated tablets (Amarox)",
+    "brand_names": [],
+    "aliases": ["Mirtazapine 15 mg tablets"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["15 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Swallow with fluid. It is normally taken as a single night-time dose or in divided doses as prescribed; taper gradually rather than stopping abruptly.",
+    "label_context": "Licensed for major depressive episodes in adults. Dose selection and review remain the prescriber's responsibility.",
+    "warnings": [
+      "Monitor for suicidal thinking or clinical worsening, especially early in treatment and after dose changes.",
+      "Fever, sore throat, mouth ulcers or other infection symptoms require urgent blood-count assessment because rare agranulocytosis can occur.",
+      "Stop and obtain urgent assessment for severe skin reaction, jaundice, serotonin syndrome or mania."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of major depressive episodes in adults."
+      ],
+      "contraindications": [
+        "Do not use with mirtazapine hypersensitivity or together with monoamine oxidase inhibitors; a two-week separation is required."
+      ],
+      "interactions": [
+        "MAO inhibitors are contraindicated. Other serotonergic medicines increase serotonin-syndrome risk, while alcohol, benzodiazepines and other sedatives increase impairment.",
+        "Carbamazepine, phenytoin and rifampicin can lower exposure; strong CYP3A4 inhibitors can raise it. Warfarin monitoring may be required."
+      ],
+      "pregnancy_breastfeeding": [
+        "Limited pregnancy data do not indicate a major increased malformation risk, but use requires caution and newborn monitoring after exposure near delivery.",
+        "Mirtazapine is excreted in small amounts in breast milk; the clinician should decide whether to continue breast-feeding or treatment after benefit-risk assessment."
+      ],
+      "side_effects": [
+        "Increased appetite, weight gain, drowsiness, sedation, headache and dry mouth are very common or common.",
+        "Serious effects include agranulocytosis, serotonin syndrome, severe skin reactions, mania, seizures, hyponatraemia, liver injury and suicidal behaviour."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Mirtazapine 15 mg film-coated tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-03-31",
+        "url": "https://www.medicines.org.uk/emc/product/100723/smpc"
+      }
+    ]
+  },
+  {
+    "id": "venlafaxine-75mg-pr-capsules-strides",
+    "generic_name": "Venlafaxine",
+    "display_name": "Venlafaxine 75 mg prolonged-release hard capsules (Strides Pharma UK)",
+    "brand_names": [],
+    "aliases": ["Venlafaxine XL 75 mg capsules"],
+    "route": "oral",
+    "form": "prolonged-release hard capsule",
+    "strengths": ["75 mg"],
+    "food_guidance": "Take with food at approximately the same time each day.",
+    "administration_guidance": "Swallow whole with fluid; do not divide, crush, chew or dissolve. Reduce gradually under clinical supervision rather than stopping abruptly.",
+    "label_context": "The SmPC covers major depression and prevention of recurrence, generalised anxiety disorder, social anxiety disorder and panic disorder. Regimens differ by condition and response.",
+    "warnings": [
+      "Monitor suicidal thinking and clinical worsening, particularly early in treatment and after dose changes.",
+      "Blood pressure and heart rate can rise; review cardiovascular risk and monitor as clinically appropriate.",
+      "Urgent assessment is required for serotonin syndrome, seizure, mania, severe bleeding, severe hyponatraemia or serious skin reaction."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of major depressive episodes and prevention of recurrence, generalised anxiety disorder, social anxiety disorder and panic disorder in adults."
+      ],
+      "contraindications": [
+        "Do not use with irreversible monoamine oxidase inhibitors; specified washout periods before and after venlafaxine are mandatory."
+      ],
+      "interactions": [
+        "MAO inhibitors are contraindicated and other serotonergic medicines increase serotonin-syndrome risk. Alcohol and other centrally acting medicines can worsen impairment.",
+        "Strong CYP3A4 inhibitors can increase exposure; anticoagulants and antiplatelets increase bleeding risk, and other medicines can compound QT or blood-pressure effects."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy only when expected benefit outweighs risk; late exposure can cause neonatal withdrawal or toxicity, persistent pulmonary hypertension and increased postpartum bleeding risk.",
+        "Venlafaxine and its active metabolite enter breast milk. The clinician should decide whether to stop breast-feeding or treatment after assessing both benefits and risks."
+      ],
+      "side_effects": [
+        "Nausea, dry mouth, sweating, headache, dizziness, insomnia, constipation and sexual dysfunction are common.",
+        "Serious effects include suicidal behaviour, serotonin syndrome, severe hypertension, seizure, arrhythmia, abnormal bleeding, hyponatraemia, severe skin reactions and prominent withdrawal symptoms."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Venlafaxine 75 mg prolonged-release hard capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2024-05-20",
+        "url": "https://www.medicines.org.uk/emc/product/15524/smpc"
+      }
+    ]
+  },
+  {
+    "id": "naproxen-500mg-tablets-flamingo",
+    "generic_name": "Naproxen",
+    "display_name": "Naproxen 500 mg tablets (Flamingo Pharma UK)",
+    "brand_names": [],
+    "aliases": ["Naproxen 500 mg tablets"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["500 mg"],
+    "food_guidance": "Take with or after food to reduce gastrointestinal irritation.",
+    "administration_guidance": "Swallow with water and use the lowest effective dose for the shortest duration prescribed. Different conditions use different regimens.",
+    "label_context": "This exact SmPC covers inflammatory joint disease and specified acute painful conditions. It does not authorise HILAL to select a dose or duration.",
+    "warnings": [
+      "NSAIDs can cause serious gastrointestinal ulceration, bleeding or perforation without warning, especially in older or higher-risk patients.",
+      "Review cardiovascular, renal, hepatic, asthma and bleeding risks and avoid combining with another systemic NSAID.",
+      "Stop and seek urgent assessment for black stools, vomiting blood, chest pain, severe breathlessness, reduced urine, severe allergy or skin reaction."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Symptomatic treatment of rheumatoid arthritis, osteoarthritis, ankylosing spondylitis and selected acute musculoskeletal disorders, gout and dysmenorrhoea under the SmPC criteria."
+      ],
+      "contraindications": [
+        "Do not use with naproxen or NSAID hypersensitivity, previous aspirin or NSAID-triggered asthma or allergy, active or recurrent peptic ulcer or bleeding, previous NSAID gastrointestinal bleeding or perforation, severe heart, renal or liver failure, or in the last trimester of pregnancy."
+      ],
+      "interactions": [
+        "Anticoagulants, antiplatelets, SSRIs, corticosteroids and other NSAIDs increase bleeding or gastrointestinal risk.",
+        "ACE inhibitors, ARBs and diuretics can increase kidney risk; lithium, methotrexate, ciclosporin, tacrolimus and several antihypertensives require review or monitoring."
+      ],
+      "pregnancy_breastfeeding": [
+        "Avoid during the first and second trimesters unless clearly necessary and use the lowest dose for the shortest time; contraindicated in the third trimester.",
+        "Naproxen is not recommended during breast-feeding because it enters breast milk and has a long half-life."
+      ],
+      "side_effects": [
+        "Indigestion, abdominal pain, nausea, diarrhoea, constipation, headache, dizziness, rash and oedema can occur.",
+        "Serious effects include gastrointestinal bleeding or perforation, heart attack or stroke, kidney or liver injury, blood disorders, bronchospasm, severe allergy and severe skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Naproxen 500 mg Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-06-05",
+        "url": "https://www.medicines.org.uk/emc/product/101275/smpc"
+      }
+    ]
+  },
+  {
+    "id": "codeine-phosphate-30mg-tablets-milpharm",
+    "generic_name": "Codeine phosphate",
+    "display_name": "Codeine Phosphate 30 mg tablets (Milpharm)",
+    "brand_names": [],
+    "aliases": ["Codeine 30 mg tablets"],
+    "route": "oral",
+    "form": "tablet",
+    "strengths": ["30 mg"],
+    "food_guidance": "Section 4.2 does not specify a meal requirement; taking with food may reduce nausea for some patients.",
+    "administration_guidance": "Use only for the prescribed indication and duration. Do not combine with alcohol or drive if drowsy; longer use can cause dependence and requires a supervised reduction plan.",
+    "label_context": "The SmPC includes short-term acute moderate pain in patients over 12 when other analgesics are insufficient, and selected cough or diarrhoea indications. Individual regimens remain prescriber-led.",
+    "warnings": [
+      "Codeine can cause fatal respiratory depression, especially with sedatives, alcohol, lung disease, altered CYP2D6 metabolism or excessive dosing.",
+      "Regular use can cause tolerance, dependence, addiction and withdrawal; use the shortest prescribed duration.",
+      "Urgent assessment is required for slow or shallow breathing, extreme sleepiness, confusion, severe allergy or suspected overdose."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Short-term treatment of acute moderate pain in patients over 12 years when paracetamol or ibuprofen alone is insufficient, and treatment of dry or painful cough and diarrhoea where clinically appropriate."
+      ],
+      "contraindications": [
+        "Do not use with respiratory depression, obstructive-airway acute attack, head injury or raised intracranial pressure, acute alcoholism, severe hepatic dysfunction, concurrent or recent MAOI use, during breast-feeding, under age 12, after tonsil or adenoid surgery for obstructive sleep apnoea under age 18, or in known CYP2D6 ultra-rapid metabolisers."
+      ],
+      "interactions": [
+        "Alcohol, benzodiazepines, gabapentinoids, sedating antihistamines, antipsychotics, antidepressants and other opioids increase sedation, respiratory depression, coma and death risk.",
+        "MAO inhibitors are contraindicated within the stated period; anticholinergics can worsen constipation or urinary retention."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use in pregnancy only when clinically justified; prolonged or late-pregnancy use can cause neonatal respiratory depression or withdrawal, and use during labour is discouraged.",
+        "Contraindicated during breast-feeding because morphine can enter milk at unpredictable concentrations, especially in CYP2D6 ultra-rapid metabolisers."
+      ],
+      "side_effects": [
+        "Constipation, nausea, vomiting, drowsiness, dizziness, dry mouth and sweating are common opioid effects.",
+        "Serious effects include respiratory depression, dependence, addiction, withdrawal, severe hypotension, ileus, confusion, urinary retention and severe allergic reaction."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Codeine Phosphate 30 mg Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-03-05",
+        "url": "https://www.medicines.org.uk/emc/product/7031/smpc"
+      }
+    ]
+  },
+  {
+    "id": "tramadol-50mg-capsules-amarox",
+    "generic_name": "Tramadol hydrochloride",
+    "display_name": "Tramadol hydrochloride 50 mg hard capsules (Amarox)",
+    "brand_names": [],
+    "aliases": ["Tramadol 50 mg capsules"],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["50 mg"],
+    "food_guidance": "May be taken independently of meals.",
+    "administration_guidance": "Swallow whole with sufficient liquid. Use the lowest effective prescribed amount for the shortest duration and taper after longer use under clinical supervision.",
+    "label_context": "Licensed for moderate to severe pain. The prescribed regimen depends on pain intensity, response, age, organ function and interacting medicines.",
+    "warnings": [
+      "Tramadol can cause dependence, respiratory depression, seizures and serotonin syndrome; risk increases with dose and interacting medicines.",
+      "Do not drink alcohol and do not drive if drowsy, dizzy or otherwise impaired.",
+      "Urgent assessment is required for slow breathing, seizure, marked agitation with fever or rigidity, extreme sleepiness or severe allergy."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of moderate to severe pain in adults and eligible adolescents."
+      ],
+      "contraindications": [
+        "Do not use with tramadol hypersensitivity, acute intoxication with alcohol or other central depressants, concurrent or recent MAOI treatment, inadequately controlled epilepsy, or as opioid-withdrawal substitution."
+      ],
+      "interactions": [
+        "Benzodiazepines, gabapentinoids, alcohol and other central depressants increase sedation and respiratory risk; serotonergic medicines increase serotonin-syndrome and seizure risk.",
+        "Carbamazepine can reduce effect, CYP inhibitors can alter exposure, and coumarin anticoagulant monitoring may be required."
+      ],
+      "pregnancy_breastfeeding": [
+        "Do not use during pregnancy because adequate safety evidence is unavailable; chronic use can cause neonatal withdrawal and use around birth can affect neonatal breathing.",
+        "A single dose usually does not require interruption of breast-feeding, but repeated use during breast-feeding is not recommended."
+      ],
+      "side_effects": [
+        "Nausea and dizziness are very common; headache, drowsiness, vomiting, constipation, dry mouth and sweating are common.",
+        "Serious effects include respiratory depression, seizure, serotonin syndrome, dependence, withdrawal, severe hypotension, hallucinations and severe allergic reaction."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Tramadol hydrochloride 50 mg hard capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-03-25",
+        "url": "https://www.medicines.org.uk/emc/product/14589/smpc"
+      }
+    ]
+  },
+  {
+    "id": "gabapentin-300mg-capsules-morningside",
+    "generic_name": "Gabapentin",
+    "display_name": "Gabapentin Morningside 300 mg hard capsules",
+    "brand_names": [],
+    "aliases": ["Gabapentin 300 mg capsules"],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["300 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Swallow whole with sufficient fluid. Follow the prescribed divided regimen and taper over at least one week if treatment is stopped.",
+    "label_context": "The SmPC covers selected epilepsy treatment and adult peripheral neuropathic pain. Renal function and indication materially affect dose selection.",
+    "warnings": [
+      "Gabapentin can cause serious respiratory depression, particularly with opioids, other sedatives, respiratory disease, renal impairment or older age.",
+      "Monitor for suicidal thinking, severe allergy or DRESS, misuse, dependence and withdrawal symptoms.",
+      "Dizziness and drowsiness increase fall and driving risk."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Adjunctive treatment of partial seizures in patients aged 6 years and over, monotherapy for specified partial seizures from age 12, and treatment of peripheral neuropathic pain in adults."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to gabapentin or an excipient."
+      ],
+      "interactions": [
+        "Opioids and other central depressants increase sedation and respiratory-depression risk and require monitoring.",
+        "Aluminium- or magnesium-containing antacids reduce bioavailability; take gabapentin at least two hours after the antacid."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use during pregnancy only when potential benefit outweighs fetal risk; antiseizure treatment must not be stopped abruptly because uncontrolled seizures also carry risk.",
+        "Gabapentin enters breast milk. Use during breast-feeding only after assessing benefit and potential infant risk."
+      ],
+      "side_effects": [
+        "Dizziness, drowsiness, ataxia, fatigue and viral infection are very common or common; oedema, weight gain, visual disturbance and gastrointestinal effects can occur.",
+        "Serious effects include respiratory depression, anaphylaxis, DRESS or severe skin reaction, pancreatitis, suicidal behaviour, blood disorders, dependence and withdrawal."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Gabapentin Morningside 300 mg hard capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-06-30",
+        "url": "https://www.medicines.org.uk/emc/product/100986/smpc"
+      }
+    ]
+  },
+  {
+    "id": "pregabalin-75mg-capsules-brown-burk",
+    "generic_name": "Pregabalin",
+    "display_name": "Pregabalin Brown & Burk 75 mg hard capsules",
+    "brand_names": [],
+    "aliases": ["Pregabalin 75 mg capsules", "Lyrica"],
+    "route": "oral",
+    "form": "hard capsule",
+    "strengths": ["75 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "Swallow whole with water in the prescribed divided regimen. Renal function affects dose selection; taper over at least one week when stopping.",
+    "label_context": "The SmPC covers adult peripheral and central neuropathic pain, adjunctive treatment of partial seizures and generalised anxiety disorder. HILAL does not select the regimen.",
+    "warnings": [
+      "Pregabalin can cause respiratory depression, especially with opioids, other sedatives, respiratory or neurological disease, renal impairment or older age.",
+      "Monitor for angioedema, suicidal thinking, misuse, dependence and withdrawal.",
+      "Dizziness, somnolence and visual effects increase fall and driving risk."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Treatment of peripheral and central neuropathic pain in adults, adjunctive treatment of partial seizures, and treatment of generalised anxiety disorder in adults."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to pregabalin or an excipient."
+      ],
+      "interactions": [
+        "Opioids, benzodiazepines, alcohol and other central depressants can produce additive cognitive, motor and respiratory impairment.",
+        "Concurrent opioids can also worsen constipation and ileus risk."
+      ],
+      "pregnancy_breastfeeding": [
+        "Do not use during pregnancy unless clearly necessary after benefit-risk assessment; effective contraception is advised for patients who can become pregnant.",
+        "Pregabalin enters human milk. The clinician should decide whether to stop breast-feeding or treatment after assessing benefits and risks."
+      ],
+      "side_effects": [
+        "Dizziness, somnolence and headache are very common; increased appetite, weight gain, oedema, blurred vision, dry mouth and constipation can occur.",
+        "Serious effects include angioedema, respiratory depression, heart failure, severe skin reaction, suicidal behaviour, dependence and withdrawal."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Pregabalin Brown & Burk 75 mg hard capsules",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-11-27",
+        "url": "https://www.medicines.org.uk/emc/product/15628/smpc"
+      }
+    ]
+  },
+  {
+    "id": "salbutamol-ventolin-evohaler-100microgram",
+    "generic_name": "Salbutamol",
+    "display_name": "Ventolin Evohaler 100 micrograms per actuation",
+    "brand_names": ["Ventolin Evohaler"],
+    "aliases": ["Salbutamol inhaler 100 micrograms"],
+    "route": "inhaled",
+    "form": "pressurised metered-dose inhaler",
+    "strengths": ["100 micrograms per actuation"],
+    "food_guidance": "Food does not affect an inhaled dose.",
+    "administration_guidance": "For oral inhalation only. Correct inhaler technique is essential; seek clinical review if relief is shorter-lived, less effective or needed more frequently.",
+    "label_context": "Ventolin provides short-acting bronchodilation for relief and prevention of bronchospasm. It is not a substitute for regular anti-inflammatory asthma treatment.",
+    "warnings": [
+      "Increasing reliever use or reduced response can indicate worsening asthma and requires urgent treatment review.",
+      "Excess use can cause tachycardia, tremor and potentially serious hypokalaemia, particularly with severe asthma or interacting medicines.",
+      "Stop and seek immediate help if inhalation makes wheezing suddenly worse."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Rapid relief and prevention of bronchospasm in asthma and other reversible airways obstruction, including prevention before exercise or predictable allergen exposure."
+      ],
+      "contraindications": [
+        "Do not use with salbutamol or excipient hypersensitivity. Non-intravenous salbutamol formulations must not be used to arrest uncomplicated premature labour or threatened abortion."
+      ],
+      "interactions": [
+        "Non-selective beta-blockers such as propranolol should not normally be used with salbutamol.",
+        "Other sympathomimetics and medicines that lower potassium can increase cardiovascular or hypokalaemia risk in susceptible patients."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use during pregnancy only when the expected maternal benefit outweighs possible fetal risk.",
+        "Salbutamol is probably secreted in breast milk; use during breast-feeding requires benefit-risk assessment."
+      ],
+      "side_effects": [
+        "Tremor, headache and tachycardia are common; palpitations, muscle cramps and mouth or throat irritation can occur.",
+        "Serious effects include hypokalaemia, arrhythmia, paradoxical bronchospasm, myocardial ischaemia and immediate hypersensitivity."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Ventolin Evohaler 100 micrograms",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2025-11-11",
+        "url": "https://www.medicines.org.uk/emc/product/850/smpc"
+      }
+    ]
+  },
+  {
+    "id": "montelukast-10mg-tablets-glenmark",
+    "generic_name": "Montelukast",
+    "display_name": "Montelukast 10 mg film-coated tablets (Glenmark)",
+    "brand_names": [],
+    "aliases": ["Montelukast 10 mg tablets", "Singulair"],
+    "route": "oral",
+    "form": "film-coated tablet",
+    "strengths": ["10 mg"],
+    "food_guidance": "May be taken with or without food.",
+    "administration_guidance": "For adults and adolescents aged 15 years and over, the licensed tablet is taken in the evening as prescribed. Continue other asthma treatment unless the clinician changes it.",
+    "label_context": "Licensed as add-on asthma treatment, for prevention of exercise-induced bronchoconstriction and for seasonal allergic-rhinitis symptoms in eligible patients with asthma. It is not a rescue medicine.",
+    "warnings": [
+      "Montelukast does not treat an acute asthma attack; keep the prescribed rescue medicine available.",
+      "Patients and carers should watch for new or worsening neuropsychiatric symptoms, including sleep, mood, behaviour or suicidal changes, and promptly contact a clinician.",
+      "Do not abruptly replace inhaled or oral corticosteroids with montelukast."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Add-on treatment of asthma inadequately controlled by inhaled corticosteroids and as-needed short-acting beta-agonists, prevention of exercise-induced bronchoconstriction, and relief of seasonal allergic-rhinitis symptoms in eligible asthma patients."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to montelukast or an excipient."
+      ],
+      "interactions": [
+        "Phenobarbital, phenytoin and rifampicin can reduce montelukast exposure; gemfibrozil can substantially increase exposure.",
+        "Montelukast can generally be used with routine asthma therapies, but treatment changes remain clinician-led."
+      ],
+      "pregnancy_breastfeeding": [
+        "May be used during pregnancy only when considered clearly essential after clinical assessment.",
+        "Use during breast-feeding only after benefit-risk assessment because transfer into human milk is unknown."
+      ],
+      "side_effects": [
+        "Headache, abdominal pain and upper respiratory infection are reported effects.",
+        "Serious effects include neuropsychiatric reactions including suicidal behaviour, systemic eosinophilia or vasculitis, liver injury, severe allergy and severe skin reactions."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Montelukast 10 mg Film-coated Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2024-01-29",
+        "url": "https://www.medicines.org.uk/emc/product/9918/smpc"
+      }
+    ]
+  },
+  {
+    "id": "beclometasone-qvar-mdi-100microgram",
+    "generic_name": "Beclometasone dipropionate",
+    "display_name": "Qvar MDI 100 micrograms per actuation",
+    "brand_names": ["Qvar MDI"],
+    "aliases": ["Beclometasone inhaler 100 micrograms"],
+    "route": "inhaled",
+    "form": "pressurised metered-dose inhaler",
+    "strengths": ["100 micrograms per actuation"],
+    "food_guidance": "Food does not affect an inhaled dose. Rinse the mouth with water after use to reduce local steroid effects.",
+    "administration_guidance": "For oral inhalation only. Use regularly as prescribed, even when symptom-free; correct technique is essential and this inhaler is not for immediate relief of an acute attack.",
+    "label_context": "Qvar is a prophylactic inhaled corticosteroid for asthma. Its extra-fine formulation is not microgram-for-microgram interchangeable with every other beclometasone inhaler.",
+    "warnings": [
+      "Do not use Qvar as a rescue inhaler; acute symptoms require the prescribed rapid-acting bronchodilator and urgent review if control deteriorates.",
+      "High or prolonged inhaled-steroid exposure can cause adrenal suppression, growth effects, reduced bone density, cataract or glaucoma.",
+      "Stop and use rescue treatment if paradoxical bronchospasm occurs immediately after inhalation."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Regular prophylactic management of asthma in adults and children aged 5 years and over where inhaled corticosteroid treatment is indicated."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity to beclometasone dipropionate or an excipient."
+      ],
+      "interactions": [
+        "Strong CYP3A inhibitors, including cobicistat-containing products, can increase systemic corticosteroid exposure and should be avoided unless benefit outweighs risk with monitoring.",
+        "Other corticosteroids can add to systemic steroid burden."
+      ],
+      "pregnancy_breastfeeding": [
+        "Use during pregnancy only after weighing maternal benefit against fetal risk; maintaining asthma control is also clinically important.",
+        "Use during breast-feeding requires benefit-risk assessment, using the lowest dose that maintains adequate control."
+      ],
+      "side_effects": [
+        "Oral candidiasis, hoarseness, throat irritation, cough and altered taste can occur; mouth rinsing and good technique reduce local effects.",
+        "Serious effects include paradoxical bronchospasm, systemic adrenal suppression, growth retardation, cataract or glaucoma, reduced bone density and severe hypersensitivity."
+      ]
+    },
+    "solver_profile_id": null,
+    "source_reviewed_at": "2026-07-14",
+    "sources": [
+      {
+        "title": "Qvar MDI 100 micrograms",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-04-14",
+        "url": "https://www.medicines.org.uk/emc/product/605/smpc"
       }
     ]
   }

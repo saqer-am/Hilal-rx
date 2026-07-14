@@ -53,11 +53,33 @@ def test_source_backed_candidate_still_cannot_solve():
 
 def test_every_catalogue_entry_has_real_source_metadata():
     medicines = load_medicines()
-    assert len(medicines) >= 10
+    assert len(medicines) >= 48
     for medicine in medicines.values():
         assert medicine["sources"]
-        assert medicine["source_reviewed_at"] == "2026-07-13"
+        assert medicine["source_reviewed_at"] == "2026-07-14"
+        assert medicine["clinical_sections"]
+        assert any(
+            source["document_type"] == "SmPC"
+            and source["url"].startswith(
+                "https://www.medicines.org.uk/emc/product/"
+            )
+            for source in medicine["sources"]
+        )
         assert all(
             source["url"].startswith("https://www.medicines.org.uk/")
             for source in medicine["sources"]
         )
+
+
+def test_new_curated_content_does_not_bypass_solver_verification():
+    for medicine_id in (
+        "nitrofurantoin-100mg-pr-capsules-glenmark",
+        "empagliflozin-10mg-tablets-jardiance",
+        "beclometasone-qvar-mdi-100microgram",
+    ):
+        medicine = client.get(f"/api/medicines/{medicine_id}").json()
+        assert medicine["clinical_information"]["content_status"] == "COMPLETE"
+        assert medicine["clinical_information"]["available_sections"] == 8
+        assert medicine["verification_status"] == "PHARMACIST_VERIFY"
+        assert medicine["solver_profile_id"] is None
+        assert medicine["solver_eligible"] is False
