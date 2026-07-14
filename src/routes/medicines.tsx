@@ -100,6 +100,7 @@ function Medicines() {
           if (!addTarget) return;
           addMedicine({
             id: addTarget.id,
+            solver_profile_id: addTarget.solver_profile_id ?? null,
             display_name: addTarget.display_name,
             route: addTarget.route,
             form: addTarget.form,
