@@ -14,6 +14,10 @@ from fastapi import APIRouter, HTTPException, Query
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from core.clinical_information import (
+    curated_clinical_information,
+    unmatched_clinical_information,
+)
 from core.medicine_catalog import load_medicines, search_medicines
 from core.nhs_catalog import NHS_DMD_SOURCE_URL, NhsDmdCache
 from core.profiles import Status, load_profiles
@@ -60,6 +64,8 @@ def _card(medicine: dict) -> dict:
         "strengths": medicine["strengths"],
         "food_guidance": medicine["food_guidance"],
         "catalogue_source": "CURATED",
+        "clinical_information_url": f"/api/medicines/{medicine['id']}/clinical",
+        "clinical_document_status": "EXACT_PRODUCT_SOURCE_LINKED",
         **_verification(medicine),
     }
 
@@ -87,6 +93,8 @@ def _sfda_card(product: dict) -> dict:
             "product SPC/PIL and the prescription."
         ),
         "catalogue_source": "SFDA",
+        "clinical_information_url": f"/api/medicines/{product['id']}/clinical",
+        "clinical_document_status": "SOURCE_MATCH_REQUIRED",
         "registration_status": product.get("source_status", "SFDA_REGISTERED"),
         "verification_status": Status.PHARMACIST_VERIFY.value,
         "solver_eligible": False,
@@ -100,8 +108,9 @@ def _sfda_card(product: dict) -> dict:
 
 
 def _nhs_card(product: dict) -> dict:
+    medicine_id = f"nhs-dmd:{product['dmd_id']}"
     return {
-        "id": f"nhs-dmd:{product['dmd_id']}",
+        "id": medicine_id,
         "generic_name": product["name"],
         "display_name": product["name"],
         "route": "",
@@ -114,6 +123,8 @@ def _nhs_card(product: dict) -> dict:
             "prescription."
         ),
         "catalogue_source": "NHS_DMD",
+        "clinical_information_url": f"/api/medicines/{medicine_id}/clinical",
+        "clinical_document_status": "SOURCE_MATCH_REQUIRED",
         "registration_status": product.get("source_status", "NHS_DMD"),
         "verification_status": Status.PHARMACIST_VERIFY.value,
         "solver_eligible": False,
@@ -123,6 +134,53 @@ def _nhs_card(product: dict) -> dict:
             "dm+d verifies NHS product identity, not a HILAL timing rule. "
             "Pharmacist verification is required before solving."
         ),
+    }
+
+
+def _clinical_information(medicine_id: str) -> dict:
+    medicine = CATALOGUE.get(medicine_id)
+    if medicine:
+        return {
+            **curated_clinical_information(medicine),
+            **_verification(medicine),
+        }
+
+    if medicine_id.startswith("nhs-dmd:"):
+        product = NHS_CACHE.get(medicine_id)
+        if not product:
+            raise HTTPException(404, "medicine not found")
+        card = _nhs_card(product)
+        return {
+            **unmatched_clinical_information(
+                medicine_id=medicine_id,
+                display_name=product["name"],
+                catalogue_source="NHS_DMD",
+                concept_class=product.get("concept_class"),
+            ),
+            "concept_class": product.get("concept_class"),
+            "dmd_id": product["dmd_id"],
+            "verification_status": card["verification_status"],
+            "solver_eligible": card["solver_eligible"],
+            "solver_profile_id": card["solver_profile_id"],
+            "solver_profile_status": card["solver_profile_status"],
+            "verification_note": card["verification_note"],
+        }
+
+    product = SFDA_CACHE.get(medicine_id)
+    if not product:
+        raise HTTPException(404, "medicine not found")
+    card = _sfda_card(product)
+    return {
+        **unmatched_clinical_information(
+            medicine_id=medicine_id,
+            display_name=card["display_name"],
+            catalogue_source="SFDA",
+        ),
+        "verification_status": card["verification_status"],
+        "solver_eligible": card["solver_eligible"],
+        "solver_profile_id": card["solver_profile_id"],
+        "solver_profile_status": card["solver_profile_status"],
+        "verification_note": card["verification_note"],
     }
 
 
@@ -165,7 +223,10 @@ def catalogue_status():
         "curated": {
             "ready": True,
             "count": len(CATALOGUE),
-            "content": "Source-linked administration and warning summaries",
+            "content": (
+                "Complete eight-section clinical summaries for manually "
+                "reviewed exact products"
+            ),
         },
         "nhs": NHS_CACHE.status(),
         "sfda": SFDA_CACHE.status(),
@@ -176,6 +237,12 @@ def catalogue_status():
     }
 
 
+@router.get("/{medicine_id}/clinical")
+def medicine_clinical_information(medicine_id: str):
+    """A stable, exact-source-aware clinical page for the frontend."""
+    return _clinical_information(medicine_id)
+
+
 @router.get("/{medicine_id}")
 def medicine_detail(medicine_id: str):
     medicine = CATALOGUE.get(medicine_id)
@@ -184,6 +251,8 @@ def medicine_detail(medicine_id: str):
             **medicine,
             "catalogue_source": "CURATED",
             **_verification(medicine),
+            "clinical_information_url": f"/api/medicines/{medicine_id}/clinical",
+            "clinical_information": _clinical_information(medicine_id),
             "clinical_notice": (
                 "Reference information only. Follow the prescription. HILAL "
                 "does not select a dose, diagnose, or replace a prescriber or "
@@ -198,6 +267,7 @@ def medicine_detail(medicine_id: str):
         return {
             **_nhs_card(product),
             "nhs_dmd": product,
+            "clinical_information": _clinical_information(medicine_id),
             "warnings": [],
             "administration_guidance": (
                 "Follow the prescription and the exact product's approved SPC/PIL."
@@ -223,6 +293,7 @@ def medicine_detail(medicine_id: str):
     return {
         **_sfda_card(product),
         "sfda": product,
+        "clinical_information": _clinical_information(medicine_id),
         "warnings": [],
         "administration_guidance": (
             "Follow the prescription and the exact product's approved SPC/PIL."

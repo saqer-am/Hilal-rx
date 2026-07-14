@@ -43,6 +43,7 @@ def root():
             "/api/profiles", "/api/cities", "/api/methods",
             "/api/case", "/api/month/solve", "/api/relaxable",
             "/api/medicines/search", "/api/medicines/{id}",
+            "/api/medicines/{id}/clinical",
             "/api/medicines/catalogue/status",
             "/api/prescan", "/api/prescan/accept",
         ],

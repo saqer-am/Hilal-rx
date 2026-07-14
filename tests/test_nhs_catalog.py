@@ -113,6 +113,11 @@ def test_nhs_api_results_are_identity_only(tmp_path: Path, monkeypatch):
     assert detail["dmd_id"] == "2002"
     assert detail["warnings"] == []
     assert "does not provide decision support" in detail["clinical_notice"]
+    clinical = client.get("/api/medicines/nhs-dmd:2002/clinical").json()
+    assert clinical["document_match_status"] == "SOURCE_MATCH_REQUIRED"
+    assert clinical["exact_product_selected"] is False
+    assert clinical["available_sections"] == 0
+    assert all(section["items"] == [] for section in clinical["sections"])
 
 
 def test_catalogue_status_reports_nhs_cache(tmp_path: Path, monkeypatch):
