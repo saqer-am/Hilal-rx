@@ -40,6 +40,7 @@ function useDebounced<T>(v: T, ms = 250) {
 
 function Medicines() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const { medicines, addMedicine, removeMedicine } = useApp();
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 250);
