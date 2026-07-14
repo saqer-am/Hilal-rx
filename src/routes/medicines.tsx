@@ -145,7 +145,12 @@ function Medicines() {
         )}
 
         <div className="flex justify-end pt-4">
-          <Button size="lg" className="h-12 px-8" disabled={medicines.length === 0}>
+          <Button
+            size="lg"
+            className="h-12 px-8"
+            disabled={medicines.length === 0}
+            onClick={() => navigate({ to: "/result" })}
+          >
             {t("check_my_fast")}
           </Button>
         </div>
