@@ -54,6 +54,38 @@ const dict = {
     no_results: "No matches.",
     back: "Back",
     lang_toggle: "العربية",
+
+    result_a_title: "Your regimen fits the fast.",
+    result_a_sub: "All {n} days are schedulable with no change to your prescription.",
+    result_tightest: "Tightest day",
+    result_window: "Eating window",
+    result_draft_banner:
+      "DRAFT — NOT APPROVED. No medication times are released until a pharmacist has reviewed this.",
+    result_constraints: "Constraints per medicine",
+
+    result_b_title: "Your regimen does not cover the whole fast.",
+    result_b_coverage: "Feasible days",
+    result_b_first_fail: "First failure",
+    result_b_requires: "TO COVER EVERY DAY, THE ARITHMETIC REQUIRES:",
+    result_b_notice:
+      "This is what the arithmetic REQUIRES. It is NOT a recommendation. HILAL does not judge whether it is clinically acceptable. A pharmacist decides.",
+
+    result_c_title: "This regimen cannot be taken while fasting.",
+    result_c_body:
+      "No relaxation of a permitted constraint can cover the whole fast. A formulation, frequency or treatment-plan review is required. HILAL proposes no clinical change.",
+    result_c_quiet: "This needs your prescriber, not a timing change.",
+
+    result_calendar: "Day-by-day feasibility",
+    result_escalations: "Escalations",
+    send_to_pharmacist: "Send to a pharmacist",
+    sending: "Sending…",
+    review_url_label: "Pharmacist review link",
+    open_review: "Open review",
+    result_error: "Could not scan this regimen.",
+    result_no_solver:
+      "One or more medicines in your list are not yet pharmacist-verified for scheduling. Add solver-eligible medicines to run a scan.",
+    result_empty: "No medicines added. Go back and add your prescription.",
+    times_per_day_short: "×/day",
   },
   ar: {
     brand: "هلال Rx",
