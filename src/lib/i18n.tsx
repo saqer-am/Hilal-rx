@@ -1,0 +1,150 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type Lang = "en" | "ar";
+
+const dict = {
+  en: {
+    brand: "HILAL Rx",
+    tagline: "Fasting-aware medication scheduling",
+    nav_calibrate: "Calibrate",
+    nav_medicines: "Medicines",
+    set_once: "Set this once.",
+    set_once_sub:
+      "HILAL works out your eating window for every day of the fast. You will never enter a prayer time.",
+    city: "City",
+    method: "Calculation method",
+    mosque_differ: "Does your mosque differ?",
+    fajr_offset: "Fajr offset (minutes)",
+    maghrib_offset: "Maghrib offset (minutes)",
+    start_date: "Start date",
+    days: "Days",
+    continue: "Continue",
+    live_preview: "Live preview",
+    first_iftar: "First iftar (maghrib)",
+    first_suhoor: "First suhoor cutoff (fajr)",
+    window_length: "Eating window (day 1)",
+    shrinks_by: "Your eating window SHRINKS by {n} minutes across the fast.",
+    minutes: "minutes",
+    min: "min",
+    what_taking: "What are you taking?",
+    what_taking_sub:
+      "Enter exactly what you were prescribed. HILAL never changes a dose.",
+    search_placeholder: "Search medicines…",
+    verified: "VERIFIED",
+    pharmacist_verify: "PHARMACIST VERIFY",
+    solver_ok: "Schedulable",
+    solver_no: "Reference only — not yet pharmacist-verified for scheduling",
+    ref_note:
+      "Reference information from the manufacturer's SmPC. Not personal advice.",
+    view_source: "eMC SmPC source",
+    reviewed: "Reviewed",
+    add_to_list: "Add to my list",
+    add_dialog_title: "What did your doctor tell you?",
+    add_dialog_sub:
+      "HILAL is recording your prescription, not generating one.",
+    times_per_day: "How many times a day",
+    instructions: "Any instructions (with food, empty stomach, at night…)",
+    cancel: "Cancel",
+    save: "Save to my list",
+    my_list: "My list",
+    empty_list: "No medicines added yet.",
+    check_my_fast: "Check my fast",
+    remove: "Remove",
+    loading: "Loading…",
+    no_results: "No matches.",
+    back: "Back",
+    lang_toggle: "العربية",
+  },
+  ar: {
+    brand: "هلال Rx",
+    tagline: "جدولة الأدوية أثناء الصيام",
+    nav_calibrate: "المعايرة",
+    nav_medicines: "الأدوية",
+    set_once: "اضبط هذا مرة واحدة.",
+    set_once_sub:
+      "يحسب هلال نافذة الإفطار لكل يوم من الصيام. لن تُدخل وقت صلاة أبداً.",
+    city: "المدينة",
+    method: "طريقة الحساب",
+    mosque_differ: "هل يختلف مسجدك؟",
+    fajr_offset: "فارق الفجر (دقائق)",
+    maghrib_offset: "فارق المغرب (دقائق)",
+    start_date: "تاريخ البدء",
+    days: "عدد الأيام",
+    continue: "متابعة",
+    live_preview: "معاينة مباشرة",
+    first_iftar: "أول إفطار (المغرب)",
+    first_suhoor: "أول إمساك (الفجر)",
+    window_length: "نافذة الأكل (اليوم الأول)",
+    shrinks_by: "نافذة الأكل تتقلص بمقدار {n} دقيقة خلال الصيام.",
+    minutes: "دقيقة",
+    min: "د",
+    what_taking: "ماذا تتناول؟",
+    what_taking_sub:
+      "أدخل ما وُصف لك بالضبط. هلال لا يغيّر أي جرعة.",
+    search_placeholder: "ابحث عن دواء…",
+    verified: "مُعتمد",
+    pharmacist_verify: "يحتاج مراجعة صيدلي",
+    solver_ok: "قابل للجدولة",
+    solver_no: "مرجعي فقط — لم يُعتمد بعد من صيدلي للجدولة",
+    ref_note:
+      "معلومات مرجعية من نشرة الشركة المصنّعة (SmPC). ليست نصيحة شخصية.",
+    view_source: "مصدر eMC SmPC",
+    reviewed: "تاريخ المراجعة",
+    add_to_list: "أضف إلى قائمتي",
+    add_dialog_title: "ماذا قال لك طبيبك؟",
+    add_dialog_sub: "هلال يسجّل وصفتك، لا يُنشئها.",
+    times_per_day: "كم مرة في اليوم",
+    instructions: "أي تعليمات (مع الطعام، على معدة فارغة، ليلاً…)",
+    cancel: "إلغاء",
+    save: "احفظ في قائمتي",
+    my_list: "قائمتي",
+    empty_list: "لم تُضِف أدوية بعد.",
+    check_my_fast: "افحص صيامي",
+    remove: "احذف",
+    loading: "جارٍ التحميل…",
+    no_results: "لا نتائج.",
+    back: "رجوع",
+    lang_toggle: "English",
+  },
+} as const;
+
+type Key = keyof typeof dict.en;
+
+const Ctx = createContext<{
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (k: Key, vars?: Record<string, string | number>) => string;
+}>({ lang: "en", setLang: () => {}, t: (k) => k });
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("en");
+
+  useEffect(() => {
+    const saved = (typeof window !== "undefined" &&
+      (localStorage.getItem("hilal.lang") as Lang | null)) || null;
+    if (saved === "ar" || saved === "en") setLangState(saved);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    try {
+      localStorage.setItem("hilal.lang", l);
+    } catch {}
+  };
+
+  const t = (k: Key, vars?: Record<string, string | number>) => {
+    let s: string = (dict[lang] as Record<string, string>)[k] ?? (dict.en as Record<string, string>)[k] ?? k;
+    if (vars) for (const [key, val] of Object.entries(vars)) s = s.replace(`{${key}}`, String(val));
+    return s;
+  };
+
+  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+}
+
+export const useI18n = () => useContext(Ctx);
