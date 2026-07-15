@@ -147,11 +147,13 @@ def test_high_latitude_summer_is_computed_and_flagged_not_refused():
 
 
 def test_extreme_window_makes_ordinary_regimens_impossible():
-    """The honest consequence: a 3 h eating window cannot hold a BD regimen
-    with a 6 h minimum interval. The solver says so. That IS the answer."""
+    """A 3 h eating window cannot hold a prescribed every-8-hours regimen."""
     m = solve_month(
-        pick("metformin_500_bd"), Calibration(city="Stockholm", method="MWL"),
-        SUMMER, 3, demo_mode=True,
+        pick("cefalexin_500_q8h"),
+        Calibration(city="Stockholm", method="MWL"),
+        SUMMER,
+        3,
+        demo_mode=False,
     )
     assert m.all_infeasible
 
@@ -255,6 +257,6 @@ def test_month_solve_refuses_unverified_profiles():
 def test_month_solve_refuses_demo_profiles_in_production_mode():
     with pytest.raises(UnverifiedProfileError):
         solve_month(
-            pick("metformin_500_bd"), Calibration(city="Riyadh"),
+            pick("omeprazole_20_od"), Calibration(city="Riyadh"),
             RAMADAN_2027, 5, demo_mode=False,
         )

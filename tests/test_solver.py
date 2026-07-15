@@ -72,13 +72,24 @@ def test_gate_blocks_unverified_profile():
 
 
 def test_gate_blocks_demo_profiles_in_production_mode():
-    """CRITERION: production mode solves ONLY on VERIFIED rules."""
+    """CRITERION: synthetic demo rules still cannot solve in production."""
     with pytest.raises(UnverifiedProfileError):
-        solve(pick("metformin_500_bd"), W(), demo_mode=False)
+        solve(pick("omeprazole_20_od"), W(), demo_mode=False)
+
+
+def test_source_reviewed_profiles_solve_in_production_mode():
+    for profile_id in (
+        "metformin_500_bd",
+        "atorvastatin_20_od",
+        "gliclazide_mr_od",
+        "cefalexin_500_q8h",
+    ):
+        result = solve(pick(profile_id), W(), demo_mode=False)
+        assert result.fit_status in {"FITS", "TIGHT", "IMPOSSIBLE"}
 
 
 def test_demo_output_is_stamped_unverified():
-    r = solve(pick("metformin_500_bd"), W(), demo_mode=True)
+    r = solve(pick("omeprazole_20_od"), W(), demo_mode=True)
     assert r.demo_warning is not None
     assert "not clinically verified" in r.demo_warning.lower()
 
@@ -126,10 +137,11 @@ def test_patient1_every_dose_has_a_rationale():
 
 # --------------------------------------------- PATIENT 2: clinically sensitive
 
-def test_patient2_gliclazide_anchored_to_iftar_not_reversed():
+def test_patient2_gliclazide_is_with_a_meal_without_forced_iftar_claim():
     """
-    CORRECTION FROM v1: once-daily gliclazide MR goes at IFTAR.
-    Reverse-and-reduce is the TWICE-DAILY rule. Do not conflate them.
+    The exact-product SmPC says breakfast, not iftar. HILAL enforces the
+    source-reviewed meal requirement and flags fasting risk for referral; it
+    does not encode a synthetic iftar adaptation as a label fact.
     """
     w = W()
     r = solve(
@@ -141,7 +153,12 @@ def test_patient2_gliclazide_anchored_to_iftar_not_reversed():
     assert r.feasible
     glic = [d for d in r.schedule if d.profile_id == "gliclazide_mr_od"]
     assert len(glic) == 1
-    assert glic[0].t <= w.iftar_meal_end, "gliclazide MR must sit at iftar"
+    assert (
+        w.iftar_meal_start <= glic[0].t <= w.iftar_meal_end
+        or w.suhoor_meal_start <= glic[0].t <= w.suhoor_meal_end
+    )
+    assert r.fit_status == "TIGHT"
+    assert r.referral_recommended is True
 
 
 def test_patient2_forces_pharmacist_escalation():
@@ -168,6 +185,15 @@ def test_patient3_is_unsat():
     r = solve(pick("demo_tds_oral"), W(), demo_mode=True)
     assert not r.feasible
     assert r.status == "PHARMACIST_REVIEW_REQUIRED"
+    assert r.fit_status == "IMPOSSIBLE"
+    assert r.referral_recommended is True
+
+
+def test_every_solver_outcome_has_standing_advisory():
+    feasible = solve(pick("metformin_500_bd"), W(), demo_mode=False)
+    impossible = solve(pick("demo_tds_oral"), W(), demo_mode=True)
+    for result in (feasible, impossible):
+        assert result.advisory == "Always confirm timing changes with your pharmacist."
 
 
 def test_patient3_returns_blocking_constraints():

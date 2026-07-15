@@ -35,20 +35,21 @@ def test_unknown_medicine_is_404():
     assert client.get("/api/medicines/not-real").status_code == 404
 
 
-def test_unsigned_cefalexin_card_visibly_shows_the_gate():
+def test_source_reviewed_cefalexin_card_shows_eligible_provenance():
     medicine = client.get("/api/medicines/cefalexin-500mg-capsules").json()
-    assert medicine["verification_status"] == "PHARMACIST_VERIFY"
-    assert medicine["solver_profile_status"] == "PHARMACIST_VERIFY"
-    assert medicine["solver_eligible"] is False
+    assert medicine["verification_status"] == "SOURCE_REVIEWED"
+    assert medicine["solver_profile_status"] == "SOURCE_REVIEWED"
+    assert medicine["solver_eligible"] is True
+    assert "not pharmacist-countersigned" in medicine["provenance_note"]
 
 
-def test_source_backed_candidate_still_cannot_solve():
+def test_source_reviewed_cefalexin_reaches_solver_without_gate_refusal():
     response = client.post(
         "/api/case",
-        json={"medication_ids": ["cefalexin_500_q8h"], "demo_mode": True},
+        json={"medication_ids": ["cefalexin_500_q8h"], "demo_mode": False},
     )
-    assert response.status_code == 422
-    assert "unverified" in response.text.lower()
+    assert response.status_code == 200
+    assert response.json()["fit_status"] == "IMPOSSIBLE"
 
 
 def test_every_catalogue_entry_has_real_source_metadata():

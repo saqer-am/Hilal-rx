@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from api.main import CASES, app
+from api.main import CASES, PROFILES, app
+from core.profiles import Profile, Status
 
 c = TestClient(app)
 
@@ -38,12 +39,109 @@ def test_production_mode_refuses_demo_profiles():
     assert r.status_code == 422
 
 
+def test_source_reviewed_label_profiles_are_solver_eligible():
+    for profile_id in (
+        "metformin_500_bd",
+        "atorvastatin_20_od",
+        "gliclazide_mr_od",
+        "cefalexin_500_q8h",
+    ):
+        profile = PROFILES[profile_id]
+        assert profile.status is Status.SOURCE_REVIEWED
+        assert profile.solver_eligible is True
+        assert profile.source_reviewed_by == "Saqer A.D., MSc"
+        assert profile.source_reviewed_at == "2026-07-14"
+        assert profile.verified_by is None
+        assert profile.verified_at is None
+
+        r = c.post(
+            "/api/case",
+            json={"medication_ids": [profile_id], "demo_mode": False},
+        )
+        assert r.status_code == 200
+
+
+def test_profile_api_exposes_source_review_and_regimen_provenance():
+    profiles = {p["id"]: p for p in c.get("/api/profiles").json()}
+    cefalexin = profiles["cefalexin_500_q8h"]
+    assert cefalexin["status"] == "SOURCE_REVIEWED"
+    assert cefalexin["solver_eligible"] is True
+    assert cefalexin["regimen_source"] == "PRESCRIBER_AUTHORISED_INPUT"
+    assert cefalexin["source_reviewed_by"] == "Saqer A.D., MSc"
+    assert cefalexin["verified_by"] is None
+    assert "does not infer or change" in cefalexin["provenance_note"]
+
+
+def test_verified_status_requires_completed_verifier_metadata():
+    try:
+        Profile(
+            id="invalid_verified_profile",
+            name_en="Invalid",
+            name_ar="Invalid",
+            route="oral",
+            doses_per_day=1,
+            status=Status.VERIFIED,
+        )
+    except ValueError as exc:
+        assert "VERIFIED requires verified_by and verified_at" in str(exc)
+    else:
+        raise AssertionError("unsigned VERIFIED profile was accepted")
+
+
+def test_source_reviewed_status_requires_complete_provenance():
+    try:
+        Profile(
+            id="invalid_source_review",
+            name_en="Invalid",
+            name_ar="Invalid",
+            route="oral",
+            doses_per_day=1,
+            status=Status.SOURCE_REVIEWED,
+        )
+    except ValueError as exc:
+        assert "SOURCE_REVIEWED requires" in str(exc)
+    else:
+        raise AssertionError("SOURCE_REVIEWED profile without provenance was accepted")
+
+
 # --------------------------------- GATE 2: no actionable times before approval
 
-def test_patient_sees_no_schedule_before_approval():
+def test_clean_fit_schedule_is_visible_immediately():
     case = mk(P1)
-    assert case["schedule"] is None
-    assert "NOT APPROVED" in case["notice"]
+    assert case["schedule"] is not None
+    assert case["fit_status"] == "FITS"
+    assert case["referral_recommended"] is False
+    assert case["advisory"] == "Always confirm timing changes with your pharmacist."
+
+
+def test_case_and_month_scheduling_responses_carry_fit_contract():
+    advisory = "Always confirm timing changes with your pharmacist."
+    legacy_month = c.post(
+        "/api/month",
+        json={
+            "city": "Riyadh",
+            "start_date": "2027-02-07",
+            "days": 2,
+            "medication_ids": ["metformin_500_bd"],
+            "demo_mode": False,
+        },
+    )
+    calendar_month = c.post(
+        "/api/month/solve",
+        json={
+            "calibration": {"city": "Riyadh", "method": "UmmAlQura"},
+            "start_date": "2027-02-07",
+            "days": 2,
+            "medication_ids": ["metformin_500_bd"],
+            "demo_mode": False,
+        },
+    )
+    for response in (legacy_month, calendar_month):
+        assert response.status_code == 200, response.text
+        out = response.json()
+        assert out["fit_status"] == "FITS"
+        assert out["referral_recommended"] is False
+        assert out["advisory"] == advisory
 
 
 def test_pharmacist_sees_the_schedule():

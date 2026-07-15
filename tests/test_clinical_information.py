@@ -45,7 +45,8 @@ def test_curated_page_exposes_all_reviewed_content():
     assert sections["uses"]["items"]
     assert sections["uses"]["unavailable_reason"] is None
     assert sections["uses"]["source"]["url"].startswith("https://")
-    assert page["solver_eligible"] is False
+    assert page["solver_eligible"] is True
+    assert page["solver_profile_status"] == "SOURCE_REVIEWED"
 
 
 def test_unmatched_identity_has_all_sections_but_no_invented_content():

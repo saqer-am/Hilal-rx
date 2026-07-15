@@ -21,6 +21,8 @@ from ortools.sat.python import cp_model
 from .profiles import FoodState, Profile, demo_stamp, gate
 from .window import DAY_MIN, SLOT_MIN, Window
 
+STANDING_ADVISORY = "Always confirm timing changes with your pharmacist."
+
 
 # ---------------------------------------------------------------- result types
 
@@ -44,6 +46,9 @@ class SolveResult:
     escalations: list[str] = field(default_factory=list)
     demo_warning: str | None = None
     status: str = "DRAFT"   # never APPROVED from here - a human does that
+    fit_status: str = "FITS"  # FITS | TIGHT | IMPOSSIBLE
+    referral_recommended: bool = False
+    advisory: str = STANDING_ADVISORY
 
 
 # ------------------------------------------------------------------ the model
@@ -205,7 +210,7 @@ class _Model:
 def _rationale(p: Profile, t: int, w: Window) -> str:
     bits = []
     if p.forced_anchor:
-        bits.append(f"verified rule anchors this to {p.forced_anchor}")
+        bits.append(f"label rule anchors this to {p.forced_anchor}")
     elif p.food_state is FoodState.WITH_FOOD:
         meal = "iftar" if t <= w.iftar_meal_end else "suhoor"
         bits.append(f"must be taken with food -> placed at {meal}")
@@ -302,12 +307,19 @@ def solve(
                     )
                 )
         sched.sort(key=lambda d: d.t)
+        referral_recommended = bool(escalations)
         return SolveResult(
             feasible=True,
             schedule=sched,
             escalations=escalations,
             demo_warning=warn,
-            status="SOLVER_COMPLETE",
+            status=(
+                "PHARMACIST_REVIEW_REQUIRED"
+                if referral_recommended
+                else "SOLVER_COMPLETE"
+            ),
+            fit_status="TIGHT" if referral_recommended else "FITS",
+            referral_recommended=referral_recommended,
         )
 
     # INFEASIBLE -> extract the MINIMAL blocking set
@@ -331,4 +343,6 @@ def solve(
         escalations=escalations,
         demo_warning=warn,
         status="PHARMACIST_REVIEW_REQUIRED",
+        fit_status="IMPOSSIBLE",
+        referral_recommended=True,
     )
