@@ -43,10 +43,12 @@ export const useApp = create<State>()(
       start_date: today(),
       days: 30,
       medicines: [],
+      demoIds: null,
       setCalibration: (c) =>
         set((s) => ({ calibration: { ...s.calibration, ...c } })),
       setStartDate: (d) => set({ start_date: d }),
       setDays: (n) => set({ days: n }),
+      setDemoIds: (ids) => set({ demoIds: ids }),
       addMedicine: (m) =>
         set((s) => ({
           medicines: s.medicines.some((x) => x.id === m.id)
