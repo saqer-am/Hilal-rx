@@ -1,11 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { api, type PrescanResponse, type ReferResponse } from "@/lib/api";
+import {
+  api,
+  type PrescanResponse,
+  type ReferResponse,
+  type ScheduleDay,
+  type ScheduleDose,
+} from "@/lib/api";
 import { useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { AlertTriangle, CheckCircle2, XCircle, ExternalLink } from "lucide-react";
 
 export const Route = createFileRoute("/result")({
@@ -19,21 +24,14 @@ export const Route = createFileRoute("/result")({
   component: ResultPage,
 });
 
-function fmtHM(min: number) {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return `${h} h ${String(m).padStart(2, "0")}`;
-}
-
 function ResultPage() {
   const { t } = useI18n();
   const { calibration, start_date, days, medicines } = useApp();
 
+  // Any medicine the patient added is eligible for scheduling. Prefer
+  // solver_profile_id when present, otherwise fall back to the medicine id.
   const medication_ids = useMemo(
-    () =>
-      medicines
-        .map((m) => m.solver_profile_id)
-        .filter((x): x is string => !!x),
+    () => medicines.map((m) => m.solver_profile_id || m.id).filter(Boolean) as string[],
     [medicines],
   );
 
@@ -53,13 +51,7 @@ function ResultPage() {
   });
 
   if (medicines.length === 0) {
-    return (
-      <EmptyState message={t("result_empty")} />
-    );
-  }
-
-  if (medication_ids.length === 0) {
-    return <EmptyState message={t("result_no_solver")} />;
+    return <EmptyState message={t("result_empty")} />;
   }
 
   if (prescan.isPending) {
@@ -80,19 +72,21 @@ function ResultPage() {
   }
 
   const p = prescan.data;
+  const status = p.fit_status ?? (p.clean ? "FITS" : p.resolvable ? "TIGHT" : "IMPOSSIBLE");
 
   return (
     <div className="space-y-8">
-      {p.clean ? (
-        <OutcomeA p={p} />
-      ) : p.resolvable ? (
-        <OutcomeB p={p} />
-      ) : (
-        <OutcomeC p={p} />
+      {status === "FITS" && <OutcomeFits p={p} />}
+      {status === "TIGHT" && <OutcomeTight p={p} />}
+      {status === "IMPOSSIBLE" && <OutcomeImpossible p={p} />}
+
+      <Advisory text={p.advisory} />
+      <Escalations items={p.escalations} prominent={status !== "FITS"} />
+
+      {p.referral_recommended && (
+        <SendToPharmacist body={scanBody} primary={status === "TIGHT"} />
       )}
 
-      <Escalations items={p.escalations} />
-      <SendToPharmacist body={scanBody} />
       <DemoWarning text={p.demo_warning} />
     </div>
   );
@@ -113,192 +107,159 @@ function EmptyState({ message }: { message: string }) {
   );
 }
 
-/* ============================================================
- * OUTCOME A — clean === true
- * ============================================================ */
-function OutcomeA({ p }: { p: PrescanResponse }) {
+/* ------------------------- Schedule extraction ------------------------- */
+
+function extractSchedule(p: PrescanResponse): ScheduleDay[] {
+  if (Array.isArray(p.proposed_schedule)) return p.proposed_schedule;
+  const s = p.schedule;
+  if (!s) return [];
+  if (Array.isArray(s)) return s as ScheduleDay[];
+  if (typeof s === "object" && Array.isArray((s as { days?: ScheduleDay[] }).days)) {
+    return (s as { days: ScheduleDay[] }).days;
+  }
+  return [];
+}
+
+function doseTime(d: ScheduleDose) {
+  return d.time || d.at || "";
+}
+function doseName(d: ScheduleDose) {
+  return d.medicine_name || d.medicine || d.name || "";
+}
+
+function ScheduleView({ days }: { days: ScheduleDay[] }) {
   const { t } = useI18n();
-  const { medicines } = useApp();
+  if (days.length === 0) {
+    return (
+      <p className="mono text-xs text-muted-foreground">{t("result_schedule_none")}</p>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      {days.map((d, i) => {
+        const doses = Array.isArray(d.doses) ? d.doses : [];
+        return (
+          <div key={i} className="hairline rounded-md bg-card p-4">
+            <div className="mono flex items-baseline gap-3 text-[11px] uppercase tracking-widest text-muted-foreground">
+              <span>
+                {t("result_day")} {d.day ?? i + 1}
+              </span>
+              {d.date && <span>{d.date}</span>}
+              {d.iftar && <span>iftar {d.iftar}</span>}
+              {d.suhoor_end && <span>suhoor {d.suhoor_end}</span>}
+            </div>
+            {doses.length > 0 ? (
+              <ul className="mt-3 space-y-1.5">
+                {doses.map((ds, j) => (
+                  <li
+                    key={j}
+                    className="flex items-baseline justify-between gap-4 text-sm text-foreground"
+                  >
+                    <span className="min-w-0 flex-1 truncate">
+                      {doseName(ds)}
+                      {ds.note || ds.instructions ? (
+                        <span className="mono ms-2 text-[11px] text-muted-foreground">
+                          · {ds.note || ds.instructions}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="mono text-sm font-medium text-primary" dir="ltr">
+                      {doseTime(ds)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mono mt-2 text-xs text-muted-foreground">—</p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ------------------------------ FITS ------------------------------ */
+function OutcomeFits({ p }: { p: PrescanResponse }) {
+  const { t } = useI18n();
+  const days = extractSchedule(p);
   return (
     <>
       <header className="hairline rounded-md border-l-4 border-l-[color:var(--verified)] bg-[color-mix(in_oklab,var(--verified)_10%,transparent)] p-6">
         <div className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 h-6 w-6 text-[color:var(--verified)]" />
-          <div className="flex-1">
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-[color:var(--verified)]">
-              {t("result_a_title")}
-            </h1>
-            <p className="mt-2 text-sm text-foreground/80">
-              {t("result_a_sub", { n: p.total_days })}
-            </p>
-          </div>
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-[color:var(--verified)]">
+            {t("result_fits_title")}
+          </h1>
         </div>
       </header>
-
-      <section className="hairline grid grid-cols-2 gap-6 rounded-md bg-card p-5">
-        <Stat label={t("result_tightest")} value={`Day ${p.tightest_day}`} />
-        <Stat label={t("result_window")} value={fmtHM(p.tightest_window_min)} />
-      </section>
-
-      <DraftBanner />
-
-      <section className="space-y-3">
-        <h2 className="mono text-xs uppercase tracking-widest text-muted-foreground">
-          {t("result_constraints")}
-        </h2>
-        <ul className="space-y-2">
-          {medicines.map((m) => (
-            <li
-              key={m.id}
-              className="hairline rounded-md bg-card p-4"
-            >
-              <div className="font-medium text-foreground">{m.display_name}</div>
-              <div className="mono mt-1 text-xs text-muted-foreground">
-                {m.times_per_day}
-                {t("times_per_day_short")}
-                {m.instructions ? ` · ${m.instructions}` : ""}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ScheduleView days={days} />
     </>
   );
 }
 
-function DraftBanner() {
+/* ------------------------------ TIGHT ------------------------------ */
+function OutcomeTight({ p }: { p: PrescanResponse }) {
   const { t } = useI18n();
-  return (
-    <div className="rounded-md border-2 border-[color:var(--warn)] bg-[color-mix(in_oklab,var(--warn)_12%,transparent)] p-5">
-      <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 text-[color:var(--warn)]" />
-        <p className="text-sm font-medium leading-relaxed text-foreground">
-          {t("result_draft_banner")}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
- * OUTCOME B — clean === false && resolvable === true
- * ============================================================ */
-function OutcomeB({ p }: { p: PrescanResponse }) {
-  const { t } = useI18n();
+  const days = extractSchedule(p);
   return (
     <>
       <header className="hairline rounded-md border-l-4 border-l-[color:var(--warn)] bg-[color-mix(in_oklab,var(--warn)_10%,transparent)] p-6">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-6 w-6 text-[color:var(--warn)]" />
-          <div className="flex-1">
+          <div>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-[color:var(--warn)]">
-              {t("result_b_title")}
+              {t("result_tight_title")}
             </h1>
+            {(p.first_failure_day || p.first_failure_date) && (
+              <p className="mono mt-2 text-sm text-foreground/80">
+                {t("result_tight_breaks")}{" "}
+                {p.first_failure_day ? `${t("result_day")} ${p.first_failure_day}` : ""}
+                {p.first_failure_date ? ` · ${p.first_failure_date}` : ""}
+              </p>
+            )}
           </div>
         </div>
       </header>
 
-      <section className="hairline grid grid-cols-1 gap-6 rounded-md bg-card p-5 sm:grid-cols-3">
-        <Stat
-          label={t("result_b_coverage")}
-          value={`${p.feasible_days} / ${p.total_days}`}
-        />
-        <Stat
-          label={t("result_b_first_fail")}
-          value={
-            p.first_failure_day
-              ? `Day ${p.first_failure_day}`
-              : "—"
-          }
-          sub={p.first_failure_date ?? undefined}
-        />
-        <Stat
-          label={t("result_tightest")}
-          value={`Day ${p.tightest_day}`}
-          sub={fmtHM(p.tightest_window_min)}
-        />
-      </section>
+      <ScheduleView days={days} />
 
-      <DayStrip p={p} />
-
-      <section className="rounded-md border-2 border-foreground/15 bg-card p-6">
-        <h2 className="mono text-xs uppercase tracking-widest text-foreground">
-          {t("result_b_requires")}
-        </h2>
-        <ul className="mt-4 space-y-3">
-          {p.requirements.map((r, i) => (
-            <li
-              key={i}
-              className="ps-3 border-s-2 border-[color:var(--warn)] text-sm leading-relaxed text-foreground"
-            >
-              {r.describe}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
-          {p.notice || t("result_b_notice")}
-        </p>
-      </section>
+      {p.requirements && p.requirements.length > 0 && (
+        <section className="rounded-md border-2 border-foreground/15 bg-card p-6">
+          <h2 className="mono text-xs uppercase tracking-widest text-foreground">
+            {t("result_b_requires")}
+          </h2>
+          <ul className="mt-4 space-y-3">
+            {p.requirements.map((r, i) => (
+              <li
+                key={i}
+                className="ps-3 border-s-2 border-[color:var(--warn)] text-sm leading-relaxed text-foreground"
+              >
+                {r.describe}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
 
-function DayStrip({ p }: { p: PrescanResponse }) {
-  const { t } = useI18n();
-  // Prefer explicit per-day feasibility if the API provides it; otherwise
-  // derive from first_failure_day (windows shrink monotonically across the fast).
-  const perDay: boolean[] = p.per_day
-    ? p.per_day.map((d) => d.feasible)
-    : Array.from({ length: p.total_days }, (_, i) =>
-        p.first_failure_day == null ? true : i + 1 < p.first_failure_day,
-      );
-
-  return (
-    <section className="space-y-3">
-      <div className="mono text-xs uppercase tracking-widest text-muted-foreground">
-        {t("result_calendar")}
-      </div>
-      <div
-        className="hairline flex flex-wrap gap-1.5 rounded-md bg-card p-4"
-        role="img"
-        aria-label={`${p.feasible_days} of ${p.total_days} days feasible`}
-      >
-        {perDay.map((ok, i) => (
-          <div
-            key={i}
-            title={`Day ${i + 1}: ${ok ? "feasible" : "not feasible"}`}
-            className={cn(
-              "h-6 w-6 rounded-sm",
-              ok
-                ? "bg-[color:var(--verified)]"
-                : "bg-[color:var(--destructive)]",
-            )}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ============================================================
- * OUTCOME C — clean === false && resolvable === false
- * ============================================================ */
-function OutcomeC({ p }: { p: PrescanResponse }) {
+/* ---------------------------- IMPOSSIBLE ---------------------------- */
+function OutcomeImpossible({ p }: { p: PrescanResponse }) {
   const { t } = useI18n();
   return (
     <>
       <header className="hairline rounded-md border-l-4 border-l-[color:var(--destructive)] bg-[color-mix(in_oklab,var(--destructive)_10%,transparent)] p-6">
         <div className="flex items-start gap-3">
           <XCircle className="mt-0.5 h-6 w-6 text-[color:var(--destructive)]" />
-          <div className="flex-1">
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-[color:var(--destructive)]">
-              {t("result_c_title")}
-            </h1>
-          </div>
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-[color:var(--destructive)]">
+            {t("result_impossible_title")}
+          </h1>
         </div>
       </header>
 
-      <section className="rounded-md border border-foreground/15 bg-card p-8 md:p-10">
+      <section className="rounded-md border border-foreground/15 bg-card p-8 md:p-12">
         <pre
           className="mono whitespace-pre-wrap text-sm md:text-[15px] leading-relaxed text-foreground"
           dir="ltr"
@@ -307,45 +268,39 @@ function OutcomeC({ p }: { p: PrescanResponse }) {
         </pre>
       </section>
 
-      <p className="text-sm leading-relaxed text-foreground max-w-3xl">
-        {t("result_c_body")}
+      <p className="text-base leading-relaxed text-foreground max-w-3xl">
+        {t("result_impossible_body")}
       </p>
-
-      <p className="text-xs text-muted-foreground">{t("result_c_quiet")}</p>
     </>
   );
 }
 
-/* ============================================================
- * Shared bits
- * ============================================================ */
-function Stat({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-}) {
+/* ------------------------------ Shared ------------------------------ */
+
+function Advisory({ text }: { text?: string }) {
+  const { t } = useI18n();
+  if (!text) return null;
   return (
-    <div>
-      <div className="mono text-[10px] uppercase tracking-widest text-muted-foreground">
-        {label}
-      </div>
-      <div className="mono mt-1 text-2xl font-semibold text-primary">{value}</div>
-      {sub && (
-        <div className="mono mt-1 text-xs text-muted-foreground">{sub}</div>
-      )}
-    </div>
+    <p className="hairline rounded-md bg-card px-4 py-3 text-sm leading-relaxed text-foreground/85">
+      <span className="mono me-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+        {t("result_advisory")}
+      </span>
+      {text}
+    </p>
   );
 }
 
-function Escalations({ items }: { items?: string[] }) {
+function Escalations({ items, prominent }: { items?: string[]; prominent?: boolean }) {
   const { t } = useI18n();
   if (!items || items.length === 0) return null;
   return (
-    <section className="rounded-md border-2 border-[color:var(--destructive)] bg-[color-mix(in_oklab,var(--destructive)_8%,transparent)] p-5">
+    <section
+      className={
+        prominent
+          ? "rounded-md border-2 border-[color:var(--destructive)] bg-[color-mix(in_oklab,var(--destructive)_10%,transparent)] p-5"
+          : "hairline rounded-md bg-card p-5"
+      }
+    >
       <div className="mono text-xs uppercase tracking-widest text-[color:var(--destructive)]">
         {t("result_escalations")}
       </div>
@@ -371,6 +326,7 @@ function DemoWarning({ text }: { text?: string }) {
 
 function SendToPharmacist({
   body,
+  primary,
 }: {
   body: {
     calibration: import("@/lib/api").Calibration;
@@ -379,6 +335,7 @@ function SendToPharmacist({
     medication_ids: string[];
     demo_mode: boolean;
   };
+  primary?: boolean;
 }) {
   const { t } = useI18n();
   const [refer, setRefer] = useState<ReferResponse | null>(null);
@@ -386,8 +343,7 @@ function SendToPharmacist({
   const mut = useMutation({
     mutationFn: async () => {
       const c = await api.createCase(body);
-      const r = await api.refer(c.case_id);
-      return r;
+      return await api.refer(c.case_id);
     },
     onSuccess: (r) => setRefer(r),
   });
@@ -410,10 +366,11 @@ function SendToPharmacist({
           </a>
         </div>
       ) : (
-        <div className="flex justify-end">
+        <div className={primary ? "flex justify-start" : "flex justify-end"}>
           <Button
-            size="lg"
-            className="h-12 px-8"
+            size={primary ? "lg" : "default"}
+            variant={primary ? "default" : "outline"}
+            className={primary ? "h-12 px-8" : ""}
             onClick={() => mut.mutate()}
             disabled={mut.isPending}
           >
