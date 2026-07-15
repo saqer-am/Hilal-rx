@@ -32,6 +32,15 @@ from core.window import build_window
 
 app = FastAPI(title="HILAL Rx", version="0.1.0")
 
+# Lovable and other browser clients call the API from a different origin.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+    allow_credentials=False,
+)
+
 
 @app.get("/")
 def root():
@@ -49,18 +58,10 @@ def root():
         ],
     }
 
-# Lovable calls this from the browser. Set CORS on DAY 1, not day 5.
 from api.calendar_routes import router as calendar_router  # noqa: E402
 from api.medicine_routes import router as medicine_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
 from api.prescan_routes import router as prescan_router  # noqa: E402
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],          # tighten before any real use
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 PROFILES = load_profiles()
 CASES: dict[str, dict] = {}
