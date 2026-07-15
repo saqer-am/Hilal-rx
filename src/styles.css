@@ -33,6 +33,9 @@
   --color-sand-deep: var(--sand-deep);
   --color-verified: var(--verified);
   --color-warn: var(--warn);
+  --color-cyan: var(--cyan);
+  --color-coral: var(--coral);
+  --color-ink: var(--ink);
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -42,41 +45,42 @@
 :root {
   --radius: 0.5rem;
 
-  /* Neutral clinical canvas */
-  --background: oklch(0.985 0.002 210);
-  --foreground: oklch(0.22 0.02 160);
+  /* Cool clinical canvas with distinct evidence and decision tones. */
+  --background: oklch(0.975 0.006 205);
+  --foreground: oklch(0.22 0.025 172);
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 160);
+  --card: oklch(0.998 0.002 195);
+  --card-foreground: oklch(0.22 0.025 172);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 160);
+  --popover-foreground: oklch(0.22 0.025 172);
 
-  /* Deep clinical green #0F4C3A */
-  --primary: oklch(0.36 0.06 160);
-  --primary-foreground: oklch(0.98 0.005 85);
+  --primary: oklch(0.36 0.085 166);
+  --primary-foreground: oklch(0.985 0.004 170);
+  --ink: oklch(0.265 0.045 178);
+  --cyan: oklch(0.63 0.105 202);
+  --coral: oklch(0.64 0.17 32);
 
-  /* Warm sand #E8DCC8 */
-  --sand: oklch(0.9 0.025 82);
-  --sand-deep: oklch(0.82 0.035 78);
+  --sand: oklch(0.94 0.018 84);
+  --sand-deep: oklch(0.84 0.04 78);
 
-  --secondary: oklch(0.94 0.015 85);
-  --secondary-foreground: oklch(0.28 0.03 160);
+  --secondary: oklch(0.93 0.025 205);
+  --secondary-foreground: oklch(0.28 0.045 185);
 
-  --muted: oklch(0.95 0.01 85);
-  --muted-foreground: oklch(0.48 0.02 160);
+  --muted: oklch(0.945 0.012 205);
+  --muted-foreground: oklch(0.49 0.025 175);
 
-  --accent: var(--sand);
-  --accent-foreground: oklch(0.28 0.03 160);
+  --accent: oklch(0.92 0.035 195);
+  --accent-foreground: oklch(0.27 0.05 180);
 
-  --destructive: oklch(0.55 0.19 28);
-  --destructive-foreground: oklch(0.98 0.003 85);
+  --destructive: oklch(0.58 0.2 28);
+  --destructive-foreground: oklch(0.99 0.002 30);
 
-  --border: oklch(0.9 0.006 210);
-  --input: oklch(0.92 0.006 210);
-  --ring: oklch(0.36 0.06 160);
+  --border: oklch(0.875 0.014 200);
+  --input: oklch(0.86 0.018 200);
+  --ring: oklch(0.52 0.1 188);
 
-  --verified: oklch(0.5 0.11 155);
-  --warn: oklch(0.62 0.13 65);
+  --verified: oklch(0.52 0.13 155);
+  --warn: oklch(0.67 0.145 72);
 }
 
 @layer base {
@@ -85,6 +89,7 @@
   }
   html {
     font-family: var(--font-sans);
+    scroll-behavior: smooth;
   }
   html[lang="ar"] {
     font-family: var(--font-arabic), var(--font-sans);
@@ -94,6 +99,20 @@
     color: var(--color-foreground);
     min-height: 100vh;
     overflow-x: hidden;
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--primary) 3%, transparent) 1px, transparent 1px),
+      linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--primary) 3%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 32px 32px;
+    background-attachment: fixed;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--cyan) 28%, white);
+    color: var(--foreground);
   }
   .mono {
     font-family: var(--font-mono);
@@ -102,7 +121,54 @@
 }
 
 @utility hairline {
-  border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+@utility instrument-panel {
+  border: 1px solid color-mix(in oklab, var(--foreground) 11%, transparent);
+  background: color-mix(in oklab, var(--card) 96%, transparent);
+  box-shadow:
+    0 1px 1px color-mix(in oklab, var(--ink) 5%, transparent),
+    0 14px 38px color-mix(in oklab, var(--ink) 7%, transparent);
+}
+
+@utility page-enter {
+  animation: hilal-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@utility data-refresh {
+  animation: hilal-data 280ms ease-out both;
+}
+
+@keyframes hilal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hilal-data {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media print {
@@ -111,6 +177,7 @@
   }
   body {
     background: white;
+    background-image: none;
   }
   header:has(nav),
   [data-print-hide] {
@@ -141,4 +208,15 @@
     max-width: 100%;
     overflow: hidden;
   }
+}
+
+.intelligence-workspace [role="tabpanel"] > section {
+  border-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+  box-shadow:
+    0 1px 1px color-mix(in oklab, var(--ink) 4%, transparent),
+    0 14px 34px color-mix(in oklab, var(--ink) 6%, transparent);
+}
+
+.intelligence-workspace [role="tabpanel"][data-state="active"] {
+  animation: hilal-enter 320ms ease-out both;
 }

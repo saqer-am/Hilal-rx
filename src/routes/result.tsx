@@ -144,7 +144,7 @@ function ResultPage() {
     : null;
 
   return (
-    <div className="result-workspace space-y-6">
+    <div className="result-workspace page-enter space-y-6">
       <OutcomeHeader status={status} p={p} month={m} />
       <MetricsStrip status={status} p={p} month={m} medicineCount={medicationIds.length} />
 
@@ -268,7 +268,7 @@ function OutcomeHeader({
 
   return (
     <header
-      className="rounded-md border border-foreground/10 border-s-4 bg-card px-5 py-6 md:px-7"
+      className="instrument-panel overflow-hidden rounded-lg border-s-4 px-5 py-6 md:px-7"
       style={{ borderInlineStartColor: config.tone }}
     >
       <div className="flex items-start gap-4">
@@ -335,7 +335,7 @@ function MetricsStrip({
 
   return (
     <section
-      className="grid grid-cols-2 border-y border-foreground/10 md:grid-cols-4"
+      className="instrument-panel grid grid-cols-2 overflow-hidden rounded-lg md:grid-cols-4"
       aria-label="Result summary"
     >
       {metrics.map(({ icon: Icon, label, value, detail }, index) => (
@@ -369,7 +369,7 @@ function MonthForecast({
   onSelect: (day: number) => void;
 }) {
   return (
-    <section className="hairline rounded-md bg-card p-5 md:p-6">
+    <section className="instrument-panel rounded-lg p-5 md:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -463,7 +463,7 @@ function DayInspector({
   const doses = schedule[0]?.doses ?? [];
 
   return (
-    <section className="hairline overflow-hidden rounded-md bg-card">
+    <section className="instrument-panel overflow-hidden rounded-lg">
       <div className="flex flex-col gap-4 border-b border-foreground/10 px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <div className="mono flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-foreground text-sm font-semibold text-background">
@@ -671,7 +671,7 @@ function DoseList({ doses }: { doses: ScheduleDose[] }) {
 function RequirementsPanel({ p }: { p: PrescanResponse }) {
   if (!p.requirements?.length) return null;
   return (
-    <section className="rounded-md border-2 border-[color:color-mix(in_oklab,var(--warn)_45%,transparent)] bg-card">
+    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_45%,transparent)] bg-card shadow-[0_14px_34px_color-mix(in_oklab,var(--warn)_9%,transparent)]">
       <div className="border-b border-foreground/10 px-5 py-5 md:px-6">
         <div className="mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--warn)]">
           Minimum concession analysis
@@ -712,7 +712,7 @@ function RequirementsPanel({ p }: { p: PrescanResponse }) {
 function ImpossibleProof({ p, month }: { p: PrescanResponse; month: MonthSolveResponse }) {
   const proof = month.first_failure?.proof || p.summary;
   return (
-    <section className="rounded-md border-2 border-[color:color-mix(in_oklab,var(--destructive)_35%,transparent)] bg-card">
+    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--destructive)_35%,transparent)] bg-card shadow-[0_14px_34px_color-mix(in_oklab,var(--destructive)_8%,transparent)]">
       <div className="grid gap-6 px-5 py-6 md:grid-cols-[0.75fr_1.25fr] md:px-6">
         <div>
           <div className="mono text-[10px] uppercase tracking-[0.2em] text-destructive">

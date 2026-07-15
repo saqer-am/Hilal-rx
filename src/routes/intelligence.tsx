@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Binary,
+  BrainCircuit,
   Camera,
   Check,
   CheckCircle2,
@@ -92,53 +93,70 @@ function IntelligenceWorkspace() {
   const status = useQuery({ queryKey: ["intelligence-status"], queryFn: api.intelligenceStatus });
 
   return (
-    <div className="intelligence-workspace min-w-0 space-y-7 overflow-hidden">
-      <header className="flex min-w-0 flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mono text-[10px] uppercase text-muted-foreground">
-            Clinical operations
+    <div className="intelligence-workspace page-enter min-w-0 space-y-6 overflow-hidden">
+      <header className="instrument-panel overflow-hidden rounded-lg !bg-ink text-primary-foreground">
+        <div className="grid min-w-0 md:grid-cols-[1.2fr_0.8fr]">
+          <div className="relative overflow-hidden border-b border-white/10 px-6 py-7 md:border-b-0 md:border-e md:px-8 md:py-8">
+            <div className="absolute end-6 top-6 grid grid-cols-3 gap-1 opacity-25" aria-hidden>
+              {Array.from({ length: 9 }).map((_, index) => (
+                <span key={index} className="h-1.5 w-1.5 rounded-full bg-cyan" />
+              ))}
+            </div>
+            <div className="mono flex items-center gap-2 text-[9px] uppercase text-cyan">
+              <span className="h-px w-7 bg-cyan" /> Clinical operations
+            </div>
+            <div className="mt-4 flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-cyan">
+                <BrainCircuit className="h-5 w-5" />
+              </span>
+              <div>
+                <h1 className="text-2xl font-bold text-white md:text-3xl">HILAL Intelligence</h1>
+                <p className="mt-1 text-sm text-primary-foreground/60">
+                  Six specialist workflows, one auditable decision layer
+                </p>
+              </div>
+            </div>
           </div>
-          <h1 className="mt-2 text-3xl font-semibold text-primary">HILAL Intelligence</h1>
-        </div>
-        <div className="grid w-full min-w-0 grid-cols-3 gap-2 sm:min-w-[420px] sm:gap-4">
-          <Stat
-            label="Mirror"
-            value={status.data?.rx_mirror.photo_provider_configured ? "Vision live" : "Typed demo"}
-            tone={status.data?.rx_mirror.photo_provider_configured ? "good" : "warn"}
-          />
-          <Stat label="Engines" value="6 live" tone="good" />
-          <Stat label="Batch" value="100" tone="good" />
+          <div className="grid grid-cols-3 divide-x divide-white/10">
+            <HeaderMetric
+              label="Mirror"
+              value={status.data?.rx_mirror.photo_provider_configured ? "Vision" : "Typed"}
+              tone={status.data?.rx_mirror.photo_provider_configured ? "good" : "warn"}
+            />
+            <HeaderMetric label="Engines" value="06" tone="cyan" />
+            <HeaderMetric label="Batch" value="100" tone="good" />
+          </div>
         </div>
       </header>
 
       <Tabs defaultValue="mirror" className="space-y-5">
-        <TabsList className="grid h-auto w-full min-w-0 grid-cols-2 overflow-hidden rounded-md bg-muted p-1 sm:grid-cols-6">
-          <TabsTrigger value="mirror" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+        <TabsList className="instrument-panel grid h-auto w-full min-w-0 grid-cols-2 overflow-hidden rounded-lg bg-card p-1.5 sm:grid-cols-6">
+          <TabsTrigger value="mirror" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <ScanLine className="h-4 w-4" />
             <span className="hidden sm:inline">Rx Mirror</span>
             <span className="sm:hidden">Mirror</span>
           </TabsTrigger>
-          <TabsTrigger value="twin" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+          <TabsTrigger value="twin" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <Binary className="h-4 w-4" />
             <span className="hidden sm:inline">Resilience Twin</span>
             <span className="sm:hidden">Twin</span>
           </TabsTrigger>
-          <TabsTrigger value="clinic" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+          <TabsTrigger value="clinic" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <Users className="h-4 w-4" />
             <span className="hidden sm:inline">Clinic Autopilot</span>
             <span className="sm:hidden">Clinic</span>
           </TabsTrigger>
-          <TabsTrigger value="rescue" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+          <TabsTrigger value="rescue" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <RotateCcw className="h-4 w-4" />
             <span className="hidden lg:inline">Live Rescue</span>
             <span className="lg:hidden">Rescue</span>
           </TabsTrigger>
-          <TabsTrigger value="journey" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+          <TabsTrigger value="journey" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <Plane className="h-4 w-4" />
             <span className="hidden lg:inline">Journey Twin</span>
             <span className="lg:hidden">Journey</span>
           </TabsTrigger>
-          <TabsTrigger value="teach-back" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+          <TabsTrigger value="teach-back" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <Languages className="h-4 w-4" />
             <span className="hidden lg:inline">Teach-Back</span>
             <span className="lg:hidden">Teach</span>
@@ -168,6 +186,32 @@ function IntelligenceWorkspace() {
           <TeachBackPanel />
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function HeaderMetric({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone: "good" | "warn" | "cyan";
+}) {
+  return (
+    <div className="flex min-h-24 min-w-0 flex-col justify-center px-3 text-center md:min-h-0 md:px-5">
+      <div className="mono text-[8px] uppercase text-primary-foreground/45">{label}</div>
+      <div
+        className={cn(
+          "mono mt-2 truncate text-lg font-bold",
+          tone === "good" && "text-verified",
+          tone === "warn" && "text-warn",
+          tone === "cyan" && "text-cyan",
+        )}
+      >
+        {value}
+      </div>
     </div>
   );
 }

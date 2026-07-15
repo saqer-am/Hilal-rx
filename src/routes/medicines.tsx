@@ -1,26 +1,44 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ExternalLink,
+  FileSearch,
+  FlaskConical,
+  Info,
+  LoaderCircle,
+  Pill,
+  Search,
+  ShieldCheck,
+  X,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { api, type Calibration, type MedicineSearchResult } from "@/lib/api";
 import { useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
 } from "@/components/ui/sheet";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
   Accordion,
@@ -28,13 +46,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { cn } from "@/lib/utils";
-import { ExternalLink, X, Info, Check } from "lucide-react";
 
 export const Route = createFileRoute("/medicines")({
   head: () => ({
     meta: [
-      { title: "Medicines — HILAL Rx" },
+      { title: "Medicines - HILAL Rx" },
       {
         name: "description",
         content: "Add exactly what your doctor prescribed. HILAL never changes a dose.",
@@ -44,13 +60,13 @@ export const Route = createFileRoute("/medicines")({
   component: Medicines,
 });
 
-function useDebounced<T>(v: T, ms = 250) {
-  const [s, setS] = useState(v);
+function useDebounced<T>(value: T, delay = 250) {
+  const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setS(v), ms);
-    return () => clearTimeout(t);
-  }, [v, ms]);
-  return s;
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
 }
 
 function Medicines() {
@@ -65,8 +81,17 @@ function Medicines() {
     setDays,
     setDemoIds,
   } = useApp();
-  const [q, setQ] = useState("");
-  const dq = useDebounced(q, 250);
+  const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [addTarget, setAddTarget] = useState<MedicineSearchResult | null>(null);
+  const debouncedQuery = useDebounced(query);
+
+  const search = useQuery({
+    queryKey: ["search", debouncedQuery],
+    queryFn: () => api.searchMedicines(debouncedQuery),
+    enabled: debouncedQuery.trim().length >= 2,
+    staleTime: 30_000,
+  });
 
   const runDemo = ({
     ids,
@@ -86,121 +111,230 @@ function Medicines() {
     navigate({ to: "/result" });
   };
 
-  const search = useQuery({
-    queryKey: ["search", dq],
-    queryFn: () => api.searchMedicines(dq),
-    enabled: dq.trim().length >= 2,
-    staleTime: 30_000,
-  });
-
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [addTarget, setAddTarget] = useState<MedicineSearchResult | null>(null);
-
   return (
-    <div className="space-y-10">
-      <section className="space-y-3">
-        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-primary">
-          {t("what_taking")}
-        </h1>
-        <p className="max-w-2xl text-base text-muted-foreground leading-relaxed">
-          {t("what_taking_sub")}
-        </p>
-      </section>
-
-      <section className="hairline space-y-3 rounded-md bg-card/60 p-5">
-        <div className="mono text-[10px] uppercase tracking-widest text-muted-foreground">
-          {t("demo_section_label")}
+    <div className="page-enter space-y-8">
+      <header className="flex flex-col gap-4 border-b border-border/80 pb-7 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <div className="mono mb-3 flex items-center gap-2 text-[10px] uppercase text-cyan">
+            <span className="h-px w-7 bg-cyan" /> 02 / Prescription mirror
+          </div>
+          <h1 className="text-3xl font-bold text-ink md:text-4xl">{t("what_taking")}</h1>
+          <p className="mt-3 text-base leading-7 text-muted-foreground">{t("what_taking_sub")}</p>
         </div>
-        <p className="text-sm text-muted-foreground">{t("demo_section_sub")}</p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              runDemo({
-                ids: ["metformin_500_bd", "atorvastatin_20_od"],
-                calibration: {
-                  city: "Riyadh",
-                  method: "UmmAlQura",
-                  fajr_offset_min: 0,
-                  maghrib_offset_min: 0,
-                },
-                startDate: "2027-02-07",
-                demoDays: 29,
-              })
-            }
-          >
-            {t("demo_clean")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              runDemo({
-                ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
-                calibration: {
-                  city: "Riyadh",
-                  method: "UmmAlQura",
-                  fajr_offset_min: 0,
-                  maghrib_offset_min: 0,
-                },
-                startDate: "2027-02-07",
-                demoDays: 29,
-              })
-            }
-          >
-            {t("demo_pharmacist")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              runDemo({
-                ids: ["metformin_500_bd", "cefalexin_500_q8h"],
-                calibration: {
-                  city: "London",
-                  method: "MWL",
-                  fajr_offset_min: 0,
-                  maghrib_offset_min: 0,
-                },
-                startDate: "2026-07-15",
-                demoDays: 30,
-              })
-            }
-          >
-            {t("demo_impossible")}
-          </Button>
+        <div className="inline-flex items-center gap-2 self-start rounded-md border border-primary/15 bg-primary/8 px-3 py-2 text-xs font-medium text-primary">
+          <ShieldCheck className="h-4 w-4" /> Prescription preserved
         </div>
-      </section>
+      </header>
 
-      <section className="space-y-4">
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t("search_placeholder")}
-          className="h-12 bg-card text-base"
-        />
-
-        <div className="space-y-2">
-          {search.isFetching && (
-            <p className="mono text-xs text-muted-foreground">{t("loading")}</p>
-          )}
-          {dq.length >= 2 &&
-            search.data &&
-            search.data.results.length === 0 &&
-            !search.isFetching && (
-              <p className="text-sm text-muted-foreground">{t("no_results")}</p>
-            )}
-          {search.data?.results.map((r) => (
-            <ResultCard
-              key={r.id}
-              r={r}
-              onOpen={() => setOpenId(r.id)}
-              onAdd={() => setAddTarget(r)}
+      <section className="border-y border-border bg-card/70 py-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+          <div className="lg:w-56 lg:shrink-0">
+            <div className="mono text-[9px] uppercase text-muted-foreground">
+              {t("demo_section_label")}
+            </div>
+            <p className="mt-1 text-sm font-semibold text-foreground">{t("demo_section_sub")}</p>
+          </div>
+          <div className="grid flex-1 gap-2 sm:grid-cols-3">
+            <DemoPreset
+              icon={CheckCircle2}
+              label={t("demo_clean")}
+              detail="29 / 29 nights"
+              tone="good"
+              onClick={() =>
+                runDemo({
+                  ids: ["metformin_500_bd", "atorvastatin_20_od"],
+                  calibration: {
+                    city: "Riyadh",
+                    method: "UmmAlQura",
+                    fajr_offset_min: 0,
+                    maghrib_offset_min: 0,
+                  },
+                  startDate: "2027-02-07",
+                  demoDays: 29,
+                })
+              }
             />
-          ))}
+            <DemoPreset
+              icon={AlertTriangle}
+              label={t("demo_pharmacist")}
+              detail="Constraint binds"
+              tone="warn"
+              onClick={() =>
+                runDemo({
+                  ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
+                  calibration: {
+                    city: "Riyadh",
+                    method: "UmmAlQura",
+                    fajr_offset_min: 0,
+                    maghrib_offset_min: 0,
+                  },
+                  startDate: "2027-02-07",
+                  demoDays: 29,
+                })
+              }
+            />
+            <DemoPreset
+              icon={XCircle}
+              label={t("demo_impossible")}
+              detail="London long fast"
+              tone="bad"
+              onClick={() =>
+                runDemo({
+                  ids: ["metformin_500_bd", "cefalexin_500_q8h"],
+                  calibration: {
+                    city: "London",
+                    method: "MWL",
+                    fajr_offset_min: 0,
+                    maghrib_offset_min: 0,
+                  },
+                  startDate: "2026-07-15",
+                  demoDays: 30,
+                })
+              }
+            />
+          </div>
         </div>
       </section>
+
+      <div className="grid items-start gap-7 lg:grid-cols-[1.35fr_0.65fr]">
+        <section className="min-w-0 space-y-4">
+          <div className="instrument-panel overflow-hidden rounded-lg">
+            <div className="flex items-center gap-3 border-b border-border bg-secondary/45 px-5 py-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-md bg-cyan/15 text-cyan">
+                <FileSearch className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold">UK medicine catalogue</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Exact products with visible evidence status
+                </p>
+              </div>
+            </div>
+            <div className="p-5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
+                <Input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={t("search_placeholder")}
+                  className="h-12 ps-10 pe-10 text-base"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className="absolute end-3 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {search.isFetching && (
+              <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
+                <LoaderCircle className="h-4 w-4 animate-spin" /> {t("loading")}
+              </div>
+            )}
+            {debouncedQuery.length < 2 && !search.isFetching && (
+              <div className="rounded-lg border border-dashed border-border bg-card/55 px-6 py-12 text-center">
+                <Search className="mx-auto h-7 w-7 text-cyan" />
+                <p className="mt-3 text-sm font-semibold text-foreground">
+                  Search an exact product
+                </p>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
+                  Start with the name on the prescription or medicine pack.
+                </p>
+              </div>
+            )}
+            {debouncedQuery.length >= 2 &&
+              search.data?.results.length === 0 &&
+              !search.isFetching && (
+                <div className="rounded-lg border border-dashed border-border bg-card/55 p-8 text-center text-sm text-muted-foreground">
+                  {t("no_results")}
+                </div>
+              )}
+            {search.data?.results.map((result) => (
+              <ResultCard
+                key={result.id}
+                result={result}
+                onOpen={() => setOpenId(result.id)}
+                onAdd={() => setAddTarget(result)}
+              />
+            ))}
+          </div>
+        </section>
+
+        <aside className="instrument-panel overflow-hidden rounded-lg lg:sticky lg:top-24">
+          <div className="flex items-center justify-between border-b border-border bg-ink px-5 py-4 text-primary-foreground">
+            <div className="flex items-center gap-3">
+              <Pill className="h-4 w-4 text-cyan" />
+              <div>
+                <div className="mono text-[9px] uppercase text-primary-foreground/55">
+                  {t("my_list")}
+                </div>
+                <div className="mt-0.5 text-sm font-bold">Current regimen</div>
+              </div>
+            </div>
+            <span className="mono flex h-7 min-w-7 items-center justify-center rounded-md bg-white/10 px-2 text-xs font-bold">
+              {medicines.length}
+            </span>
+          </div>
+
+          {medicines.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <FlaskConical className="mx-auto h-7 w-7 text-muted-foreground/55" />
+              <p className="mt-3 text-sm font-semibold text-foreground">{t("empty_list")}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Solver-eligible products will appear here.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {medicines.map((medicine, index) => (
+                <li key={medicine.id} className="flex items-start gap-3 px-5 py-4">
+                  <span className="mono flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-secondary text-[10px] font-bold text-secondary-foreground">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold leading-5 text-foreground">
+                      {medicine.display_name}
+                    </div>
+                    <div className="mono mt-1 text-[10px] text-muted-foreground">
+                      {medicine.times_per_day}x / day
+                      {medicine.instructions ? ` / ${medicine.instructions}` : ""}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => removeMedicine(medicine.id)}
+                    className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={t("remove")}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="border-t border-border bg-muted/30 p-4">
+            <Button
+              size="lg"
+              className="h-12 w-full justify-between px-5"
+              disabled={medicines.length === 0}
+              onClick={() => {
+                setDemoIds(null);
+                navigate({ to: "/result" });
+              }}
+            >
+              {t("check_my_fast")} <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </aside>
+      </div>
 
       <ClinicalSheet id={openId} onClose={() => setOpenId(null)} />
       <AddDialog
@@ -222,180 +356,190 @@ function Medicines() {
           setAddTarget(null);
         }}
       />
-
-      <section className="space-y-4">
-        <h2 className="mono text-xs uppercase tracking-widest text-muted-foreground">
-          {t("my_list")} <span className="ms-1">({medicines.length})</span>
-        </h2>
-        {medicines.length === 0 ? (
-          <p className="hairline rounded-md bg-card/50 p-6 text-sm text-muted-foreground">
-            {t("empty_list")}
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {medicines.map((m) => (
-              <li
-                key={m.id}
-                className="hairline flex items-start justify-between gap-4 rounded-md bg-card p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium text-foreground">{m.display_name}</div>
-                  <div className="mono mt-1 text-xs text-muted-foreground">
-                    {m.times_per_day}× / day
-                    {m.instructions ? ` · ${m.instructions}` : ""}
-                  </div>
-                </div>
-                <button
-                  onClick={() => removeMedicine(m.id)}
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={t("remove")}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex justify-end pt-4">
-          <Button
-            size="lg"
-            className="h-12 px-8"
-            disabled={medicines.length === 0}
-            onClick={() => {
-              setDemoIds(null);
-              navigate({ to: "/result" });
-            }}
-          >
-            {t("check_my_fast")}
-          </Button>
-        </div>
-      </section>
     </div>
   );
 }
 
+function DemoPreset({
+  icon: Icon,
+  label,
+  detail,
+  tone,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  detail: string;
+  tone: "good" | "warn" | "bad";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex min-h-16 items-center gap-3 rounded-lg border border-border bg-card px-3 py-3 text-start shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"
+    >
+      <span
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
+          tone === "good" && "bg-verified/10 text-verified",
+          tone === "warn" && "bg-warn/10 text-warn",
+          tone === "bad" && "bg-destructive/10 text-destructive",
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-bold text-foreground">{label}</span>
+        <span className="mono mt-0.5 block text-[9px] text-muted-foreground">{detail}</span>
+      </span>
+      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+    </button>
+  );
+}
+
 function ResultCard({
-  r,
+  result,
   onOpen,
   onAdd,
 }: {
-  r: MedicineSearchResult;
+  result: MedicineSearchResult;
   onOpen: () => void;
   onAdd: () => void;
 }) {
   const { t } = useI18n();
-  const verified = r.verification_status === "VERIFIED";
-  const sourceReviewed = r.verification_status === "SOURCE_REVIEWED";
+  const verified = result.verification_status === "VERIFIED";
+  const sourceReviewed = result.verification_status === "SOURCE_REVIEWED";
   const provenanceLabel = verified
     ? t("verified")
     : sourceReviewed
       ? t("source_reviewed")
       : t("pharmacist_verify");
+
   return (
-    <div className="hairline rounded-md bg-card p-4">
-      <div className="flex items-start justify-between gap-3">
+    <article className="instrument-panel group overflow-hidden rounded-lg transition-[border-color,box-shadow] hover:border-primary/20">
+      <div className="flex items-start gap-4 p-4 sm:p-5">
         <button onClick={onOpen} className="min-w-0 flex-1 text-start">
-          <div className="font-medium text-foreground leading-snug">{r.display_name}</div>
-          <div className="mono mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-            {r.route && <span>{r.route}</span>}
-            {r.form && <span>{r.form}</span>}
-            {r.strengths && r.strengths.length > 0 && <span>{r.strengths.join(" · ")}</span>}
+          <div className="font-semibold leading-6 text-foreground group-hover:text-primary">
+            {result.display_name}
+          </div>
+          <div className="mono mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[9px] uppercase text-muted-foreground">
+            {result.route && <span>{result.route}</span>}
+            {result.form && <span>{result.form}</span>}
+            {result.strengths?.length ? <span>{result.strengths.join(" / ")}</span> : null}
           </div>
         </button>
         <Button
           size="sm"
-          variant="outline"
+          variant={result.solver_eligible ? "default" : "outline"}
           onClick={onAdd}
           className="shrink-0"
-          disabled={!r.solver_eligible}
+          disabled={!result.solver_eligible}
         >
           {t("add_to_list")}
         </Button>
       </div>
 
-      {!r.solver_eligible && (
-        <p className="mono mt-2 text-[11px] text-muted-foreground">{t("ref_only_no_schedule")}</p>
-      )}
-
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/25 px-4 py-3 sm:px-5">
+        <ProvenanceBadge verified={verified} sourceReviewed={sourceReviewed}>
+          {provenanceLabel}
+        </ProvenanceBadge>
         <span
           className={cn(
-            "mono inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] uppercase tracking-widest",
-            verified
-              ? "bg-[color-mix(in_oklab,var(--verified)_15%,transparent)] text-[color:var(--verified)]"
-              : sourceReviewed
-                ? "bg-primary/10 text-primary"
-                : "bg-[color-mix(in_oklab,var(--warn)_15%,transparent)] text-[color:var(--warn)]",
+            "mono inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9px] uppercase",
+            result.solver_eligible ? "bg-cyan/10 text-cyan" : "bg-muted text-muted-foreground",
           )}
         >
-          {verified || sourceReviewed ? (
-            <Check className="h-3 w-3" />
-          ) : (
-            <Info className="h-3 w-3" />
-          )}
-          {provenanceLabel}
+          {result.solver_eligible ? <Check className="h-3 w-3" /> : <Info className="h-3 w-3" />}
+          {result.solver_eligible ? t("solver_ok") : t("solver_no")}
         </span>
-
-        {r.solver_eligible ? (
-          <span className="mono inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">
-            {t("solver_ok")}
-          </span>
-        ) : (
-          <span className="mono inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] tracking-wide text-muted-foreground">
-            {t("solver_no")}
-          </span>
-        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+        >
+          Evidence <ArrowRight className="h-3 w-3" />
+        </button>
       </div>
-    </div>
+      {!result.solver_eligible && (
+        <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground sm:px-5">
+          {t("ref_only_no_schedule")}
+        </p>
+      )}
+    </article>
+  );
+}
+
+function ProvenanceBadge({
+  verified,
+  sourceReviewed,
+  children,
+}: {
+  verified: boolean;
+  sourceReviewed: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "mono inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9px] uppercase",
+        verified && "bg-verified/10 text-verified",
+        sourceReviewed && "bg-primary/10 text-primary",
+        !verified && !sourceReviewed && "bg-warn/10 text-warn",
+      )}
+    >
+      {verified || sourceReviewed ? <Check className="h-3 w-3" /> : <Info className="h-3 w-3" />}
+      {children}
+    </span>
   );
 }
 
 function ClinicalSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useI18n();
-  const q = useQuery({
+  const clinical = useQuery({
     queryKey: ["clinical", id],
     queryFn: () => api.clinical(id!),
     enabled: !!id,
   });
-
-  const src = q.data?.sections.find((s) => s.source)?.source;
+  const source = clinical.data?.sections.find((section) => section.source)?.source;
 
   return (
-    <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle className="text-primary">{q.data?.display_name ?? t("loading")}</SheetTitle>
+    <Sheet open={!!id} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetHeader className="border-b border-border pb-5">
+          <SheetTitle className="text-primary">
+            {clinical.data?.display_name ?? t("loading")}
+          </SheetTitle>
           <SheetDescription className="text-xs">{t("ref_note")}</SheetDescription>
         </SheetHeader>
 
-        {q.data && (
-          <div className="mt-6 space-y-4">
+        {clinical.data && (
+          <div className="mt-5 space-y-4">
             <Accordion type="multiple" className="w-full">
-              {q.data.sections.map((s) => (
-                <AccordionItem key={s.id} value={s.id}>
-                  <AccordionTrigger className="text-sm font-medium">
+              {clinical.data.sections.map((section) => (
+                <AccordionItem key={section.id} value={section.id}>
+                  <AccordionTrigger className="text-sm font-semibold">
                     <span className="flex items-center gap-2">
-                      {s.title}
-                      {s.smpc_section && (
-                        <span className="mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                          §{s.smpc_section}
+                      {section.title}
+                      {section.smpc_section && (
+                        <span className="mono rounded bg-secondary px-1.5 py-0.5 text-[9px] text-secondary-foreground">
+                          Sec {section.smpc_section}
                         </span>
                       )}
                     </span>
                   </AccordionTrigger>
                   <AccordionContent>
-                    {s.available && s.items.length > 0 ? (
-                      <ul className="space-y-2 text-sm leading-relaxed text-foreground">
-                        {s.items.map((it, i) => (
-                          <li key={i} className="ps-3 border-s border-sand-deep">
-                            {it}
+                    {section.available && section.items.length > 0 ? (
+                      <ul className="space-y-2 text-sm leading-6 text-foreground">
+                        {section.items.map((item, index) => (
+                          <li key={index} className="border-s-2 border-cyan/40 ps-3">
+                            {item}
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-muted-foreground italic">
-                        {s.unavailable_reason || "—"}
+                      <p className="text-sm italic text-muted-foreground">
+                        {section.unavailable_reason || "Not available"}
                       </p>
                     )}
                   </AccordionContent>
@@ -403,18 +547,18 @@ function ClinicalSheet({ id, onClose }: { id: string | null; onClose: () => void
               ))}
             </Accordion>
 
-            {src && (
-              <div className="hairline mt-4 rounded-md bg-sand/30 p-4 text-xs">
+            {source && (
+              <div className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-xs">
                 <a
-                  href={src.url}
+                  href={source.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                 >
                   {t("view_source")} <ExternalLink className="h-3 w-3" />
                 </a>
-                <div className="mono mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-                  {t("reviewed")}: {src.document_last_updated}
+                <div className="mono mt-2 text-[9px] uppercase text-muted-foreground">
+                  {t("reviewed")}: {source.document_last_updated}
                 </div>
               </div>
             )}
@@ -432,21 +576,21 @@ function AddDialog({
 }: {
   target: MedicineSearchResult | null;
   onClose: () => void;
-  onSave: (d: { times_per_day: number; instructions: string }) => void;
+  onSave: (data: { times_per_day: number; instructions: string }) => void;
 }) {
   const { t } = useI18n();
   const [times, setTimes] = useState(1);
-  const [inst, setInst] = useState("");
+  const [instructions, setInstructions] = useState("");
 
   useEffect(() => {
     if (target) {
       setTimes(1);
-      setInst("");
+      setInstructions("");
     }
   }, [target]);
 
   return (
-    <Dialog open={!!target} onOpenChange={(v) => !v && onClose()}>
+    <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("add_dialog_title")}</DialogTitle>
@@ -454,14 +598,14 @@ function AddDialog({
         </DialogHeader>
 
         {target && (
-          <div className="hairline rounded-md bg-sand/30 p-3 text-sm">
-            <div className="font-medium">{target.display_name}</div>
+          <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm font-semibold">
+            {target.display_name}
           </div>
         )}
 
-        <div className="space-y-4 pt-2">
+        <div className="grid gap-4 pt-2 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label className="mono text-xs uppercase tracking-widest text-muted-foreground">
+            <Label className="mono text-[9px] uppercase text-muted-foreground">
               {t("times_per_day")}
             </Label>
             <Input
@@ -469,18 +613,20 @@ function AddDialog({
               min={1}
               max={12}
               value={times}
-              onChange={(e) => setTimes(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
+              onChange={(event) =>
+                setTimes(Math.max(1, Math.min(12, Number(event.target.value) || 1)))
+              }
               className="mono h-11"
             />
           </div>
           <div className="space-y-2">
-            <Label className="mono text-xs uppercase tracking-widest text-muted-foreground">
+            <Label className="mono text-[9px] uppercase text-muted-foreground">
               {t("instructions")}
             </Label>
             <Input
-              value={inst}
-              onChange={(e) => setInst(e.target.value)}
-              placeholder="with food · at night · empty stomach…"
+              value={instructions}
+              onChange={(event) => setInstructions(event.target.value)}
+              placeholder="With food / at night"
               className="h-11"
             />
           </div>
@@ -490,7 +636,7 @@ function AddDialog({
           <Button variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button onClick={() => onSave({ times_per_day: times, instructions: inst })}>
+          <Button onClick={() => onSave({ times_per_day: times, instructions })}>
             {t("save")}
           </Button>
         </DialogFooter>

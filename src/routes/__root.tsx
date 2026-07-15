@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
 import { Header } from "@/components/Header";
+import { WorkflowRail } from "@/components/WorkflowRail";
 
 function NotFoundComponent() {
   return (
@@ -42,9 +43,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -118,7 +117,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <Header />
-        <main className="mx-auto max-w-5xl px-5 py-8 md:py-12">
+        <WorkflowRail />
+        <main className="mx-auto min-h-[calc(100vh-10rem)] max-w-6xl px-4 py-7 sm:px-6 md:py-10">
           <Outlet />
         </main>
       </I18nProvider>
