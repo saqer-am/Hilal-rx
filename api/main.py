@@ -59,6 +59,7 @@ def root():
             "/api/intelligence/mirror/compile",
             "/api/intelligence/resilience/scan",
             "/api/intelligence/clinic/scan",
+            "/api/intelligence/clinic/notify",
         ],
     }
 

@@ -117,6 +117,10 @@ class ClinicIn(BaseModel):
     patients: list[ClinicPatientIn] = Field(min_length=1, max_length=100)
 
 
+class ClinicNotifyIn(ClinicIn):
+    pharmacist_queue_id: str = Field(min_length=1, max_length=80)
+
+
 def _profiles(ids: list[str]):
     missing = [profile_id for profile_id in ids if profile_id not in PROFILES]
     if missing:
@@ -131,6 +135,22 @@ def _store_manifest(manifest: dict) -> dict:
     stored = {**manifest, "manifest_id": manifest_id}
     MIRROR_MANIFESTS[manifest_id] = stored
     return stored
+
+
+def _clinic_cases(patients: list[ClinicPatientIn]) -> list[ClinicCase]:
+    return [
+        ClinicCase(
+            case_id=patient.case_id,
+            label=patient.label,
+            calibration=patient.calibration.build(),
+            start_date=patient.start_date,
+            days=patient.days,
+            profiles=_profiles(patient.medication_ids),
+            routine=patient.routine.build() if patient.routine else None,
+            demo_mode=patient.demo_mode,
+        )
+        for patient in patients
+    ]
 
 
 def _compile(text: str, source_type: str) -> dict:
@@ -150,6 +170,9 @@ def _compile(text: str, source_type: str) -> dict:
 @router.get("/status")
 def intelligence_status():
     provider_configured = bool(os.getenv("HILAL_AI_EXTRACT_URL", "").strip())
+    notification_configured = bool(
+        os.getenv("HILAL_N8N_CLINIC_WEBHOOK_URL", "").strip()
+    )
     return {
         "rx_mirror": {
             "typed_compiler_ready": True,
@@ -165,7 +188,15 @@ def intelligence_status():
             ),
         },
         "resilience_twin": {"ready": True, "mode": "DETERMINISTIC_STRESS_TEST"},
-        "clinic_autopilot": {"ready": True, "max_patients_per_batch": 100},
+        "clinic_autopilot": {
+            "ready": True,
+            "max_patients_per_batch": 100,
+            "notification_provider_configured": notification_configured,
+            "notice": (
+                "Only non-clean case briefs are dispatched, and only when "
+                "HILAL_N8N_CLINIC_WEBHOOK_URL is configured."
+            ),
+        },
     }
 
 
@@ -264,20 +295,69 @@ def resilience_scan(body: ResilienceIn):
 
 @router.post("/clinic/scan")
 def clinic_scan(body: ClinicIn):
-    cases = [
-        ClinicCase(
-            case_id=patient.case_id,
-            label=patient.label,
-            calibration=patient.calibration.build(),
-            start_date=patient.start_date,
-            days=patient.days,
-            profiles=_profiles(patient.medication_ids),
-            routine=patient.routine.build() if patient.routine else None,
-            demo_mode=patient.demo_mode,
-        )
-        for patient in body.patients
-    ]
     try:
-        return triage_clinic(cases)
+        return triage_clinic(_clinic_cases(body.patients))
     except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/clinic/notify")
+def clinic_notify(body: ClinicNotifyIn):
+    webhook_url = os.getenv("HILAL_N8N_CLINIC_WEBHOOK_URL", "").strip()
+    if not webhook_url:
+        raise HTTPException(
+            503,
+            "clinic notification provider is not configured; configure HILAL_N8N_CLINIC_WEBHOOK_URL",
+        )
+    try:
+        triage = triage_clinic(_clinic_cases(body.patients))
+    except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+    review_cases = [
+        {
+            "case_id": item["case_id"],
+            "category": item["category"],
+            "priority_score": item["priority_score"],
+            "brief": item["brief"],
+        }
+        for item in triage["queue"]
+        if item["category"] != "CLEAN"
+    ]
+    if not review_cases:
+        return {
+            "status": "NOTHING_TO_DISPATCH",
+            "pharmacist_queue_id": body.pharmacist_queue_id,
+            "dispatched_case_ids": [],
+        }
+
+    request_body = json.dumps(
+        {
+            "event": "HILAL_CLINIC_QUEUE_READY",
+            "pharmacist_queue_id": body.pharmacist_queue_id,
+            "cases": review_cases,
+        }
+    ).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    webhook_key = os.getenv("HILAL_N8N_WEBHOOK_KEY", "").strip()
+    if webhook_key:
+        headers["Authorization"] = f"Bearer {webhook_key}"
+    request = urllib.request.Request(
+        webhook_url, data=request_body, headers=headers, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            raw_response = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+            if len(raw_response) > MAX_PROVIDER_RESPONSE_BYTES:
+                raise ValueError("clinic notification response is too large")
+            provider_status = response.status
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        raise HTTPException(502, "clinic notification provider failed") from exc
+
+    return {
+        "status": "DISPATCHED",
+        "provider_status": provider_status,
+        "pharmacist_queue_id": body.pharmacist_queue_id,
+        "dispatched_case_ids": [item["case_id"] for item in review_cases],
+        "notice": "Only arithmetic briefs requiring review were dispatched.",
+    }

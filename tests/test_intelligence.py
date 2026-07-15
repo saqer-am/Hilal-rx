@@ -206,6 +206,7 @@ def test_clinic_autopilot_orders_impossible_review_then_clean():
 
 def test_intelligence_status_is_honest_without_photo_provider(monkeypatch):
     monkeypatch.delenv("HILAL_AI_EXTRACT_URL", raising=False)
+    monkeypatch.delenv("HILAL_N8N_CLINIC_WEBHOOK_URL", raising=False)
 
     status = CLIENT.get("/api/intelligence/status")
     image = CLIENT.post(
@@ -215,7 +216,34 @@ def test_intelligence_status_is_honest_without_photo_provider(monkeypatch):
 
     assert status.status_code == 200
     assert status.json()["rx_mirror"]["photo_provider_configured"] is False
+    assert (
+        status.json()["clinic_autopilot"]["notification_provider_configured"]
+        is False
+    )
     assert image.status_code == 503
+
+
+def test_clinic_notification_refuses_without_configured_webhook(monkeypatch):
+    monkeypatch.delenv("HILAL_N8N_CLINIC_WEBHOOK_URL", raising=False)
+    response = CLIENT.post(
+        "/api/intelligence/clinic/notify",
+        json={
+            "pharmacist_queue_id": "demo-pharmacy",
+            "patients": [
+                {
+                    "case_id": "case-1",
+                    "label": "Synthetic case",
+                    "calibration": {"city": "Riyadh", "method": "UmmAlQura"},
+                    "start_date": "2027-02-07",
+                    "days": 3,
+                    "medication_ids": ["metformin_500_bd"],
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 503
+    assert "not configured" in response.json()["detail"]
 
 
 def test_intelligence_api_confirmation_gate_round_trip():
