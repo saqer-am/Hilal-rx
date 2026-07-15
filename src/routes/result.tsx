@@ -550,9 +550,10 @@ function NightTimeline({
   feasible: boolean;
 }) {
   const markers = timelineMarkers(doses, day.maghrib, day.fajr);
+  const markerGroups = groupTimelineMarkers(markers);
   return (
     <div className="px-5 py-5 md:px-6">
-      <div className="relative h-40" dir="ltr">
+      <div className="relative h-28" dir="ltr">
         <div className="absolute left-[4%] top-0 flex items-center gap-2 text-primary">
           <Moon className="h-4 w-4" />
           <div>
@@ -591,16 +592,21 @@ function NightTimeline({
           />
         </div>
 
-        {markers.map((marker) => (
+        {markerGroups.map((group) => (
           <div
-            key={`${marker.index}-${marker.time}`}
-            className="absolute -translate-x-1/2"
-            style={{ left: `${4 + marker.position * 0.92}%`, top: `${61 + marker.lane * 26}px` }}
-            title={`${doseName(marker.dose)} at ${marker.time}`}
+            key={group.markers.map((marker) => `${marker.index}-${marker.time}`).join("-")}
+            className={`absolute top-[58px] flex items-center gap-1 rounded-full bg-card/95 p-1 shadow-sm ring-1 ring-primary/20 ${group.anchor}`}
+            style={{ left: `${4 + group.position * 0.92}%` }}
           >
-            <div className="mono flex h-8 w-8 items-center justify-center rounded-full border-2 border-primary bg-card text-[10px] font-semibold text-primary shadow-sm">
-              {marker.index + 1}
-            </div>
+            {group.markers.map((marker) => (
+              <div
+                key={`${marker.index}-${marker.time}`}
+                className="mono flex h-7 w-7 items-center justify-center rounded-full border border-primary bg-card text-[10px] font-semibold text-primary"
+                title={`${doseName(marker.dose)} at ${marker.time}`}
+              >
+                {marker.index + 1}
+              </div>
+            ))}
           </div>
         ))}
 
@@ -621,23 +627,43 @@ function timelineMarkers(doses: ScheduleDose[], iftar: string, suhoor: string) {
   let end = clockMinutes(suhoor);
   if (end <= start) end += 24 * 60;
   const span = Math.max(1, end - start);
-  const lanes = [-100, -100, -100];
 
   return doses
     .map((dose, index) => {
       const time = doseTime(dose);
       let value = clockMinutes(time);
-      if (value <= start) value += 24 * 60;
+      if (value < start) value += 24 * 60;
       const position = Math.max(0, Math.min(100, ((value - start) / span) * 100));
-      return { dose, index, time, position, lane: 0 };
+      return { dose, index, time, position };
     })
-    .sort((a, b) => a.position - b.position)
-    .map((marker) => {
-      const lane = lanes.findIndex((last) => marker.position - last >= 7);
-      marker.lane = lane >= 0 ? lane : marker.index % lanes.length;
-      lanes[marker.lane] = marker.position;
-      return marker;
-    });
+    .sort((a, b) => a.position - b.position);
+}
+
+function groupTimelineMarkers(markers: ReturnType<typeof timelineMarkers>) {
+  const groups: Array<typeof markers> = [];
+
+  markers.forEach((marker) => {
+    const current = groups[groups.length - 1];
+    const previous = current?.[current.length - 1];
+    if (current && previous && marker.position - previous.position < 7) {
+      current.push(marker);
+    } else {
+      groups.push([marker]);
+    }
+  });
+
+  return groups.map((group) => {
+    const position = group.reduce((total, marker) => total + marker.position, 0) / group.length;
+    const renderedPosition = 4 + position * 0.92;
+    const anchor =
+      renderedPosition < 12
+        ? "translate-x-0"
+        : renderedPosition > 88
+          ? "-translate-x-full"
+          : "-translate-x-1/2";
+
+    return { markers: group, position, anchor };
+  });
 }
 
 function DoseList({ doses }: { doses: ScheduleDose[] }) {
