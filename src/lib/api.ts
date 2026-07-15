@@ -237,6 +237,149 @@ export interface CaseRequest {
   demo_mode: boolean;
 }
 
+export interface IntelligenceStatus {
+  rx_mirror: {
+    typed_compiler_ready: boolean;
+    photo_provider_configured: boolean;
+    mode: string;
+    notice: string;
+  };
+  resilience_twin: { ready: boolean; mode: string };
+  clinic_autopilot: { ready: boolean; max_patients_per_batch: number };
+}
+
+export interface MirrorCandidate {
+  catalogue_id: string;
+  display_name: string;
+  catalogue_source: string;
+  match_confidence: number;
+  solver_profile_id: string | null;
+  solver_eligible: boolean;
+  profile_doses_per_day: number | null;
+  verification_status: string;
+}
+
+export interface MirrorLine {
+  line_index: number;
+  raw_text: string;
+  source_locator: string;
+  fields: {
+    medicine: { value: string | null; confidence: number; source_locator: string };
+    strength: { value: string | null; confidence: number; source_locator: string };
+    form: { value: string | null; confidence: number; source_locator: string };
+    route: { value: string | null; confidence: number; source_locator: string };
+    prescribed_frequency_per_day: {
+      value: number | null;
+      confidence: number;
+      source_locator: string;
+    };
+    food_instruction: { value: string | null; confidence: number; source_locator: string };
+  };
+  candidates: MirrorCandidate[];
+  proposed_match: MirrorCandidate | null;
+  issues: Array<{ code: string; question: string }>;
+  user_confirmed: boolean;
+}
+
+export interface MirrorManifest {
+  manifest_id: string;
+  status: "NEEDS_CLARIFICATION" | "AWAITING_CONFIRMATION" | "CONFIRMED";
+  source_type: string;
+  agent_mode: string;
+  lines: MirrorLine[];
+  clarifications: Array<{ code: string; question: string }>;
+  medication_ids: string[];
+  ready_for_solver: boolean;
+  notice: string;
+}
+
+export interface RoutineDraft {
+  status: "NEEDS_CLARIFICATION" | "AWAITING_CONFIRMATION";
+  agent_mode: string;
+  routine: RoutineInput;
+  questions: string[];
+  notice: string;
+}
+
+export interface RoutineInput {
+  iftar_delay_min: number;
+  suhoor_advance_min: number;
+  variability_min: number;
+  confirmed: boolean;
+  source_text?: string;
+  unmodelled_factors?: string[];
+}
+
+export interface ResilienceDay {
+  day_index: number;
+  date: string;
+  theoretical_feasible: boolean;
+  max_window_loss_min: number | null;
+  expected_window_loss_min: number;
+  worst_case_window_loss_min: number;
+  survival_rate: number;
+  classification: "ROBUST" | "FRAGILE" | "IMPOSSIBLE";
+}
+
+export interface ResilienceResponse {
+  theoretical_feasible_days: number;
+  robust_days: number;
+  fragile_days: number;
+  impossible_days: number;
+  total_days: number;
+  first_fragile_day: number | null;
+  smallest_expected_buffer_min: number | null;
+  scenarios_evaluated: number;
+  routine: RoutineInput;
+  calendar: ResilienceDay[];
+  advisory: string;
+  notice: string;
+}
+
+export interface ClinicQueueItem {
+  case_id: string;
+  label: string;
+  category: "IMPOSSIBLE" | "NEEDS_PHARMACIST" | "FRAGILE" | "CLEAN";
+  priority_score: number;
+  reasons: string[];
+  medication_ids: string[];
+  feasible_days: number;
+  total_days: number;
+  first_failure_day: number | null;
+  first_failure_date: string | null;
+  resilience: ResilienceResponse | null;
+  brief: {
+    mode: string;
+    facts: Record<string, unknown>;
+    en: string;
+    ar: string;
+    decision_request: string;
+    notice: string;
+  };
+}
+
+export interface ClinicResponse {
+  status: string;
+  patients_evaluated: number;
+  patient_days_evaluated: number;
+  counts: Record<"IMPOSSIBLE" | "NEEDS_PHARMACIST" | "FRAGILE" | "CLEAN", number>;
+  queue: ClinicQueueItem[];
+  ranking_rule: string;
+  notification_ready: string[];
+  advisory: string;
+  notice: string;
+}
+
+export interface ResilienceBody extends ScanBody {
+  routine: RoutineInput;
+}
+
+export interface ClinicPatientBody extends ScanBody {
+  case_id: string;
+  label: string;
+  routine?: RoutineInput;
+}
+
 export const api = {
   cities: () => j<City[]>("/api/cities"),
   methods: () => j<string[]>("/api/methods"),
@@ -260,5 +403,43 @@ export const api = {
     j<ReferResponse>(`/api/case/${encodeURIComponent(cid)}/refer`, {
       method: "POST",
       body: JSON.stringify({}),
+    }),
+  intelligenceStatus: () => j<IntelligenceStatus>("/api/intelligence/status"),
+  mirrorCompile: (text: string, source_type = "typed_text") =>
+    j<MirrorManifest>("/api/intelligence/mirror/compile", {
+      method: "POST",
+      body: JSON.stringify({ text, source_type }),
+    }),
+  mirrorImageCompile: (image_data_url: string) =>
+    j<MirrorManifest>("/api/intelligence/mirror/image/compile", {
+      method: "POST",
+      body: JSON.stringify({ image_data_url, source_type: "prescription_photo" }),
+    }),
+  mirrorConfirm: (
+    manifestId: string,
+    confirmations: Array<{
+      line_index: number;
+      catalogue_id: string;
+      prescribed_frequency_per_day: number | null;
+    }>,
+  ) =>
+    j<MirrorManifest>(`/api/intelligence/mirror/${encodeURIComponent(manifestId)}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ confirmations }),
+    }),
+  parseRoutine: (text: string) =>
+    j<RoutineDraft>("/api/intelligence/routine/parse", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  resilienceScan: (body: ResilienceBody) =>
+    j<ResilienceResponse>("/api/intelligence/resilience/scan", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  clinicScan: (patients: ClinicPatientBody[]) =>
+    j<ClinicResponse>("/api/intelligence/clinic/scan", {
+      method: "POST",
+      body: JSON.stringify({ patients }),
     }),
 };

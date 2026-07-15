@@ -8,6 +8,7 @@ const dict = {
     tagline: "Fasting-aware medication scheduling",
     nav_calibrate: "Calibrate",
     nav_medicines: "Medicines",
+    nav_intelligence: "Intelligence",
     set_once: "Set this once.",
     set_once_sub:
       "HILAL works out your eating window for every day of the fast. You will never enter a prayer time.",
@@ -102,6 +103,7 @@ const dict = {
     tagline: "جدولة الأدوية أثناء الصيام",
     nav_calibrate: "المعايرة",
     nav_medicines: "الأدوية",
+    nav_intelligence: "الذكاء",
     set_once: "اضبط هذا مرة واحدة.",
     set_once_sub: "يحسب هلال نافذة الإفطار لكل يوم من الصيام. لن تُدخل وقت صلاة أبداً.",
     city: "المدينة",
