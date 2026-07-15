@@ -128,7 +128,11 @@ function IntelligenceWorkspace() {
           <TwinPanel />
         </TabsContent>
         <TabsContent value="clinic" className="mt-0">
-          <ClinicPanel />
+          <ClinicPanel
+            notificationReady={
+              status.data?.clinic_autopilot.notification_provider_configured ?? false
+            }
+          />
         </TabsContent>
       </Tabs>
     </div>
@@ -575,9 +579,13 @@ function TwinPanel() {
   );
 }
 
-function ClinicPanel() {
+function ClinicPanel({ notificationReady }: { notificationReady: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const scan = useMutation({ mutationFn: () => api.clinicScan(clinicDemoPatients()) });
+  const patients = useMemo(() => clinicDemoPatients(), []);
+  const scan = useMutation({ mutationFn: () => api.clinicScan(patients) });
+  const notify = useMutation({
+    mutationFn: () => api.clinicNotify("demo-pharmacy", patients),
+  });
   const selectedItem =
     scan.data?.queue.find((item) => item.case_id === selected) ?? scan.data?.queue[0];
 
@@ -590,14 +598,29 @@ function ClinicPanel() {
           </div>
           <h2 className="mt-1 text-lg font-semibold">Pre-Ramadan work queue</h2>
         </div>
-        <Button onClick={() => scan.mutate()} disabled={scan.isPending}>
-          {scan.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Users className="h-4 w-4" />
-          )}
-          Triage four patients
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => scan.mutate()} disabled={scan.isPending}>
+            {scan.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Users className="h-4 w-4" />
+            )}
+            Triage four patients
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => notify.mutate()}
+            disabled={!scan.data || !notificationReady || notify.isPending}
+            title={notificationReady ? "Dispatch review queue" : "Connect the n8n webhook first"}
+          >
+            {notify.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ArrowRight className="h-4 w-4" />
+            )}
+            {notificationReady ? "Dispatch queue" : "n8n not connected"}
+          </Button>
+        </div>
       </div>
 
       {!scan.data ? (
@@ -607,7 +630,7 @@ function ClinicPanel() {
             title="Queue not generated"
             body="Run the synthetic clinic to rank clean, fragile, review, and impossible cases using the same month solver."
           />
-          {scan.error && <ErrorStrip error={scan.error} />}
+          {(scan.error || notify.error) && <ErrorStrip error={scan.error || notify.error} />}
         </div>
       ) : (
         <div>
@@ -648,6 +671,7 @@ function ClinicPanel() {
           </div>
           <div className="border-t border-border bg-muted/30 px-5 py-3 text-xs text-muted-foreground">
             {scan.data.ranking_rule} {scan.data.notice}
+            {notify.data && ` ${notify.data.dispatched_case_ids.length} case(s) dispatched.`}
           </div>
         </div>
       )}

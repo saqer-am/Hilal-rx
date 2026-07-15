@@ -245,7 +245,12 @@ export interface IntelligenceStatus {
     notice: string;
   };
   resilience_twin: { ready: boolean; mode: string };
-  clinic_autopilot: { ready: boolean; max_patients_per_batch: number };
+  clinic_autopilot: {
+    ready: boolean;
+    max_patients_per_batch: number;
+    notification_provider_configured: boolean;
+    notice: string;
+  };
 }
 
 export interface MirrorCandidate {
@@ -370,6 +375,14 @@ export interface ClinicResponse {
   notice: string;
 }
 
+export interface ClinicNotifyResponse {
+  status: "DISPATCHED" | "NOTHING_TO_DISPATCH";
+  pharmacist_queue_id: string;
+  dispatched_case_ids: string[];
+  provider_status?: number;
+  notice?: string;
+}
+
 export interface ResilienceBody extends ScanBody {
   routine: RoutineInput;
 }
@@ -441,5 +454,10 @@ export const api = {
     j<ClinicResponse>("/api/intelligence/clinic/scan", {
       method: "POST",
       body: JSON.stringify({ patients }),
+    }),
+  clinicNotify: (pharmacist_queue_id: string, patients: ClinicPatientBody[]) =>
+    j<ClinicNotifyResponse>("/api/intelligence/clinic/notify", {
+      method: "POST",
+      body: JSON.stringify({ pharmacist_queue_id, patients }),
     }),
 };
