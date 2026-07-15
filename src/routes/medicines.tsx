@@ -71,6 +71,37 @@ function Medicines() {
         </p>
       </section>
 
+      <section className="hairline space-y-3 rounded-md bg-card/60 p-5">
+        <div className="mono text-[10px] uppercase tracking-widest text-muted-foreground">
+          {t("demo_section_label")}
+        </div>
+        <p className="text-sm text-muted-foreground">{t("demo_section_sub")}</p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => runDemo(["metformin_500_bd", "atorvastatin_20_od"])}
+          >
+            {t("demo_clean")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => runDemo(["metformin_500_bd", "gliclazide_mr_od"])}
+          >
+            {t("demo_pharmacist")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => runDemo(["metformin_500_bd", "cefalexin_500mg_q8h"])}
+          >
+            {t("demo_impossible")}
+          </Button>
+        </div>
+      </section>
+
+
       <section className="space-y-4">
         <Input
           value={q}
