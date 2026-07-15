@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.adhan import CITIES, METHODS, Calibration, WindowImplausible, drift
 from core.month import solve_month
 from core.profiles import UnverifiedProfileError, load_profiles
+from core.solve import STANDING_ADVISORY
 
 router = APIRouter(tags=["calendar"])
 PROFILES = load_profiles()
@@ -160,6 +161,16 @@ def month(body: MonthIn):
 
     ff = m.first_failure
     tight = m.tightest
+    referral_recommended = any(
+        day.result.referral_recommended for day in m.days
+    )
+    fit_status = (
+        "IMPOSSIBLE"
+        if ff is not None
+        else "TIGHT"
+        if referral_recommended
+        else "FITS"
+    )
 
     return {
         "city": body.calibration.city,
@@ -169,6 +180,9 @@ def month(body: MonthIn):
         "all_infeasible": m.all_infeasible,
         "feasible_days": sum(1 for d in m.days if d.feasible),
         "summary": m.summary(),
+        "fit_status": fit_status,
+        "referral_recommended": referral_recommended,
+        "advisory": STANDING_ADVISORY,
         "first_failure": None
         if ff is None
         else {
@@ -194,9 +208,9 @@ def month(body: MonthIn):
         "escalations": m.days[0].result.escalations,
         "demo_warning": m.days[0].result.demo_warning,
         "notice": (
-            "DRAFT - NOT APPROVED. This is a computational proposal for "
-            "pharmacist review. No dose has been generated and no actionable "
-            "timetable is released until a pharmacist approves."
+            "This is a feasibility forecast for the prescriber-authorised "
+            "regimen. HILAL has not generated or changed a dose. "
+            + STANDING_ADVISORY
         ),
         "calendar": [
             {

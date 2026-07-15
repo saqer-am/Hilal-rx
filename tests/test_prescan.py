@@ -134,6 +134,9 @@ def test_prescan_endpoint_reports_minimum_month_requirement():
     assert out["requirements"][0]["field_name"] == "max_interval_min"
     assert out["requirements"][0]["required_min"] == 794
     assert "NOT a recommendation" in out["notice"]
+    assert out["fit_status"] == "TIGHT"
+    assert out["referral_recommended"] is True
+    assert out["advisory"] == "Always confirm timing changes with your pharmacist."
 
 
 def test_prescan_accept_endpoint_covers_the_whole_fast():
@@ -152,6 +155,8 @@ def test_prescan_accept_endpoint_covers_the_whole_fast():
     assert out["all_feasible"] is True
     assert out["feasible_days"] == 29
     assert "770 -> 794" in out["changes"][0]
+    assert out["fit_status"] == "FITS"
+    assert out["advisory"] == "Always confirm timing changes with your pharmacist."
 
 
 def test_prescan_accept_requires_named_pharmacist():

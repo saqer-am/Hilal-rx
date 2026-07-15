@@ -136,20 +136,31 @@ def _view(cid: str, *, pharmacist: bool) -> dict:
         "feasible": r.feasible,
         "escalations": r.escalations,
         "demo_warning": r.demo_warning,
+        "fit_status": r.fit_status,
+        "referral_recommended": r.referral_recommended,
+        "advisory": r.advisory,
         "blocking_constraints": r.blocking_constraints,
         "proof": r.proof,
         "provenance": c.get("review", {}).get("override_provenance"),
     }
 
-    # GATE: the patient never sees actionable times before approval.
-    if approved or pharmacist:
+    # A valid arithmetic fit is visible immediately. Approval remains relevant
+    # to overrides, prescribed schedules, and downstream reminder release.
+    if r.feasible or approved or pharmacist:
         out["schedule"] = [d.__dict__ for d in r.schedule]
+        if not approved and not pharmacist:
+            out["notice"] = (
+                "This timetable satisfies the recorded label-derived timing "
+                "constraints for the prescriber-authorised regimen. "
+                + r.advisory
+            )
     else:
         out["schedule"] = None
         out["notice"] = (
-            "DRAFT - NOT APPROVED. Constraints shown for pharmacist review. "
-            "No actionable medication times are released until a pharmacist "
-            "has approved this case."
+            "No valid timetable fits the recorded constraints. Review the "
+            "arithmetic proof and discuss the regimen with a pharmacist or "
+            "prescriber. "
+            + r.advisory
         )
     return out
 
@@ -287,8 +298,23 @@ def audit(cid: str):
 @app.get("/api/profiles")
 def profiles():
     return [
-        {"id": p.id, "name_en": p.name_en, "name_ar": p.name_ar,
-         "status": p.status.value}
+        {
+            "id": p.id,
+            "name_en": p.name_en,
+            "name_ar": p.name_ar,
+            "status": p.status.value,
+            "solver_eligible": p.solver_eligible,
+            "regimen_source": "PRESCRIBER_AUTHORISED_INPUT",
+            "provenance_note": p.provenance_note,
+            "source_document": p.source_document,
+            "source_section": p.source_section,
+            "rule_version": p.rule_version,
+            "source_reviewed_by": p.source_reviewed_by,
+            "source_reviewed_at": p.source_reviewed_at,
+            "source_review_note": p.source_review_note,
+            "verified_by": p.verified_by,
+            "verified_at": p.verified_at,
+        }
         for p in PROFILES.values()
     ]
 
@@ -405,6 +431,16 @@ def month(body: MonthIn):
         raise HTTPException(422, str(e))          # THE GATE still applies
 
     fail = m.first_failure
+    referral_recommended = any(
+        dr.result.referral_recommended for dr in m.days
+    )
+    fit_status = (
+        "IMPOSSIBLE"
+        if fail is not None
+        else "TIGHT"
+        if referral_recommended
+        else "FITS"
+    )
     return {
         "calibration": {
             "city": cal.city, "method": cal.method,
@@ -419,6 +455,7 @@ def month(body: MonthIn):
         },
         "all_feasible": m.all_feasible,
         "all_infeasible": m.all_infeasible,
+        "fit_status": fit_status,
         "first_failure_day": fail.day_index if fail else None,
         "first_failure_date": fail.day.date.isoformat() if fail else None,
         "first_failure_proof": fail.result.proof if fail else None,
@@ -438,9 +475,11 @@ def month(body: MonthIn):
             for dr in m.days
         ],
         "notice": (
-            "DRAFT - NOT APPROVED. Per-day feasibility only. No actionable "
-            "medication times are released until a pharmacist has approved."
+            "Per-day feasibility forecast for the prescriber-authorised "
+            "regimen. Always confirm timing changes with your pharmacist."
         ),
+        "advisory": "Always confirm timing changes with your pharmacist.",
+        "referral_recommended": referral_recommended,
     }
 
 

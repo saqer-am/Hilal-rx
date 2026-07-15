@@ -1,0 +1,18 @@
+{
+  "id": "amlodipine_5_od_source_candidate",
+  "name_en": "Amlodipine 5 mg tablets, prescribed once daily",
+  "name_ar": "Amlodipine 5 mg tablets, once daily",
+  "route": "oral",
+  "doses_per_day": 1,
+  "food_state": "any",
+  "tags": ["cardiovascular", "source_backed_candidate"],
+  "status": "PHARMACIST_VERIFY",
+  "source_document": "Amlodipine 5 mg tablets SmPC, emc product 101604, last updated 12 Nov 2025",
+  "source_section": "Section 4.2: the usual adult initial dose for hypertension and angina is 5 mg once daily and the tablet is for oral administration. Section 5.2 states that food does not affect bioavailability. The prescribed regimen and patient context still require pharmacist verification.",
+  "rule_version": "1.0-candidate",
+  "source_reviewed_by": "Saqer A.D., MSc",
+  "source_reviewed_at": "2026-07-14",
+  "source_review_note": "Self-sourced from the exact-product SmPC sections 4.2 and 5.2; pending pharmacist countersignature. This is not pharmacist verification and remains solver-ineligible.",
+  "verified_by": null,
+  "verified_at": null
+}

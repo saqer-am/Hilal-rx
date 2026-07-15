@@ -1,8 +1,9 @@
 """Searchable medicine catalogue with curated, NHS, and SFDA layers.
 
 National catalogue records establish product identity. They never become
-solver constraints automatically. Verification badges are derived from linked
-constraint profiles, preserving the pharmacist gate.
+solver constraints automatically. Provenance badges are derived from linked
+constraint profiles. Exact-product source review is solver-eligible;
+pharmacist verification remains a higher tier.
 """
 
 from __future__ import annotations
@@ -35,21 +36,23 @@ def _verification(medicine: dict) -> dict:
     profile_id = medicine.get("solver_profile_id")
     profile = PROFILES.get(profile_id) if profile_id else None
     profile_status = profile.status.value if profile else None
-    verified = bool(profile and profile.status is Status.VERIFIED)
+    eligible = bool(profile and profile.solver_eligible)
     return {
         "verification_status": (
-            Status.VERIFIED.value
-            if verified
-            else Status.PHARMACIST_VERIFY.value
+            profile.status.value if profile else Status.PHARMACIST_VERIFY.value
         ),
-        "solver_eligible": verified,
+        "solver_eligible": eligible,
         "solver_profile_id": profile_id,
         "solver_profile_status": profile_status,
         "verification_note": (
-            "A named pharmacist has signed the linked constraint profile."
-            if verified
-            else "Source-backed display content only. The solver rule still "
-            "requires named pharmacist verification."
+            profile.provenance_note
+            if profile
+            else "No eligible label-constraint profile is linked."
+        ),
+        "provenance_note": (
+            profile.provenance_note
+            if profile
+            else "No eligible label-constraint profile is linked."
         ),
     }
 

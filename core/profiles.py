@@ -4,14 +4,15 @@ HILAL Rx - core/profiles.py
 The drug constraint database and the verification gate.
 
 THE ONE RULE IN THIS FILE:
-    If a profile is not VERIFIED, the solver does not produce an actionable
-    timetable. Full stop. This is enforced here, server-side, and tested.
+    The solver acts only on label-derived constraints with named provenance.
+    The patient's prescribed regimen is trusted input; HILAL never invents it.
 
 Statuses
 --------
 VERIFIED         A pharmacist has signed off the rule against a named source.
-                 Only these may produce an actionable schedule.
-PHARMACIST_VERIFY  Scaffolded. Values are placeholders. MUST NOT SOLVE.
+SOURCE_REVIEWED  Label facts were checked against an exact-product SmPC.
+                 These may solve, but are not pharmacist-countersigned.
+PHARMACIST_VERIFY  Unsourced or incomplete placeholders. MUST NOT SOLVE.
 DEMO_SYNTHETIC   Illustrative values for the hackathon demo. Solves ONLY in
                  demo mode, and every output is stamped as unverified.
 
@@ -31,6 +32,7 @@ PROFILE_DIR = Path(__file__).resolve().parent.parent / "data" / "profiles"
 
 class Status(str, Enum):
     VERIFIED = "VERIFIED"
+    SOURCE_REVIEWED = "SOURCE_REVIEWED"
     PHARMACIST_VERIFY = "PHARMACIST_VERIFY"
     DEMO_SYNTHETIC = "DEMO_SYNTHETIC"
 
@@ -82,8 +84,40 @@ class Profile:
     source_document: str = ""
     source_section: str = ""
     rule_version: str = "0.0"
+    source_reviewed_by: str | None = None
+    source_reviewed_at: str | None = None
+    source_review_note: str = ""
     verified_by: str | None = None
     verified_at: str | None = None
+
+    def __post_init__(self) -> None:
+        signed = bool(self.verified_by and self.verified_at)
+        if self.status is Status.VERIFIED and not signed:
+            raise ValueError(
+                f"{self.id}: VERIFIED requires verified_by and verified_at"
+            )
+        if self.status is not Status.VERIFIED and (
+            self.verified_by is not None or self.verified_at is not None
+        ):
+            raise ValueError(
+                f"{self.id}: verifier fields require status=VERIFIED"
+            )
+        if self.status is Status.SOURCE_REVIEWED:
+            provenance = (
+                self.source_document,
+                self.source_section,
+                self.source_reviewed_by,
+                self.source_reviewed_at,
+            )
+            if not all(value and str(value).strip() for value in provenance):
+                raise ValueError(
+                    f"{self.id}: SOURCE_REVIEWED requires document, section, "
+                    "reviewer, and review date"
+                )
+            if any("TODO" in str(value).upper() for value in provenance):
+                raise ValueError(
+                    f"{self.id}: SOURCE_REVIEWED provenance cannot contain TODO"
+                )
 
     @property
     def is_oral(self) -> bool:
@@ -92,6 +126,32 @@ class Profile:
     @property
     def escalates(self) -> bool:
         return self.fasting_hazard is not None or "narrow_therapeutic_index" in self.tags
+
+    @property
+    def solver_eligible(self) -> bool:
+        return self.status in {Status.VERIFIED, Status.SOURCE_REVIEWED}
+
+    @property
+    def provenance_note(self) -> str:
+        regimen = (
+            "The dose frequency is prescriber-authorised input; HILAL does "
+            "not infer or change it."
+        )
+        if self.status is Status.VERIFIED:
+            return (
+                "Label-derived timing constraints are pharmacist-verified. "
+                + regimen
+            )
+        if self.status is Status.SOURCE_REVIEWED:
+            return (
+                "Label-derived timing constraints were source-reviewed "
+                "against the named exact-product SmPC; they are not "
+                "pharmacist-countersigned. "
+                + regimen
+            )
+        if self.status is Status.DEMO_SYNTHETIC:
+            return "Synthetic demonstration constraints. " + regimen
+        return "Label-derived constraints are incomplete and solver-blocked. " + regimen
 
 
 def _parse(raw: dict) -> Profile:
@@ -116,20 +176,20 @@ def gate(profiles: list[Profile], *, demo_mode: bool = False) -> None:
     """
     THE GATE. Enforced server-side, before any solve.
 
-    Production: only VERIFIED profiles may solve.
+    Production: VERIFIED and SOURCE_REVIEWED profiles may solve.
     Demo mode:  DEMO_SYNTHETIC additionally permitted, output must be stamped.
     PHARMACIST_VERIFY never solves, in any mode.
     """
-    allowed = {Status.VERIFIED}
+    allowed = {Status.VERIFIED, Status.SOURCE_REVIEWED}
     if demo_mode:
         allowed.add(Status.DEMO_SYNTHETIC)
 
     blocked = [p for p in profiles if p.status not in allowed]
     if blocked:
         raise UnverifiedProfileError(
-            "Solver refused: unverified medication rules.\n"
+            "Solver refused: label constraints lack eligible provenance.\n"
             + "\n".join(f"  - {p.id}: status={p.status.value}" for p in blocked)
-            + "\n\nPharmacist review required. HILAL does not act on unverified rules."
+            + "\n\nSource review is required. HILAL does not act on unsourced rules."
         )
 
 

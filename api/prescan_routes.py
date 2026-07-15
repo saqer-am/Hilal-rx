@@ -29,6 +29,7 @@ from core.month import solve_month
 from core.override import OverrideRefused, apply_overrides, provenance
 from core.prescan import prescan
 from core.profiles import UnverifiedProfileError, load_profiles
+from core.solve import STANDING_ADVISORY
 
 router = APIRouter(tags=["prescan"])
 PROFILES = load_profiles()
@@ -87,6 +88,9 @@ def scan(body: PreScanIn):
     return {
         "clean": s.clean,
         "resolvable": s.resolvable,
+        "fit_status": (
+            "FITS" if s.clean else "TIGHT" if s.resolvable else "IMPOSSIBLE"
+        ),
         "feasible_days": s.feasible_days,
         "total_days": s.total_days,
         "first_failure_day": s.first_failure_day,
@@ -109,6 +113,8 @@ def scan(body: PreScanIn):
             for r in s.requirements
         ],
         "unresolvable": s.unresolvable,
+        "referral_recommended": not s.clean,
+        "advisory": STANDING_ADVISORY,
         "notice": (
             "This is what the arithmetic REQUIRES. It is NOT a recommendation. "
             "HILAL does not judge whether the relaxation is clinically "
@@ -151,6 +157,7 @@ def accept(body: AcceptIn):
 
     return {
         "status": prov["kind"],              # APPROVED_WITH_OVERRIDE
+        "fit_status": "FITS",
         "clean": prov["clean"],              # False - and it says so
         "banner": prov["banner"],
         "changes": prov["changes"],
@@ -158,6 +165,7 @@ def accept(body: AcceptIn):
         "total_days": len(m.days),
         "all_feasible": m.all_feasible,
         "reviewer": body.pharmacist,
+        "advisory": STANDING_ADVISORY,
         "calendar": [
             {"day_index": d.day_index, "date": d.day.date.isoformat(),
              "iftar": d.day.maghrib, "feasible": d.feasible}
