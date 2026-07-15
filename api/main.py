@@ -60,6 +60,11 @@ def root():
             "/api/intelligence/resilience/scan",
             "/api/intelligence/clinic/scan",
             "/api/intelligence/clinic/notify",
+            "/api/intelligence/rescue/parse",
+            "/api/intelligence/rescue/recover",
+            "/api/intelligence/journey/parse",
+            "/api/intelligence/journey/audit",
+            "/api/intelligence/teach-back/session",
         ],
     }
 

@@ -14,17 +14,21 @@ from pydantic import BaseModel, Field
 
 from core.adhan import Calibration, WindowImplausible
 from core.clinic import ClinicCase, triage_clinic
+from core.journey import JourneyDosePair, JourneyItinerary, audit_journey, parse_itinerary
+from core.live_rescue import RescueEvent, parse_rescue_event, recover_day
 from core.medicine_catalog import load_medicines
 from core.nhs_catalog import NhsDmdCache
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.resilience import RoutineProfile, parse_routine, stress_test_month
 from core.rx_mirror import MirrorRefused, compile_regimen, confirm_manifest
+from core.teach_back import create_session, evaluate_response
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
 PROFILES = load_profiles()
 MEDICINES = load_medicines()
 NHS_CACHE = NhsDmdCache()
 MIRROR_MANIFESTS: dict[str, dict] = {}
+TEACH_BACK_SESSIONS: dict[str, dict] = {}
 MAX_MANIFESTS = 500
 MAX_PROVIDER_RESPONSE_BYTES = 100_000
 
@@ -121,6 +125,78 @@ class ClinicNotifyIn(ClinicIn):
     pharmacist_queue_id: str = Field(min_length=1, max_length=80)
 
 
+class RescueParseIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    medication_ids: list[str] = Field(min_length=1)
+
+
+class RescueEventIn(BaseModel):
+    kind: str
+    profile_id: str | None = None
+    dose_index: int = Field(0, ge=0, le=23)
+    delay_min: int | None = Field(None, ge=-720, le=720)
+    actual_time: str | None = None
+    current_offset_min: int | None = Field(None, ge=0, le=1439)
+    clinical_reason: str | None = None
+
+    def build(self) -> RescueEvent:
+        return RescueEvent(**self.model_dump())
+
+
+class RescueIn(BaseModel):
+    calibration: CalibrationIn = CalibrationIn()
+    date: Date
+    medication_ids: list[str] = Field(min_length=1)
+    events: list[RescueEventIn] = Field(min_length=1, max_length=24)
+    current_time: str | None = None
+    current_offset_min: int | None = Field(None, ge=0, le=1439)
+    confirmed: bool = False
+    demo_mode: bool = False
+
+
+class JourneyParseIn(BaseModel):
+    text: str = Field(min_length=1, max_length=3000)
+    medication_ids: list[str] = Field(min_length=1)
+
+
+class JourneyItineraryIn(BaseModel):
+    origin_city: str
+    destination_city: str
+    departure_local: str
+    arrival_local: str
+    confirmed: bool = False
+
+    def build(self) -> JourneyItinerary:
+        return JourneyItinerary(**self.model_dump())
+
+
+class JourneyDosePairIn(BaseModel):
+    profile_id: str
+    last_dose_local: str
+    next_dose_local: str
+
+    def build(self) -> JourneyDosePair:
+        return JourneyDosePair(**self.model_dump())
+
+
+class JourneyIn(BaseModel):
+    medication_ids: list[str] = Field(min_length=1)
+    itinerary: JourneyItineraryIn
+    dose_pairs: list[JourneyDosePairIn] = Field(min_length=1, max_length=24)
+    demo_mode: bool = False
+
+
+class TeachBackSessionIn(BaseModel):
+    calibration: CalibrationIn = CalibrationIn()
+    date: Date
+    medication_ids: list[str] = Field(min_length=1)
+    demo_mode: bool = False
+
+
+class TeachBackEvaluateIn(BaseModel):
+    response: str = Field(min_length=1, max_length=4000)
+
+
 def _profiles(ids: list[str]):
     missing = [profile_id for profile_id in ids if profile_id not in PROFILES]
     if missing:
@@ -196,6 +272,22 @@ def intelligence_status():
                 "Only non-clean case briefs are dispatched, and only when "
                 "HILAL_N8N_CLINIC_WEBHOOK_URL is configured."
             ),
+        },
+        "live_rescue": {
+            "ready": True,
+            "mode": "RECORDED_FACTS_PLUS_DETERMINISTIC_RESOLVE",
+            "notice": "Clinical events are referred; HILAL never invents a catch-up dose.",
+        },
+        "journey_twin": {
+            "ready": True,
+            "mode": "CONFIRMED_LOCAL_CLOCKS_TO_UTC",
+            "notice": "Elapsed intervals are audited without making a religious ruling.",
+        },
+        "teach_back": {
+            "ready": True,
+            "mode": "SCHEDULE_BOUND_COMPREHENSION_CHECK",
+            "languages": ["en", "ar"],
+            "notice": "Understanding is compared with an existing schedule; no advice is generated.",
         },
     }
 
@@ -291,6 +383,82 @@ def resilience_scan(body: ResilienceIn):
         ).as_dict()
     except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/rescue/parse")
+def rescue_parse(body: RescueParseIn):
+    try:
+        return parse_rescue_event(body.text, _profiles(body.medication_ids))
+    except (UnverifiedProfileError, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/rescue/recover")
+def rescue_recover(body: RescueIn):
+    try:
+        return recover_day(
+            _profiles(body.medication_ids),
+            body.calibration.build(),
+            body.date,
+            [event.build() for event in body.events],
+            current_time=body.current_time,
+            current_offset_min=body.current_offset_min,
+            confirmed=body.confirmed,
+            demo_mode=body.demo_mode,
+        )
+    except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/journey/parse")
+def journey_parse(body: JourneyParseIn):
+    try:
+        return parse_itinerary(body.text, _profiles(body.medication_ids))
+    except (UnverifiedProfileError, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/journey/audit")
+def journey_audit(body: JourneyIn):
+    try:
+        return audit_journey(
+            _profiles(body.medication_ids),
+            body.itinerary.build(),
+            [pair.build() for pair in body.dose_pairs],
+            demo_mode=body.demo_mode,
+        )
+    except (UnverifiedProfileError, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/teach-back/session")
+def teach_back_session(body: TeachBackSessionIn):
+    try:
+        session = create_session(
+            _profiles(body.medication_ids),
+            body.calibration.build(),
+            body.date,
+            demo_mode=body.demo_mode,
+        )
+    except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if len(TEACH_BACK_SESSIONS) >= MAX_MANIFESTS:
+        TEACH_BACK_SESSIONS.pop(next(iter(TEACH_BACK_SESSIONS)))
+    TEACH_BACK_SESSIONS[session["session_id"]] = session
+    return session
+
+
+@router.post("/teach-back/{session_id}/evaluate")
+def teach_back_evaluate(session_id: str, body: TeachBackEvaluateIn):
+    session = TEACH_BACK_SESSIONS.get(session_id)
+    if not session:
+        raise HTTPException(404, "no such teach-back session")
+    try:
+        result = evaluate_response(session, body.response)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    session["last_result"] = result
+    return result
 
 
 @router.post("/clinic/scan")

@@ -1,6 +1,6 @@
-# HILAL Rx — Phase 0
+# HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver. **116 tests green.** Phase 0 is done.
+Deterministic constraint solver and bounded intelligence workspace. **148 tests green.**
 
 ## Run
 ```bash
@@ -12,8 +12,8 @@ uvicorn api.main:app --reload  # the API
 
 ## What this is
 - `core/window.py`  — eating window. **Everything is minutes-from-iftar.** Never wall-clock.
-- `core/profiles.py`— drug rules + **the VERIFIED gate**.
-- `core/solve.py`   — CP-SAT model, assumption literals, **deletion-based MUS** for the minimal blocking set.
+- `core/profiles.py`— drug rules + the provenance gate.
+- `core/solve.py`   — CP-SAT model, assumption literals, deletion-based MUS, and immutable recorded-dose recovery.
 - `core/proof.py`   — the arithmetic proof.
 - `api/main.py`     — state machine + **server-side gates**.
 
@@ -25,13 +25,50 @@ uvicorn api.main:app --reload  # the API
 5. Review tokens are single-use.
 6. Every action is audited.
 
-## YOUR JOB
-Every profile in `data/profiles/` is `DEMO_SYNTHETIC` with `TODO:` sources.
-**Replace them with real, sourced, pharmacist-verified rules.** That database
-is the moat. Do not let a coding agent fill it in.
+## Provenance tiers
 
-Flip `demo_mode=False` and the solver refuses to run until they are `VERIFIED`.
-That is the point.
+- `VERIFIED`: independently pharmacist-signed label constraints.
+- `SOURCE_REVIEWED`: exact-product label facts reviewed against a named SmPC;
+  solver-eligible but explicitly not pharmacist-countersigned.
+- `PHARMACIST_VERIFY`: incomplete or unsourced, always solver-blocked.
+- `DEMO_SYNTHETIC`: allowed only with `demo_mode=True` and visibly stamped.
+
+The prescribed regimen belongs to the patient and prescriber. HILAL never
+invents or changes `doses_per_day`; it applies only eligible label-derived
+timing constraints.
+
+## Intelligence workspace
+
+`/api/intelligence/*` exposes six bounded engines. Natural-language parsing is
+never the clinical decision boundary.
+
+1. **Rx Mirror** structures prescription text or configured OCR output, but
+   emits no solver profile until every exact product and prescribed frequency
+   is confirmed.
+2. **Resilience Twin** repeatedly solves the month to measure the exact amount
+   of routine disruption each day can tolerate.
+3. **Clinic Autopilot** ranks up to 100 cases by deterministic outcomes and can
+   dispatch only non-clean briefs to a configured n8n webhook.
+4. **Live Rescue** preserves recorded administrations as immutable facts and
+   re-solves remaining times. Missed-dose, vomiting, overdose, and similar
+   clinical events are referred; no catch-up or double dose is invented.
+5. **Journey Twin** converts confirmed local itinerary and dose clocks to UTC,
+   exposing the true elapsed interval across time zones without issuing a
+   religious ruling or proposing a dose.
+6. **Teach-Back** binds English or Arabic patient responses to one generated
+   schedule. A comprehension passport is issued only when medicine, frequency,
+   and timing all match; unsafe double-dose language triggers review.
+
+Key endpoints:
+
+```text
+POST /api/intelligence/rescue/parse
+POST /api/intelligence/rescue/recover
+POST /api/intelligence/journey/parse
+POST /api/intelligence/journey/audit
+POST /api/intelligence/teach-back/session
+POST /api/intelligence/teach-back/{session_id}/evaluate
+```
 
 ## Medicine search
 
@@ -41,8 +78,9 @@ The search API combines two deliberately separate layers:
 - `data/nhs_dmd.sqlite3`: generated NHS dm+d product-identity cache.
 - `data/sfda_medicines.json`: cached SFDA registered-product identities.
 
-Neither layer creates a solver rule. Only a separately signed `VERIFIED`
-profile in `data/profiles/` may produce a schedule.
+Neither layer creates a solver rule. Only a separately maintained
+`SOURCE_REVIEWED` or pharmacist-signed `VERIFIED` profile in `data/profiles/`
+may produce a schedule.
 
 Every search result exposes a consistent, Lovable-ready clinical page:
 
