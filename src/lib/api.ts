@@ -99,7 +99,31 @@ export interface Requirement {
   describe: string;
 }
 
+export interface ScheduleDose {
+  medicine?: string;
+  medicine_name?: string;
+  name?: string;
+  time?: string;
+  at?: string;
+  note?: string;
+  instructions?: string;
+  [k: string]: unknown;
+}
+
+export interface ScheduleDay {
+  day?: number;
+  date?: string;
+  eating_window_min?: number;
+  iftar?: string;
+  suhoor_end?: string;
+  doses?: ScheduleDose[];
+  [k: string]: unknown;
+}
+
 export interface PrescanResponse {
+  fit_status: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  referral_recommended: boolean;
+  advisory: string;
   clean: boolean;
   resolvable: boolean;
   feasible_days: number;
@@ -115,7 +139,10 @@ export interface PrescanResponse {
   escalations?: string[];
   demo_warning?: string;
   per_day?: Array<{ day: number; date: string; feasible: boolean }>;
+  schedule?: ScheduleDay[] | { days?: ScheduleDay[] } | Record<string, unknown>;
+  proposed_schedule?: ScheduleDay[];
 }
+
 
 export interface CaseResponse {
   case_id: string;

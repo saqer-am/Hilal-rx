@@ -82,10 +82,17 @@ const dict = {
     review_url_label: "Pharmacist review link",
     open_review: "Open review",
     result_error: "Could not scan this regimen.",
-    result_no_solver:
-      "One or more medicines in your list are not yet pharmacist-verified for scheduling. Add solver-eligible medicines to run a scan.",
     result_empty: "No medicines added. Go back and add your prescription.",
     times_per_day_short: "×/day",
+    result_fits_title: "Your proposed schedule",
+    result_tight_title: "Closest-fit schedule",
+    result_tight_breaks: "Breaks on",
+    result_impossible_title: "This regimen cannot be taken while fasting.",
+    result_impossible_body: "This can't be fixed by timing. Talk to your prescriber.",
+    result_schedule_none: "No per-dose schedule was returned by the scheduler.",
+    result_advisory: "Advisory",
+    result_day: "Day",
+
   },
   ar: {
     brand: "هلال Rx",
@@ -165,10 +172,17 @@ const dict = {
     review_url_label: "رابط مراجعة الصيدلي",
     open_review: "فتح المراجعة",
     result_error: "تعذّر فحص هذه الوصفة.",
-    result_no_solver:
-      "بعض الأدوية في قائمتك لم تُعتمد بعد من صيدلي للجدولة. أضف أدوية مؤهلة للحل لتشغيل الفحص.",
     result_empty: "لم تُضَف أدوية. ارجع وأضف وصفتك.",
     times_per_day_short: "×/يوم",
+    result_fits_title: "الجدول المقترح",
+    result_tight_title: "أقرب جدول ممكن",
+    result_tight_breaks: "يتعذّر في",
+    result_impossible_title: "لا يمكن أخذ هذه الوصفة أثناء الصيام.",
+    result_impossible_body: "لا يمكن حلّ هذا بتعديل التوقيت. تحدّث إلى الطبيب الواصف.",
+    result_schedule_none: "لم يُرجع المجدول أي جدول جرعات.",
+    result_advisory: "ملاحظة",
+    result_day: "اليوم",
+
   },
 } as const;
 
