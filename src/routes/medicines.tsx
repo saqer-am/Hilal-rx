@@ -185,7 +185,7 @@ function Medicines() {
             size="lg"
             className="h-12 px-8"
             disabled={medicines.length === 0}
-            onClick={() => navigate({ to: "/result" })}
+            onClick={() => { setDemoIds(null); navigate({ to: "/result" }); }}
           >
             {t("check_my_fast")}
           </Button>
