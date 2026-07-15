@@ -42,8 +42,8 @@
 :root {
   --radius: 0.5rem;
 
-  /* Off-white paper */
-  --background: oklch(0.985 0.006 85);
+  /* Neutral clinical canvas */
+  --background: oklch(0.985 0.002 210);
   --foreground: oklch(0.22 0.02 160);
 
   --card: oklch(1 0 0);
@@ -71,8 +71,8 @@
   --destructive: oklch(0.55 0.19 28);
   --destructive-foreground: oklch(0.98 0.003 85);
 
-  --border: oklch(0.9 0.015 85);
-  --input: oklch(0.92 0.012 85);
+  --border: oklch(0.9 0.006 210);
+  --input: oklch(0.92 0.006 210);
   --ring: oklch(0.36 0.06 160);
 
   --verified: oklch(0.5 0.11 155);
@@ -80,21 +80,51 @@
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html { font-family: var(--font-sans); }
-  html[lang="ar"] { font-family: var(--font-arabic), var(--font-sans); }
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    font-family: var(--font-sans);
+  }
+  html[lang="ar"] {
+    font-family: var(--font-arabic), var(--font-sans);
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    background-image:
-      radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--sand) 40%, transparent) 0%, transparent 40%),
-      radial-gradient(circle at 0% 100%, color-mix(in oklab, var(--primary) 6%, transparent) 0%, transparent 45%);
-    background-attachment: fixed;
     min-height: 100vh;
   }
-  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @utility hairline {
   border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: white;
+  }
+  header:has(nav),
+  [data-print-hide] {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .result-workspace {
+    gap: 12px !important;
+  }
+  .result-workspace section,
+  .result-workspace header {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
 }

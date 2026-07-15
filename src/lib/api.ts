@@ -143,6 +143,49 @@ export interface PrescanResponse {
   proposed_schedule?: ScheduleDay[];
 }
 
+export interface MonthCalendarDay {
+  day_index: number;
+  date: string;
+  fajr: string;
+  maghrib: string;
+  eating_window_min: number;
+  feasible: boolean;
+}
+
+export interface MonthSolveResponse {
+  city: string;
+  method: string;
+  days_evaluated: number;
+  all_feasible: boolean;
+  all_infeasible: boolean;
+  feasible_days: number;
+  summary: string;
+  fit_status: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  referral_recommended: boolean;
+  advisory: string;
+  first_failure: {
+    day_index: number;
+    date: string;
+    iftar: string;
+    eating_window_min: number;
+    fast_duration_min: number;
+    blocking_constraints: Array<Record<string, unknown>>;
+    proof: string;
+  } | null;
+  tightest_day: {
+    day_index: number;
+    date: string;
+    eating_window_min: number;
+  };
+  approval_blocked: boolean;
+  high_latitude_days: Array<{ day_index: number; date: string; note?: string }>;
+  skipped_days: string[];
+  escalations: string[];
+  demo_warning?: string;
+  notice: string;
+  calendar: MonthCalendarDay[];
+}
+
 export interface CaseResponse {
   case_id: string;
   status: string;
@@ -209,6 +252,8 @@ export const api = {
   clinical: (id: string) => j<ClinicalDoc>(`/api/medicines/${encodeURIComponent(id)}/clinical`),
   prescan: (body: ScanBody) =>
     j<PrescanResponse>("/api/prescan", { method: "POST", body: JSON.stringify(body) }),
+  monthSolve: (body: ScanBody) =>
+    j<MonthSolveResponse>("/api/month/solve", { method: "POST", body: JSON.stringify(body) }),
   createCase: (body: CaseRequest) =>
     j<CaseResponse>("/api/case", { method: "POST", body: JSON.stringify(body) }),
   refer: (cid: string) =>

@@ -118,7 +118,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <Header />
-        <main className="mx-auto max-w-4xl px-5 py-8 md:py-14">
+        <main className="mx-auto max-w-5xl px-5 py-8 md:py-12">
           <Outlet />
         </main>
       </I18nProvider>
