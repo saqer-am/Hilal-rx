@@ -92,6 +92,13 @@ const dict = {
     result_schedule_none: "No per-dose schedule was returned by the scheduler.",
     result_advisory: "Advisory",
     result_day: "Day",
+    demo_section_label: "Try a demo patient",
+    demo_section_sub: "Load a preset regimen the scheduler already knows.",
+    demo_clean: "Clean fit",
+    demo_pharmacist: "Needs a pharmacist",
+    demo_impossible: "Cannot fit while fasting",
+    ref_only_no_schedule: "Reference only — not yet available for scheduling.",
+
 
   },
   ar: {
@@ -182,6 +189,13 @@ const dict = {
     result_schedule_none: "لم يُرجع المجدول أي جدول جرعات.",
     result_advisory: "ملاحظة",
     result_day: "اليوم",
+    demo_section_label: "جرّب مريضاً تجريبياً",
+    demo_section_sub: "حمّل وصفة جاهزة يعرفها المجدول.",
+    demo_clean: "توافق تام",
+    demo_pharmacist: "يحتاج صيدلي",
+    demo_impossible: "لا يمكن مع الصيام",
+    ref_only_no_schedule: "مرجعي فقط — غير متاح للجدولة بعد.",
+
 
   },
 } as const;

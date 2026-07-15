@@ -20,11 +20,13 @@ interface State {
   start_date: string;
   days: number;
   medicines: MyMedicine[];
+  demoIds: string[] | null;
   setCalibration: (c: Partial<Calibration>) => void;
   setStartDate: (d: string) => void;
   setDays: (n: number) => void;
   addMedicine: (m: MyMedicine) => void;
   removeMedicine: (id: string) => void;
+  setDemoIds: (ids: string[] | null) => void;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -41,10 +43,12 @@ export const useApp = create<State>()(
       start_date: today(),
       days: 30,
       medicines: [],
+      demoIds: null,
       setCalibration: (c) =>
         set((s) => ({ calibration: { ...s.calibration, ...c } })),
       setStartDate: (d) => set({ start_date: d }),
       setDays: (n) => set({ days: n }),
+      setDemoIds: (ids) => set({ demoIds: ids }),
       addMedicine: (m) =>
         set((s) => ({
           medicines: s.medicines.some((x) => x.id === m.id)

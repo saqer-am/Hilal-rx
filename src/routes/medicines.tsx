@@ -41,9 +41,14 @@ function useDebounced<T>(v: T, ms = 250) {
 function Medicines() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { medicines, addMedicine, removeMedicine } = useApp();
+  const { medicines, addMedicine, removeMedicine, setDemoIds } = useApp();
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 250);
+
+  const runDemo = (ids: string[]) => {
+    setDemoIds(ids);
+    navigate({ to: "/result" });
+  };
 
   const search = useQuery({
     queryKey: ["search", dq],
@@ -65,6 +70,37 @@ function Medicines() {
           {t("what_taking_sub")}
         </p>
       </section>
+
+      <section className="hairline space-y-3 rounded-md bg-card/60 p-5">
+        <div className="mono text-[10px] uppercase tracking-widest text-muted-foreground">
+          {t("demo_section_label")}
+        </div>
+        <p className="text-sm text-muted-foreground">{t("demo_section_sub")}</p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => runDemo(["metformin_500_bd", "atorvastatin_20_od"])}
+          >
+            {t("demo_clean")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => runDemo(["metformin_500_bd", "gliclazide_mr_od"])}
+          >
+            {t("demo_pharmacist")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => runDemo(["metformin_500_bd", "cefalexin_500mg_q8h"])}
+          >
+            {t("demo_impossible")}
+          </Button>
+        </div>
+      </section>
+
 
       <section className="space-y-4">
         <Input
@@ -149,7 +185,7 @@ function Medicines() {
             size="lg"
             className="h-12 px-8"
             disabled={medicines.length === 0}
-            onClick={() => navigate({ to: "/result" })}
+            onClick={() => { setDemoIds(null); navigate({ to: "/result" }); }}
           >
             {t("check_my_fast")}
           </Button>
@@ -179,10 +215,23 @@ function ResultCard({
             {r.strengths && r.strengths.length > 0 && <span>{r.strengths.join(" · ")}</span>}
           </div>
         </button>
-        <Button size="sm" variant="outline" onClick={onAdd} className="shrink-0">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onAdd}
+          className="shrink-0"
+          disabled={!r.solver_eligible}
+        >
           {t("add_to_list")}
         </Button>
       </div>
+
+      {!r.solver_eligible && (
+        <p className="mono mt-2 text-[11px] text-muted-foreground">
+          {t("ref_only_no_schedule")}
+        </p>
+      )}
+
 
       <div className="mt-3 flex flex-wrap gap-2">
         <span
