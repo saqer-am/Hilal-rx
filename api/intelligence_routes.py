@@ -1,0 +1,283 @@
+"""Bounded intelligence endpoints for Rx Mirror, Resilience Twin, and clinics."""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import urllib.error
+import urllib.request
+from datetime import date as Date
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from core.adhan import Calibration, WindowImplausible
+from core.clinic import ClinicCase, triage_clinic
+from core.medicine_catalog import load_medicines
+from core.nhs_catalog import NhsDmdCache
+from core.profiles import UnverifiedProfileError, load_profiles
+from core.resilience import RoutineProfile, parse_routine, stress_test_month
+from core.rx_mirror import MirrorRefused, compile_regimen, confirm_manifest
+
+router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
+PROFILES = load_profiles()
+MEDICINES = load_medicines()
+NHS_CACHE = NhsDmdCache()
+MIRROR_MANIFESTS: dict[str, dict] = {}
+MAX_MANIFESTS = 500
+MAX_PROVIDER_RESPONSE_BYTES = 100_000
+
+
+class CalibrationIn(BaseModel):
+    city: str = "Riyadh"
+    method: str = "UmmAlQura"
+    fajr_offset_min: int = Field(0, ge=-60, le=60)
+    maghrib_offset_min: int = Field(0, ge=-60, le=60)
+    lat: float | None = None
+    lon: float | None = None
+    tz: str | None = None
+
+    def build(self) -> Calibration:
+        return Calibration(
+            city=self.city,
+            method=self.method,
+            fajr_offset_min=self.fajr_offset_min,
+            maghrib_offset_min=self.maghrib_offset_min,
+            lat=self.lat,
+            lon=self.lon,
+            tz=self.tz,
+        )
+
+
+class MirrorCompileIn(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+    source_type: str = "typed_text"
+
+
+class MirrorImageIn(BaseModel):
+    image_data_url: str = Field(min_length=32, max_length=8_000_000)
+    source_type: str = "prescription_photo"
+
+
+class MirrorConfirmationIn(BaseModel):
+    line_index: int = Field(ge=0)
+    catalogue_id: str
+    prescribed_frequency_per_day: int | None = Field(None, ge=1, le=24)
+
+
+class MirrorConfirmIn(BaseModel):
+    confirmations: list[MirrorConfirmationIn]
+
+
+class RoutineParseIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class RoutineIn(BaseModel):
+    iftar_delay_min: int = Field(0, ge=0, le=180)
+    suhoor_advance_min: int = Field(0, ge=0, le=180)
+    variability_min: int = Field(0, ge=0, le=180)
+    confirmed: bool = False
+    source_text: str = ""
+    unmodelled_factors: list[str] = []
+
+    def build(self) -> RoutineProfile:
+        return RoutineProfile(
+            iftar_delay_min=self.iftar_delay_min,
+            suhoor_advance_min=self.suhoor_advance_min,
+            variability_min=self.variability_min,
+            confirmed=self.confirmed,
+            source_text=self.source_text,
+            unmodelled_factors=tuple(self.unmodelled_factors),
+        )
+
+
+class ResilienceIn(BaseModel):
+    calibration: CalibrationIn = CalibrationIn()
+    start_date: Date
+    days: int = Field(30, ge=1, le=40)
+    medication_ids: list[str] = Field(min_length=1)
+    routine: RoutineIn
+    demo_mode: bool = False
+
+
+class ClinicPatientIn(BaseModel):
+    case_id: str = Field(min_length=1, max_length=80)
+    label: str = Field(min_length=1, max_length=120)
+    calibration: CalibrationIn = CalibrationIn()
+    start_date: Date
+    days: int = Field(30, ge=1, le=40)
+    medication_ids: list[str] = Field(min_length=1)
+    routine: RoutineIn | None = None
+    demo_mode: bool = False
+
+
+class ClinicIn(BaseModel):
+    patients: list[ClinicPatientIn] = Field(min_length=1, max_length=100)
+
+
+def _profiles(ids: list[str]):
+    missing = [profile_id for profile_id in ids if profile_id not in PROFILES]
+    if missing:
+        raise HTTPException(404, f"unknown medication profiles: {missing}")
+    return [PROFILES[profile_id] for profile_id in ids]
+
+
+def _store_manifest(manifest: dict) -> dict:
+    if len(MIRROR_MANIFESTS) >= MAX_MANIFESTS:
+        MIRROR_MANIFESTS.pop(next(iter(MIRROR_MANIFESTS)))
+    manifest_id = secrets.token_urlsafe(10)
+    stored = {**manifest, "manifest_id": manifest_id}
+    MIRROR_MANIFESTS[manifest_id] = stored
+    return stored
+
+
+def _compile(text: str, source_type: str) -> dict:
+    try:
+        manifest = compile_regimen(
+            text,
+            MEDICINES,
+            PROFILES,
+            source_type=source_type,
+            nhs_cache=NHS_CACHE,
+        )
+    except MirrorRefused as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return _store_manifest(manifest)
+
+
+@router.get("/status")
+def intelligence_status():
+    provider_configured = bool(os.getenv("HILAL_AI_EXTRACT_URL", "").strip())
+    return {
+        "rx_mirror": {
+            "typed_compiler_ready": True,
+            "photo_provider_configured": provider_configured,
+            "mode": (
+                "VISION_PROVIDER_AND_CONFIRMATION_GATE"
+                if provider_configured
+                else "BOUNDED_TYPED_DEMO"
+            ),
+            "notice": (
+                "Photo extraction is available only when HILAL_AI_EXTRACT_URL "
+                "is configured. HILAL never fabricates OCR output."
+            ),
+        },
+        "resilience_twin": {"ready": True, "mode": "DETERMINISTIC_STRESS_TEST"},
+        "clinic_autopilot": {"ready": True, "max_patients_per_batch": 100},
+    }
+
+
+@router.post("/mirror/compile")
+def mirror_compile(body: MirrorCompileIn):
+    return _compile(body.text, body.source_type)
+
+
+@router.post("/mirror/image/compile")
+def mirror_image_compile(body: MirrorImageIn):
+    provider_url = os.getenv("HILAL_AI_EXTRACT_URL", "").strip()
+    if not provider_url:
+        raise HTTPException(
+            503,
+            "photo extraction provider is not configured; use typed demo text or configure HILAL_AI_EXTRACT_URL",
+        )
+    if not body.image_data_url.startswith("data:image/"):
+        raise HTTPException(422, "image_data_url must be an image data URL")
+
+    request_body = json.dumps(
+        {"image_data_url": body.image_data_url, "task": "prescription_to_text"}
+    ).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    provider_key = os.getenv("HILAL_AI_EXTRACT_KEY", "").strip()
+    if provider_key:
+        headers["Authorization"] = f"Bearer {provider_key}"
+    request = urllib.request.Request(
+        provider_url, data=request_body, headers=headers, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            raw_response = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+            if len(raw_response) > MAX_PROVIDER_RESPONSE_BYTES:
+                raise ValueError("photo extraction provider response is too large")
+            payload = json.loads(raw_response.decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        raise HTTPException(502, "photo extraction provider failed") from exc
+
+    extracted_text = str(payload.get("text", "")).strip()
+    if not extracted_text:
+        raise HTTPException(
+            422,
+            "the provider returned no readable prescription text; retake the image or type the label",
+        )
+    return _compile(extracted_text, body.source_type)
+
+
+@router.get("/mirror/{manifest_id}")
+def mirror_get(manifest_id: str):
+    manifest = MIRROR_MANIFESTS.get(manifest_id)
+    if not manifest:
+        raise HTTPException(404, "no such mirror manifest")
+    return manifest
+
+
+@router.post("/mirror/{manifest_id}/confirm")
+def mirror_confirm(manifest_id: str, body: MirrorConfirmIn):
+    manifest = MIRROR_MANIFESTS.get(manifest_id)
+    if not manifest:
+        raise HTTPException(404, "no such mirror manifest")
+    try:
+        confirmed = confirm_manifest(
+            manifest,
+            [item.model_dump() for item in body.confirmations],
+            PROFILES,
+        )
+    except MirrorRefused as exc:
+        raise HTTPException(422, str(exc)) from exc
+    confirmed["manifest_id"] = manifest_id
+    MIRROR_MANIFESTS[manifest_id] = confirmed
+    return confirmed
+
+
+@router.post("/routine/parse")
+def routine_parse(body: RoutineParseIn):
+    try:
+        return parse_routine(body.text)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/resilience/scan")
+def resilience_scan(body: ResilienceIn):
+    try:
+        return stress_test_month(
+            _profiles(body.medication_ids),
+            body.calibration.build(),
+            body.start_date,
+            body.days,
+            body.routine.build(),
+            demo_mode=body.demo_mode,
+        ).as_dict()
+    except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/clinic/scan")
+def clinic_scan(body: ClinicIn):
+    cases = [
+        ClinicCase(
+            case_id=patient.case_id,
+            label=patient.label,
+            calibration=patient.calibration.build(),
+            start_date=patient.start_date,
+            days=patient.days,
+            profiles=_profiles(patient.medication_ids),
+            routine=patient.routine.build() if patient.routine else None,
+            demo_mode=patient.demo_mode,
+        )
+        for patient in body.patients
+    ]
+    try:
+        return triage_clinic(cases)
+    except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc

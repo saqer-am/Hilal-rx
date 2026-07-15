@@ -55,10 +55,15 @@ def root():
             "/api/medicines/{id}/clinical",
             "/api/medicines/catalogue/status",
             "/api/prescan", "/api/prescan/accept",
+            "/api/intelligence/status",
+            "/api/intelligence/mirror/compile",
+            "/api/intelligence/resilience/scan",
+            "/api/intelligence/clinic/scan",
         ],
     }
 
 from api.calendar_routes import router as calendar_router  # noqa: E402
+from api.intelligence_routes import router as intelligence_router  # noqa: E402
 from api.medicine_routes import router as medicine_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
 from api.prescan_routes import router as prescan_router  # noqa: E402
@@ -488,3 +493,4 @@ def month(body: MonthIn):
 app.include_router(calendar_router)
 app.include_router(prescan_router)
 app.include_router(medicine_router)
+app.include_router(intelligence_router)
