@@ -71,7 +71,15 @@ function Calibrate() {
   const methods = useQuery({ queryKey: ["methods"], queryFn: api.methods });
 
   const preview = useQuery({
-    queryKey: ["preview", calibration, start_date, days],
+    queryKey: [
+      "calibration-preview",
+      calibration.city,
+      calibration.method,
+      calibration.fajr_offset_min,
+      calibration.maghrib_offset_min,
+      start_date,
+      days,
+    ],
     queryFn: () => api.calibrationPreview(calibration, start_date, days),
     enabled: !!calibration.city && !!calibration.method && !!start_date && days > 0,
     staleTime: 30_000,

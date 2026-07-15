@@ -556,7 +556,7 @@ export const api = {
   calibrationPreview: (calibration: Calibration, start_date: string, days: number) =>
     j<CalibrationPreview>(`/api/calibration/preview?start_date=${start_date}&days=${days}`, {
       method: "POST",
-      body: JSON.stringify({ calibration }),
+      body: JSON.stringify(calibration),
     }),
   searchMedicines: (q: string) =>
     j<{ results: MedicineSearchResult[]; count: number }>(
