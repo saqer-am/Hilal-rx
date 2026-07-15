@@ -10,7 +10,10 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileText,
+  Languages,
   Loader2,
+  Plane,
+  RotateCcw,
   ScanLine,
   ShieldCheck,
   Users,
@@ -33,6 +36,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  JourneyTwinPanel,
+  LiveRescuePanel,
+  TeachBackPanel,
+} from "@/components/intelligence/advanced-panels";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -46,7 +54,8 @@ export const Route = createFileRoute("/intelligence")({
       { title: "Intelligence workspace - HILAL Rx" },
       {
         name: "description",
-        content: "Prescription mirroring, routine resilience, and clinic triage.",
+        content:
+          "Prescription mirroring, resilience analysis, live recovery, journey auditing, teach-back, and clinic triage.",
       },
     ],
   }),
@@ -67,7 +76,7 @@ function Stat({ label, value, tone = "default" }: { label: string; value: string
       <div className="mono text-[9px] uppercase text-muted-foreground">{label}</div>
       <div
         className={cn(
-          "mt-1 truncate text-base font-semibold",
+          "mt-1 truncate text-sm font-semibold sm:text-base",
           tone === "good" && "text-[color:var(--verified)]",
           tone === "warn" && "text-[color:var(--warn)]",
           tone === "bad" && "text-destructive",
@@ -83,41 +92,56 @@ function IntelligenceWorkspace() {
   const status = useQuery({ queryKey: ["intelligence-status"], queryFn: api.intelligenceStatus });
 
   return (
-    <div className="space-y-7">
-      <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="intelligence-workspace min-w-0 space-y-7 overflow-hidden">
+      <header className="flex min-w-0 flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mono text-[10px] uppercase text-muted-foreground">
             Clinical operations
           </div>
           <h1 className="mt-2 text-3xl font-semibold text-primary">HILAL Intelligence</h1>
         </div>
-        <div className="grid grid-cols-3 gap-4 sm:min-w-[420px]">
+        <div className="grid w-full min-w-0 grid-cols-3 gap-2 sm:min-w-[420px] sm:gap-4">
           <Stat
             label="Mirror"
             value={status.data?.rx_mirror.photo_provider_configured ? "Vision live" : "Typed demo"}
             tone={status.data?.rx_mirror.photo_provider_configured ? "good" : "warn"}
           />
-          <Stat label="Twin" value="Deterministic" tone="good" />
-          <Stat label="Clinic" value="100 / batch" tone="good" />
+          <Stat label="Engines" value="6 live" tone="good" />
+          <Stat label="Batch" value="100" tone="good" />
         </div>
       </header>
 
       <Tabs defaultValue="mirror" className="space-y-5">
-        <TabsList className="grid h-auto w-full grid-cols-3 rounded-md bg-muted p-1">
-          <TabsTrigger value="mirror" className="gap-2 rounded-sm py-2.5">
+        <TabsList className="grid h-auto w-full min-w-0 grid-cols-2 overflow-hidden rounded-md bg-muted p-1 sm:grid-cols-6">
+          <TabsTrigger value="mirror" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
             <ScanLine className="h-4 w-4" />
             <span className="hidden sm:inline">Rx Mirror</span>
             <span className="sm:hidden">Mirror</span>
           </TabsTrigger>
-          <TabsTrigger value="twin" className="gap-2 rounded-sm py-2.5">
+          <TabsTrigger value="twin" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
             <Binary className="h-4 w-4" />
             <span className="hidden sm:inline">Resilience Twin</span>
             <span className="sm:hidden">Twin</span>
           </TabsTrigger>
-          <TabsTrigger value="clinic" className="gap-2 rounded-sm py-2.5">
+          <TabsTrigger value="clinic" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
             <Users className="h-4 w-4" />
             <span className="hidden sm:inline">Clinic Autopilot</span>
             <span className="sm:hidden">Clinic</span>
+          </TabsTrigger>
+          <TabsTrigger value="rescue" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+            <RotateCcw className="h-4 w-4" />
+            <span className="hidden lg:inline">Live Rescue</span>
+            <span className="lg:hidden">Rescue</span>
+          </TabsTrigger>
+          <TabsTrigger value="journey" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+            <Plane className="h-4 w-4" />
+            <span className="hidden lg:inline">Journey Twin</span>
+            <span className="lg:hidden">Journey</span>
+          </TabsTrigger>
+          <TabsTrigger value="teach-back" className="min-w-0 gap-1 rounded-sm px-1 py-2.5 sm:gap-2">
+            <Languages className="h-4 w-4" />
+            <span className="hidden lg:inline">Teach-Back</span>
+            <span className="lg:hidden">Teach</span>
           </TabsTrigger>
         </TabsList>
 
@@ -133,6 +157,15 @@ function IntelligenceWorkspace() {
               status.data?.clinic_autopilot.notification_provider_configured ?? false
             }
           />
+        </TabsContent>
+        <TabsContent value="rescue" className="mt-0">
+          <LiveRescuePanel />
+        </TabsContent>
+        <TabsContent value="journey" className="mt-0">
+          <JourneyTwinPanel />
+        </TabsContent>
+        <TabsContent value="teach-back" className="mt-0">
+          <TeachBackPanel />
         </TabsContent>
       </Tabs>
     </div>
@@ -209,9 +242,9 @@ function MirrorPanel({ photoReady }: { photoReady: boolean }) {
   const error = compile.error || imageCompile.error || confirm.error;
 
   return (
-    <section className="hairline rounded-md bg-card">
-      <div className="grid md:grid-cols-[0.95fr_1.35fr]">
-        <div className="space-y-5 border-b border-border p-5 md:border-b-0 md:border-e">
+    <section className="hairline min-w-0 overflow-hidden rounded-md bg-card">
+      <div className="grid min-w-0 md:grid-cols-[0.95fr_1.35fr]">
+        <div className="min-w-0 space-y-5 border-b border-border p-5 md:border-b-0 md:border-e">
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="mono text-[10px] uppercase text-muted-foreground">
@@ -225,13 +258,14 @@ function MirrorPanel({ photoReady }: { photoReady: boolean }) {
           <Textarea
             value={text}
             onChange={(event) => setText(event.target.value)}
-            className="min-h-48 resize-y bg-background font-mono text-sm leading-6"
+            className="min-h-48 min-w-0 max-w-full resize-y bg-background font-mono text-sm leading-6"
             aria-label="Prescription text"
           />
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
             <Button
               onClick={() => compile.mutate(text)}
               disabled={compile.isPending || !text.trim()}
+              className="w-full sm:w-auto"
             >
               {compile.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -252,6 +286,7 @@ function MirrorPanel({ photoReady }: { photoReady: boolean }) {
               disabled={!photoReady || imageCompile.isPending}
               onClick={() => fileRef.current?.click()}
               title={photoReady ? "Photograph a prescription" : "Connect the vision provider first"}
+              className="w-full sm:w-auto"
             >
               <Camera className="h-4 w-4" />
               {photoReady ? "Use photo" : "Vision not connected"}

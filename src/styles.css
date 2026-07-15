@@ -93,6 +93,7 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     min-height: 100vh;
+    overflow-x: hidden;
   }
   .mono {
     font-family: var(--font-mono);
@@ -126,5 +127,18 @@
   .result-workspace header {
     break-inside: avoid;
     box-shadow: none !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .intelligence-workspace {
+    width: calc(100vw - 2.5rem);
+    max-width: calc(100vw - 2.5rem);
+  }
+
+  .intelligence-workspace [role="tabpanel"] {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
 }

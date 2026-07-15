@@ -251,6 +251,9 @@ export interface IntelligenceStatus {
     notification_provider_configured: boolean;
     notice: string;
   };
+  live_rescue: { ready: boolean; mode: string; notice: string };
+  journey_twin: { ready: boolean; mode: string; notice: string };
+  teach_back: { ready: boolean; mode: string; languages: string[]; notice: string };
 }
 
 export interface MirrorCandidate {
@@ -393,6 +396,160 @@ export interface ClinicPatientBody extends ScanBody {
   routine?: RoutineInput;
 }
 
+export interface RescueEvent {
+  kind: "TAKEN" | "MISSED" | "CLINICAL_REVIEW_REQUIRED" | string;
+  profile_id: string | null;
+  dose_index: number;
+  delay_min: number | null;
+  actual_time: string | null;
+  current_offset_min: number | null;
+  clinical_reason: string | null;
+}
+
+export interface RescueDraft {
+  status: "AWAITING_CONFIRMATION" | "NEEDS_CLARIFICATION" | "CLINICAL_REVIEW_REQUIRED";
+  event: RescueEvent;
+  questions: string[];
+  notice: string;
+}
+
+export interface RescueDose {
+  profile_id: string;
+  name_en: string;
+  index: number;
+  t: number;
+  wall: string;
+  rationale: string;
+  recorded?: boolean;
+}
+
+export interface RescueResponse {
+  status:
+    | "RECOVERED"
+    | "NO_VALID_RECOVERY"
+    | "CLINICAL_REVIEW_REQUIRED"
+    | "PHARMACIST_REVIEW_REQUIRED"
+    | "ORIGINAL_REGIMEN_IMPOSSIBLE";
+  feasible: boolean;
+  date?: string;
+  reason?: string;
+  current_offset_min?: number;
+  original_schedule?: RescueDose[] | null;
+  recovered_schedule: RescueDose[] | null;
+  recorded_administrations: Array<{
+    profile_id: string;
+    dose_index: number;
+    planned_time: string;
+    actual_time: string;
+    shift_min: number;
+  }>;
+  changes?: Array<{
+    profile_id: string;
+    dose_index: number;
+    from: string;
+    to: string;
+    shift_min: number;
+    recorded: boolean;
+  }>;
+  blocking_constraints?: string[];
+  proof?: string;
+  referral_recommended?: boolean;
+  advisory: string;
+  notice: string;
+}
+
+export interface JourneyItinerary {
+  origin_city: string;
+  destination_city: string;
+  departure_local: string;
+  arrival_local: string;
+  confirmed: boolean;
+}
+
+export interface JourneyDosePair {
+  profile_id: string;
+  last_dose_local: string;
+  next_dose_local: string;
+}
+
+export interface JourneyDraft {
+  status: "AWAITING_CONFIRMATION" | "NEEDS_CLARIFICATION";
+  itinerary: JourneyItinerary | null;
+  dose_pairs: JourneyDosePair[];
+  questions: string[];
+  notice: string;
+}
+
+export interface JourneyCheck {
+  profile_id: string;
+  medicine: string;
+  status: "TOO_SOON" | "TOO_LATE" | "VALID_INTERVAL" | "NO_REVIEWED_INTERVAL";
+  last_dose_local: string;
+  next_dose_local: string;
+  last_dose_utc: string;
+  next_dose_utc: string;
+  actual_elapsed_min: number;
+  wall_clock_difference_min: number;
+  clock_error_min: number;
+  min_interval_min: number | null;
+  max_interval_min: number | null;
+}
+
+export interface JourneyResponse {
+  status: "CLEAR" | "REVIEW_REQUIRED" | "INFORMATION_ONLY";
+  itinerary: JourneyItinerary;
+  departure_utc: string;
+  arrival_utc: string;
+  journey_elapsed_min: number;
+  timezone_shift_min: number;
+  checks: JourneyCheck[];
+  referral_recommended: boolean;
+  advisory: string;
+  notice: string;
+}
+
+export interface TeachBackTarget {
+  profile_id: string;
+  medicine: string;
+  administrations_per_day: number;
+  food_rule: string;
+  administrations: Array<{ dose_index: number; time: string; anchor: string }>;
+}
+
+export interface TeachBackSession {
+  session_id: string;
+  status: "AWAITING_RESPONSE";
+  date: string;
+  targets: TeachBackTarget[];
+  prompt_en: string;
+  prompt_ar: string;
+  advisory: string;
+  notice: string;
+}
+
+export interface TeachBackEvaluation {
+  status: "UNDERSTOOD" | "RETRY_REQUIRED" | "PHARMACIST_REVIEW_REQUIRED";
+  score: number;
+  checks: Array<{
+    profile_id: string;
+    medicine: string;
+    understood: boolean;
+    issues: string[];
+    expected_administrations: Array<{ dose_index: number; time: string; anchor: string }>;
+  }>;
+  unsafe_phrase_detected: string | null;
+  passport: {
+    passport_id: string;
+    status: "TEACH_BACK_COMPLETED";
+    score: number;
+    schedule_session_id: string;
+  } | null;
+  retry_prompt_en: string | null;
+  retry_prompt_ar: string | null;
+  advisory: string;
+  notice: string;
+}
+
 export const api = {
   cities: () => j<City[]>("/api/cities"),
   methods: () => j<string[]>("/api/methods"),
@@ -460,4 +617,53 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ pharmacist_queue_id, patients }),
     }),
+  parseRescue: (text: string, medication_ids: string[]) =>
+    j<RescueDraft>("/api/intelligence/rescue/parse", {
+      method: "POST",
+      body: JSON.stringify({ text, medication_ids }),
+    }),
+  recoverRescue: (body: {
+    calibration: Calibration;
+    date: string;
+    medication_ids: string[];
+    events: RescueEvent[];
+    current_offset_min?: number | null;
+    current_time?: string | null;
+    confirmed: boolean;
+    demo_mode: boolean;
+  }) =>
+    j<RescueResponse>("/api/intelligence/rescue/recover", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  parseJourney: (text: string, medication_ids: string[]) =>
+    j<JourneyDraft>("/api/intelligence/journey/parse", {
+      method: "POST",
+      body: JSON.stringify({ text, medication_ids }),
+    }),
+  auditJourney: (body: {
+    medication_ids: string[];
+    itinerary: JourneyItinerary;
+    dose_pairs: JourneyDosePair[];
+    demo_mode: boolean;
+  }) =>
+    j<JourneyResponse>("/api/intelligence/journey/audit", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  createTeachBack: (body: {
+    calibration: Calibration;
+    date: string;
+    medication_ids: string[];
+    demo_mode: boolean;
+  }) =>
+    j<TeachBackSession>("/api/intelligence/teach-back/session", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  evaluateTeachBack: (sessionId: string, response: string) =>
+    j<TeachBackEvaluation>(
+      `/api/intelligence/teach-back/${encodeURIComponent(sessionId)}/evaluate`,
+      { method: "POST", body: JSON.stringify({ response }) },
+    ),
 };
