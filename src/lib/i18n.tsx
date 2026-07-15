@@ -92,6 +92,13 @@ const dict = {
     result_schedule_none: "No per-dose schedule was returned by the scheduler.",
     result_advisory: "Advisory",
     result_day: "Day",
+    demo_section_label: "Try a demo patient",
+    demo_section_sub: "Load a preset regimen the scheduler already knows.",
+    demo_clean: "Clean fit",
+    demo_pharmacist: "Needs a pharmacist",
+    demo_impossible: "Cannot fit while fasting",
+    ref_only_no_schedule: "Reference only — not yet available for scheduling.",
+
 
   },
   ar: {
