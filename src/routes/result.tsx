@@ -26,13 +26,14 @@ export const Route = createFileRoute("/result")({
 
 function ResultPage() {
   const { t } = useI18n();
-  const { calibration, start_date, days, medicines } = useApp();
+  const { calibration, start_date, days, medicines, demoIds } = useApp();
 
-  // Any medicine the patient added is eligible for scheduling. Prefer
-  // solver_profile_id when present, otherwise fall back to the medicine id.
   const medication_ids = useMemo(
-    () => medicines.map((m) => m.solver_profile_id || m.id).filter(Boolean) as string[],
-    [medicines],
+    () =>
+      demoIds && demoIds.length > 0
+        ? demoIds
+        : (medicines.map((m) => m.solver_profile_id || m.id).filter(Boolean) as string[]),
+    [demoIds, medicines],
   );
 
   const scanBody = {
@@ -50,7 +51,7 @@ function ResultPage() {
     retry: false,
   });
 
-  if (medicines.length === 0) {
+  if (medication_ids.length === 0) {
     return <EmptyState message={t("result_empty")} />;
   }
 
