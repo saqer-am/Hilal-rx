@@ -3,6 +3,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   api,
+  type CaseRequest,
+  type CaseResponse,
+  type DayWindow,
   type PrescanResponse,
   type ReferResponse,
   type ScheduleDay,
@@ -54,6 +57,30 @@ function ResultPage() {
     retry: false,
   });
 
+  const preview = useQuery({
+    queryKey: ["result-preview", calibration, start_date, days],
+    queryFn: () => api.calibrationPreview(calibration, start_date, days),
+    enabled: medication_ids.length > 0,
+    staleTime: 30_000,
+  });
+
+  const scanStatus = prescan.data
+    ? (prescan.data.fit_status ??
+      (prescan.data.clean ? "FITS" : prescan.data.resolvable ? "TIGHT" : "IMPOSSIBLE"))
+    : null;
+  const firstWindow = preview.data?.first;
+  const dayCaseBody = firstWindow
+    ? caseRequest(calibration.city, firstWindow, medication_ids)
+    : null;
+
+  const dayCase = useQuery({
+    queryKey: ["day-case", dayCaseBody],
+    queryFn: () => api.createCase(dayCaseBody!),
+    enabled: !!dayCaseBody && !!scanStatus && scanStatus !== "IMPOSSIBLE",
+    staleTime: Infinity,
+    retry: false,
+  });
+
   if (medication_ids.length === 0) {
     return <EmptyState message={t("result_empty")} />;
   }
@@ -76,20 +103,45 @@ function ResultPage() {
   }
 
   const p = prescan.data;
-  const status = p.fit_status ?? (p.clean ? "FITS" : p.resolvable ? "TIGHT" : "IMPOSSIBLE");
+  const status = scanStatus!;
+  const daySchedule = caseSchedule(dayCase.data, firstWindow);
+  const schedule = daySchedule.length > 0 ? daySchedule : extractSchedule(p);
+  const referralIndex = Math.max(0, (p.first_failure_day ?? 1) - 1);
+  const referralWindow = preview.data?.all_days[referralIndex] ?? firstWindow;
+  const referralBody = referralWindow
+    ? caseRequest(calibration.city, referralWindow, medication_ids)
+    : null;
 
   return (
     <div className="space-y-8">
-      {status === "FITS" && <OutcomeFits p={p} />}
-      {status === "TIGHT" && <OutcomeTight p={p} />}
+      {status === "FITS" && (
+        <OutcomeFits
+          schedule={schedule}
+          scheduleLoading={preview.isPending || dayCase.isPending}
+          scheduleError={preview.error || dayCase.error}
+        />
+      )}
+      {status === "TIGHT" && (
+        <OutcomeTight
+          p={p}
+          schedule={schedule}
+          scheduleLoading={preview.isPending || dayCase.isPending}
+          scheduleError={preview.error || dayCase.error}
+        />
+      )}
       {status === "IMPOSSIBLE" && <OutcomeImpossible p={p} />}
 
       <Advisory text={p.advisory} />
-      <Escalations items={p.escalations} prominent={status !== "FITS"} />
+      <Escalations
+        items={p.escalations ?? dayCase.data?.escalations}
+        prominent={status !== "FITS"}
+      />
 
-      {p.referral_recommended && <SendToPharmacist body={scanBody} primary={status === "TIGHT"} />}
+      {p.referral_recommended && referralBody && (
+        <SendToPharmacist body={referralBody} primary={status === "TIGHT"} />
+      )}
 
-      <DemoWarning text={p.demo_warning} />
+      <DemoWarning text={p.demo_warning ?? dayCase.data?.demo_warning} />
     </div>
   );
 }
@@ -122,6 +174,34 @@ function extractSchedule(p: PrescanResponse): ScheduleDay[] {
   return [];
 }
 
+function caseRequest(city: string, day: DayWindow, medicationIds: string[]): CaseRequest {
+  return {
+    city,
+    iftar: day.maghrib,
+    suhoor_end: day.fajr,
+    medication_ids: medicationIds,
+    demo_mode: true,
+  };
+}
+
+function caseSchedule(c?: CaseResponse, day?: DayWindow): ScheduleDay[] {
+  if (!c?.schedule || !day) return [];
+  return [
+    {
+      day: 1,
+      date: day.date,
+      eating_window_min: day.eating_window_min,
+      iftar: day.maghrib,
+      suhoor_end: day.fajr,
+      doses: c.schedule.map((dose) => ({
+        medicine_name: dose.name_en,
+        time: dose.wall,
+        note: dose.rationale,
+      })),
+    },
+  ];
+}
+
 function doseTime(d: ScheduleDose) {
   return d.time || d.at || "";
 }
@@ -129,8 +209,22 @@ function doseName(d: ScheduleDose) {
   return d.medicine_name || d.medicine || d.name || "";
 }
 
-function ScheduleView({ days }: { days: ScheduleDay[] }) {
+function ScheduleView({
+  days,
+  loading,
+  error,
+}: {
+  days: ScheduleDay[];
+  loading?: boolean;
+  error?: Error | null;
+}) {
   const { t } = useI18n();
+  if (loading && days.length === 0) {
+    return <p className="mono text-xs text-muted-foreground">{t("loading")}</p>;
+  }
+  if (error && days.length === 0) {
+    return <p className="mono text-xs text-destructive">{error.message}</p>;
+  }
   if (days.length === 0) {
     return <p className="mono text-xs text-muted-foreground">{t("result_schedule_none")}</p>;
   }
@@ -180,9 +274,16 @@ function ScheduleView({ days }: { days: ScheduleDay[] }) {
 }
 
 /* ------------------------------ FITS ------------------------------ */
-function OutcomeFits({ p }: { p: PrescanResponse }) {
+function OutcomeFits({
+  schedule,
+  scheduleLoading,
+  scheduleError,
+}: {
+  schedule: ScheduleDay[];
+  scheduleLoading: boolean;
+  scheduleError: Error | null;
+}) {
   const { t } = useI18n();
-  const days = extractSchedule(p);
   return (
     <>
       <header className="hairline rounded-md border-l-4 border-l-[color:var(--verified)] bg-[color-mix(in_oklab,var(--verified)_10%,transparent)] p-6">
@@ -193,15 +294,24 @@ function OutcomeFits({ p }: { p: PrescanResponse }) {
           </h1>
         </div>
       </header>
-      <ScheduleView days={days} />
+      <ScheduleView days={schedule} loading={scheduleLoading} error={scheduleError} />
     </>
   );
 }
 
 /* ------------------------------ TIGHT ------------------------------ */
-function OutcomeTight({ p }: { p: PrescanResponse }) {
+function OutcomeTight({
+  p,
+  schedule,
+  scheduleLoading,
+  scheduleError,
+}: {
+  p: PrescanResponse;
+  schedule: ScheduleDay[];
+  scheduleLoading: boolean;
+  scheduleError: Error | null;
+}) {
   const { t } = useI18n();
-  const days = extractSchedule(p);
   return (
     <>
       <header className="hairline rounded-md border-l-4 border-l-[color:var(--warn)] bg-[color-mix(in_oklab,var(--warn)_10%,transparent)] p-6">
@@ -222,7 +332,7 @@ function OutcomeTight({ p }: { p: PrescanResponse }) {
         </div>
       </header>
 
-      <ScheduleView days={days} />
+      <ScheduleView days={schedule} loading={scheduleLoading} error={scheduleError} />
 
       {p.requirements && p.requirements.length > 0 && (
         <section className="rounded-md border-2 border-foreground/15 bg-card p-6">
@@ -324,19 +434,7 @@ function DemoWarning({ text }: { text?: string }) {
   );
 }
 
-function SendToPharmacist({
-  body,
-  primary,
-}: {
-  body: {
-    calibration: import("@/lib/api").Calibration;
-    start_date: string;
-    days: number;
-    medication_ids: string[];
-    demo_mode: boolean;
-  };
-  primary?: boolean;
-}) {
+function SendToPharmacist({ body, primary }: { body: CaseRequest; primary?: boolean }) {
   const { t } = useI18n();
   const [refer, setRefer] = useState<ReferResponse | null>(null);
 

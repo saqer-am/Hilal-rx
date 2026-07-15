@@ -153,9 +153,21 @@ export interface CaseResponse {
     suhoor_end: string;
   };
   feasible: boolean;
+  fit_status: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  referral_recommended: boolean;
+  advisory: string;
   escalations: string[];
   demo_warning?: string;
   blocking_constraints: Array<{ medicine?: string; describe?: string; [k: string]: unknown }>;
+  schedule: Array<{
+    profile_id: string;
+    name_en: string;
+    name_ar: string;
+    index: number;
+    t: number;
+    wall: string;
+    rationale: string;
+  }> | null;
   notice?: string;
 }
 
@@ -166,10 +178,18 @@ export interface ReferResponse {
   status?: string;
 }
 
-interface ScanBody {
+export interface ScanBody {
   calibration: Calibration;
   start_date: string;
   days: number;
+  medication_ids: string[];
+  demo_mode: boolean;
+}
+
+export interface CaseRequest {
+  city: string;
+  iftar: string;
+  suhoor_end: string;
   medication_ids: string[];
   demo_mode: boolean;
 }
@@ -189,7 +209,7 @@ export const api = {
   clinical: (id: string) => j<ClinicalDoc>(`/api/medicines/${encodeURIComponent(id)}/clinical`),
   prescan: (body: ScanBody) =>
     j<PrescanResponse>("/api/prescan", { method: "POST", body: JSON.stringify(body) }),
-  createCase: (body: ScanBody) =>
+  createCase: (body: CaseRequest) =>
     j<CaseResponse>("/api/case", { method: "POST", body: JSON.stringify(body) }),
   refer: (cid: string) =>
     j<ReferResponse>(`/api/case/${encodeURIComponent(cid)}/refer`, {
