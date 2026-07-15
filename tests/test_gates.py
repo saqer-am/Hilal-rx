@@ -26,6 +26,15 @@ def mk(ids, demo=True):
     return r.json()
 
 
+def test_lovable_browser_origin_receives_cors_header():
+    response = c.get(
+        "/api/cities",
+        headers={"Origin": "https://example.lovable.app"},
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+
+
 # ---------------------------------------------------- GATE 1: verification
 
 def test_unverified_profile_is_refused_422():
