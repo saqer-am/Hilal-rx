@@ -20,11 +20,13 @@ interface State {
   start_date: string;
   days: number;
   medicines: MyMedicine[];
+  demoIds: string[] | null;
   setCalibration: (c: Partial<Calibration>) => void;
   setStartDate: (d: string) => void;
   setDays: (n: number) => void;
   addMedicine: (m: MyMedicine) => void;
   removeMedicine: (id: string) => void;
+  setDemoIds: (ids: string[] | null) => void;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
