@@ -215,10 +215,23 @@ function ResultCard({
             {r.strengths && r.strengths.length > 0 && <span>{r.strengths.join(" · ")}</span>}
           </div>
         </button>
-        <Button size="sm" variant="outline" onClick={onAdd} className="shrink-0">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onAdd}
+          className="shrink-0"
+          disabled={!r.solver_eligible}
+        >
           {t("add_to_list")}
         </Button>
       </div>
+
+      {!r.solver_eligible && (
+        <p className="mono mt-2 text-[11px] text-muted-foreground">
+          {t("ref_only_no_schedule")}
+        </p>
+      )}
+
 
       <div className="mt-3 flex flex-wrap gap-2">
         <span
