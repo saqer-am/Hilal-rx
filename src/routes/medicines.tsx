@@ -1,20 +1,32 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, type MedicineSearchResult } from "@/lib/api";
+import { api, type Calibration, type MedicineSearchResult } from "@/lib/api";
 import { useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
 } from "@/components/ui/sheet";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import {
-  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { ExternalLink, X, Info, Check } from "lucide-react";
@@ -23,7 +35,10 @@ export const Route = createFileRoute("/medicines")({
   head: () => ({
     meta: [
       { title: "Medicines — HILAL Rx" },
-      { name: "description", content: "Add exactly what your doctor prescribed. HILAL never changes a dose." },
+      {
+        name: "description",
+        content: "Add exactly what your doctor prescribed. HILAL never changes a dose.",
+      },
     ],
   }),
   component: Medicines,
@@ -41,11 +56,32 @@ function useDebounced<T>(v: T, ms = 250) {
 function Medicines() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { medicines, addMedicine, removeMedicine, setDemoIds } = useApp();
+  const {
+    medicines,
+    addMedicine,
+    removeMedicine,
+    setCalibration,
+    setStartDate,
+    setDays,
+    setDemoIds,
+  } = useApp();
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 250);
 
-  const runDemo = (ids: string[]) => {
+  const runDemo = ({
+    ids,
+    calibration,
+    startDate,
+    demoDays,
+  }: {
+    ids: string[];
+    calibration: Calibration;
+    startDate: string;
+    demoDays: number;
+  }) => {
+    setCalibration(calibration);
+    setStartDate(startDate);
+    setDays(demoDays);
     setDemoIds(ids);
     navigate({ to: "/result" });
   };
@@ -80,27 +116,62 @@ function Medicines() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => runDemo(["metformin_500_bd", "atorvastatin_20_od"])}
+            onClick={() =>
+              runDemo({
+                ids: ["metformin_500_bd", "atorvastatin_20_od"],
+                calibration: {
+                  city: "Riyadh",
+                  method: "UmmAlQura",
+                  fajr_offset_min: 0,
+                  maghrib_offset_min: 0,
+                },
+                startDate: "2027-02-07",
+                demoDays: 29,
+              })
+            }
           >
             {t("demo_clean")}
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => runDemo(["metformin_500_bd", "gliclazide_mr_od"])}
+            onClick={() =>
+              runDemo({
+                ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
+                calibration: {
+                  city: "Riyadh",
+                  method: "UmmAlQura",
+                  fajr_offset_min: 0,
+                  maghrib_offset_min: 0,
+                },
+                startDate: "2027-02-07",
+                demoDays: 29,
+              })
+            }
           >
             {t("demo_pharmacist")}
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => runDemo(["metformin_500_bd", "cefalexin_500mg_q8h"])}
+            onClick={() =>
+              runDemo({
+                ids: ["metformin_500_bd", "cefalexin_500_q8h"],
+                calibration: {
+                  city: "London",
+                  method: "MWL",
+                  fajr_offset_min: 0,
+                  maghrib_offset_min: 0,
+                },
+                startDate: "2026-07-15",
+                demoDays: 30,
+              })
+            }
           >
             {t("demo_impossible")}
           </Button>
         </div>
       </section>
-
 
       <section className="space-y-4">
         <Input
@@ -114,9 +185,12 @@ function Medicines() {
           {search.isFetching && (
             <p className="mono text-xs text-muted-foreground">{t("loading")}</p>
           )}
-          {dq.length >= 2 && search.data && search.data.results.length === 0 && !search.isFetching && (
-            <p className="text-sm text-muted-foreground">{t("no_results")}</p>
-          )}
+          {dq.length >= 2 &&
+            search.data &&
+            search.data.results.length === 0 &&
+            !search.isFetching && (
+              <p className="text-sm text-muted-foreground">{t("no_results")}</p>
+            )}
           {search.data?.results.map((r) => (
             <ResultCard
               key={r.id}
@@ -160,7 +234,10 @@ function Medicines() {
         ) : (
           <ul className="space-y-2">
             {medicines.map((m) => (
-              <li key={m.id} className="hairline flex items-start justify-between gap-4 rounded-md bg-card p-4">
+              <li
+                key={m.id}
+                className="hairline flex items-start justify-between gap-4 rounded-md bg-card p-4"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-foreground">{m.display_name}</div>
                   <div className="mono mt-1 text-xs text-muted-foreground">
@@ -185,7 +262,10 @@ function Medicines() {
             size="lg"
             className="h-12 px-8"
             disabled={medicines.length === 0}
-            onClick={() => { setDemoIds(null); navigate({ to: "/result" }); }}
+            onClick={() => {
+              setDemoIds(null);
+              navigate({ to: "/result" });
+            }}
           >
             {t("check_my_fast")}
           </Button>
@@ -196,7 +276,9 @@ function Medicines() {
 }
 
 function ResultCard({
-  r, onOpen, onAdd,
+  r,
+  onOpen,
+  onAdd,
 }: {
   r: MedicineSearchResult;
   onOpen: () => void;
@@ -204,6 +286,12 @@ function ResultCard({
 }) {
   const { t } = useI18n();
   const verified = r.verification_status === "VERIFIED";
+  const sourceReviewed = r.verification_status === "SOURCE_REVIEWED";
+  const provenanceLabel = verified
+    ? t("verified")
+    : sourceReviewed
+      ? t("source_reviewed")
+      : t("pharmacist_verify");
   return (
     <div className="hairline rounded-md bg-card p-4">
       <div className="flex items-start justify-between gap-3">
@@ -227,11 +315,8 @@ function ResultCard({
       </div>
 
       {!r.solver_eligible && (
-        <p className="mono mt-2 text-[11px] text-muted-foreground">
-          {t("ref_only_no_schedule")}
-        </p>
+        <p className="mono mt-2 text-[11px] text-muted-foreground">{t("ref_only_no_schedule")}</p>
       )}
-
 
       <div className="mt-3 flex flex-wrap gap-2">
         <span
@@ -239,11 +324,17 @@ function ResultCard({
             "mono inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] uppercase tracking-widest",
             verified
               ? "bg-[color-mix(in_oklab,var(--verified)_15%,transparent)] text-[color:var(--verified)]"
-              : "bg-[color-mix(in_oklab,var(--warn)_15%,transparent)] text-[color:var(--warn)]",
+              : sourceReviewed
+                ? "bg-primary/10 text-primary"
+                : "bg-[color-mix(in_oklab,var(--warn)_15%,transparent)] text-[color:var(--warn)]",
           )}
         >
-          {verified ? <Check className="h-3 w-3" /> : <Info className="h-3 w-3" />}
-          {verified ? t("verified") : t("pharmacist_verify")}
+          {verified || sourceReviewed ? (
+            <Check className="h-3 w-3" />
+          ) : (
+            <Info className="h-3 w-3" />
+          )}
+          {provenanceLabel}
         </span>
 
         {r.solver_eligible ? (
@@ -274,9 +365,7 @@ function ClinicalSheet({ id, onClose }: { id: string | null; onClose: () => void
     <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
       <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="text-primary">
-            {q.data?.display_name ?? t("loading")}
-          </SheetTitle>
+          <SheetTitle className="text-primary">{q.data?.display_name ?? t("loading")}</SheetTitle>
           <SheetDescription className="text-xs">{t("ref_note")}</SheetDescription>
         </SheetHeader>
 
@@ -337,7 +426,9 @@ function ClinicalSheet({ id, onClose }: { id: string | null; onClose: () => void
 }
 
 function AddDialog({
-  target, onClose, onSave,
+  target,
+  onClose,
+  onSave,
 }: {
   target: MedicineSearchResult | null;
   onClose: () => void;
@@ -348,7 +439,10 @@ function AddDialog({
   const [inst, setInst] = useState("");
 
   useEffect(() => {
-    if (target) { setTimes(1); setInst(""); }
+    if (target) {
+      setTimes(1);
+      setInst("");
+    }
   }, [target]);
 
   return (
@@ -371,7 +465,9 @@ function AddDialog({
               {t("times_per_day")}
             </Label>
             <Input
-              type="number" min={1} max={12}
+              type="number"
+              min={1}
+              max={12}
               value={times}
               onChange={(e) => setTimes(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
               className="mono h-11"
@@ -391,7 +487,9 @@ function AddDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t("cancel")}</Button>
+          <Button variant="outline" onClick={onClose}>
+            {t("cancel")}
+          </Button>
           <Button onClick={() => onSave({ times_per_day: times, instructions: inst })}>
             {t("save")}
           </Button>

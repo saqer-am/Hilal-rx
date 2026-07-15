@@ -54,7 +54,7 @@ export interface MedicineSearchResult {
   form?: string;
   strengths?: string[];
   food_guidance?: string;
-  verification_status: "VERIFIED" | "PHARMACIST_VERIFY" | string;
+  verification_status: "VERIFIED" | "SOURCE_REVIEWED" | "PHARMACIST_VERIFY" | string;
   solver_eligible: boolean;
   solver_profile_id?: string | null;
   catalogue_source?: string;
@@ -143,7 +143,6 @@ export interface PrescanResponse {
   proposed_schedule?: ScheduleDay[];
 }
 
-
 export interface CaseResponse {
   case_id: string;
   status: string;
@@ -178,21 +177,16 @@ interface ScanBody {
 export const api = {
   cities: () => j<City[]>("/api/cities"),
   methods: () => j<string[]>("/api/methods"),
-  calibrationPreview: (
-    calibration: Calibration,
-    start_date: string,
-    days: number,
-  ) =>
-    j<CalibrationPreview>(
-      `/api/calibration/preview?start_date=${start_date}&days=${days}`,
-      { method: "POST", body: JSON.stringify({ calibration }) },
-    ),
+  calibrationPreview: (calibration: Calibration, start_date: string, days: number) =>
+    j<CalibrationPreview>(`/api/calibration/preview?start_date=${start_date}&days=${days}`, {
+      method: "POST",
+      body: JSON.stringify({ calibration }),
+    }),
   searchMedicines: (q: string) =>
     j<{ results: MedicineSearchResult[]; count: number }>(
       `/api/medicines/search?q=${encodeURIComponent(q)}&limit=10`,
     ),
-  clinical: (id: string) =>
-    j<ClinicalDoc>(`/api/medicines/${encodeURIComponent(id)}/clinical`),
+  clinical: (id: string) => j<ClinicalDoc>(`/api/medicines/${encodeURIComponent(id)}/clinical`),
   prescan: (body: ScanBody) =>
     j<PrescanResponse>("/api/prescan", { method: "POST", body: JSON.stringify(body) }),
   createCase: (body: ScanBody) =>

@@ -19,9 +19,7 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="mono text-7xl font-semibold text-primary">404</h1>
-        <p className="mt-4 text-sm text-muted-foreground">
-          This page doesn't exist.
-        </p>
+        <p className="mt-4 text-sm text-muted-foreground">This page doesn't exist.</p>
         <div className="mt-6">
           <Link
             to="/"
@@ -50,7 +48,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
-            onClick={() => { router.invalidate(); reset(); }}
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             Try again
@@ -67,9 +68,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "HILAL Rx — Fasting-aware medication scheduling" },
-      { name: "description", content: "HILAL Rx helps patients on medication plan their Ramadan safely, using verified SmPC data and real prayer-time windows." },
+      {
+        name: "description",
+        content:
+          "HILAL Rx helps patients on medication plan their Ramadan safely, using verified SmPC data and real prayer-time windows.",
+      },
       { property: "og:title", content: "HILAL Rx" },
-      { property: "og:description", content: "Fasting-aware medication scheduling built for hospital pharmacists." },
+      {
+        property: "og:description",
+        content: "Fasting-aware medication scheduling built for hospital pharmacists.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -93,7 +101,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <head><HeadContent /></head>
+      <head>
+        <HeadContent />
+      </head>
       <body>
         {children}
         <Scripts />

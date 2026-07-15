@@ -17,7 +17,10 @@ export const Route = createFileRoute("/result")({
   head: () => ({
     meta: [
       { title: "Fast check — HILAL Rx" },
-      { name: "description", content: "Prescan of your regimen against the fasting eating window." },
+      {
+        name: "description",
+        content: "Prescan of your regimen against the fasting eating window.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -84,9 +87,7 @@ function ResultPage() {
       <Advisory text={p.advisory} />
       <Escalations items={p.escalations} prominent={status !== "FITS"} />
 
-      {p.referral_recommended && (
-        <SendToPharmacist body={scanBody} primary={status === "TIGHT"} />
-      )}
+      {p.referral_recommended && <SendToPharmacist body={scanBody} primary={status === "TIGHT"} />}
 
       <DemoWarning text={p.demo_warning} />
     </div>
@@ -131,9 +132,7 @@ function doseName(d: ScheduleDose) {
 function ScheduleView({ days }: { days: ScheduleDay[] }) {
   const { t } = useI18n();
   if (days.length === 0) {
-    return (
-      <p className="mono text-xs text-muted-foreground">{t("result_schedule_none")}</p>
-    );
+    return <p className="mono text-xs text-muted-foreground">{t("result_schedule_none")}</p>;
   }
   return (
     <div className="space-y-3">
@@ -379,11 +378,7 @@ function SendToPharmacist({
           </Button>
         </div>
       )}
-      {mut.error && (
-        <p className="mono text-xs text-destructive">
-          {(mut.error as Error).message}
-        </p>
-      )}
+      {mut.error && <p className="mono text-xs text-destructive">{(mut.error as Error).message}</p>}
     </section>
   );
 }

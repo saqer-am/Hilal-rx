@@ -27,21 +27,19 @@ const dict = {
     minutes: "minutes",
     min: "min",
     what_taking: "What are you taking?",
-    what_taking_sub:
-      "Enter exactly what you were prescribed. HILAL never changes a dose.",
+    what_taking_sub: "Enter exactly what you were prescribed. HILAL never changes a dose.",
     search_placeholder: "Search medicines…",
     verified: "VERIFIED",
+    source_reviewed: "SOURCE REVIEWED",
     pharmacist_verify: "PHARMACIST VERIFY",
     solver_ok: "Schedulable",
     solver_no: "Reference only — not yet pharmacist-verified for scheduling",
-    ref_note:
-      "Reference information from the manufacturer's SmPC. Not personal advice.",
+    ref_note: "Reference information from the manufacturer's SmPC. Not personal advice.",
     view_source: "eMC SmPC source",
     reviewed: "Reviewed",
     add_to_list: "Add to my list",
     add_dialog_title: "What did your doctor tell you?",
-    add_dialog_sub:
-      "HILAL is recording your prescription, not generating one.",
+    add_dialog_sub: "HILAL is recording your prescription, not generating one.",
     times_per_day: "How many times a day",
     instructions: "Any instructions (with food, empty stomach, at night…)",
     cancel: "Cancel",
@@ -98,8 +96,6 @@ const dict = {
     demo_pharmacist: "Needs a pharmacist",
     demo_impossible: "Cannot fit while fasting",
     ref_only_no_schedule: "Reference only — not yet available for scheduling.",
-
-
   },
   ar: {
     brand: "هلال Rx",
@@ -107,8 +103,7 @@ const dict = {
     nav_calibrate: "المعايرة",
     nav_medicines: "الأدوية",
     set_once: "اضبط هذا مرة واحدة.",
-    set_once_sub:
-      "يحسب هلال نافذة الإفطار لكل يوم من الصيام. لن تُدخل وقت صلاة أبداً.",
+    set_once_sub: "يحسب هلال نافذة الإفطار لكل يوم من الصيام. لن تُدخل وقت صلاة أبداً.",
     city: "المدينة",
     method: "طريقة الحساب",
     mosque_differ: "هل يختلف مسجدك؟",
@@ -125,15 +120,14 @@ const dict = {
     minutes: "دقيقة",
     min: "د",
     what_taking: "ماذا تتناول؟",
-    what_taking_sub:
-      "أدخل ما وُصف لك بالضبط. هلال لا يغيّر أي جرعة.",
+    what_taking_sub: "أدخل ما وُصف لك بالضبط. هلال لا يغيّر أي جرعة.",
     search_placeholder: "ابحث عن دواء…",
     verified: "مُعتمد",
+    source_reviewed: "تمت مراجعة المصدر",
     pharmacist_verify: "يحتاج مراجعة صيدلي",
     solver_ok: "قابل للجدولة",
     solver_no: "مرجعي فقط — لم يُعتمد بعد من صيدلي للجدولة",
-    ref_note:
-      "معلومات مرجعية من نشرة الشركة المصنّعة (SmPC). ليست نصيحة شخصية.",
+    ref_note: "معلومات مرجعية من نشرة الشركة المصنّعة (SmPC). ليست نصيحة شخصية.",
     view_source: "مصدر eMC SmPC",
     reviewed: "تاريخ المراجعة",
     add_to_list: "أضف إلى قائمتي",
@@ -156,8 +150,7 @@ const dict = {
     result_a_sub: "جميع الأيام الـ{n} قابلة للجدولة دون أي تغيير في وصفتك.",
     result_tightest: "أقصر يوم",
     result_window: "نافذة الأكل",
-    result_draft_banner:
-      "مسودة — لم تُعتمد. لن تُعرض أي أوقات دواء إلا بعد مراجعة صيدلي.",
+    result_draft_banner: "مسودة — لم تُعتمد. لن تُعرض أي أوقات دواء إلا بعد مراجعة صيدلي.",
     result_constraints: "قيود كل دواء",
 
     result_b_title: "وصفتك لا تغطي كامل أيام الصيام.",
@@ -195,8 +188,6 @@ const dict = {
     demo_pharmacist: "يحتاج صيدلي",
     demo_impossible: "لا يمكن مع الصيام",
     ref_only_no_schedule: "مرجعي فقط — غير متاح للجدولة بعد.",
-
-
   },
 } as const;
 
@@ -212,8 +203,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
-    const saved = (typeof window !== "undefined" &&
-      (localStorage.getItem("hilal.lang") as Lang | null)) || null;
+    const saved =
+      (typeof window !== "undefined" && (localStorage.getItem("hilal.lang") as Lang | null)) ||
+      null;
     if (saved === "ar" || saved === "en") setLangState(saved);
   }, []);
 
@@ -227,11 +219,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLangState(l);
     try {
       localStorage.setItem("hilal.lang", l);
-    } catch {}
+    } catch {
+      // Language still changes for this session when browser storage is unavailable.
+    }
   };
 
   const t = (k: Key, vars?: Record<string, string | number>) => {
-    let s: string = (dict[lang] as Record<string, string>)[k] ?? (dict.en as Record<string, string>)[k] ?? k;
+    let s: string =
+      (dict[lang] as Record<string, string>)[k] ?? (dict.en as Record<string, string>)[k] ?? k;
     if (vars) for (const [key, val] of Object.entries(vars)) s = s.replace(`{${key}}`, String(val));
     return s;
   };

@@ -5,22 +5,28 @@ import { api } from "@/lib/api";
 import { useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import {
-  Collapsible, CollapsibleContent, CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Calibrate — HILAL Rx" },
-      { name: "description", content: "Set your city, calculation method and mosque offsets. HILAL derives every day's eating window from this." },
+      {
+        name: "description",
+        content:
+          "Set your city, calculation method and mosque offsets. HILAL derives every day's eating window from this.",
+      },
     ],
   }),
   component: Calibrate,
@@ -38,7 +44,8 @@ function Sparkline({ values }: { values: number[] }) {
     const min = Math.min(...values);
     const max = Math.max(...values);
     const range = max - min || 1;
-    const w = 320, h = 56;
+    const w = 320,
+      h = 56;
     return values
       .map((v, i) => {
         const x = (i / (values.length - 1)) * w;
@@ -58,10 +65,7 @@ function Sparkline({ values }: { values: number[] }) {
 function Calibrate() {
   const { t } = useI18n();
   const nav = useNavigate();
-  const {
-    calibration, start_date, days,
-    setCalibration, setStartDate, setDays,
-  } = useApp();
+  const { calibration, start_date, days, setCalibration, setStartDate, setDays } = useApp();
 
   const cities = useQuery({ queryKey: ["cities"], queryFn: api.cities });
   const methods = useQuery({ queryKey: ["methods"], queryFn: api.methods });
@@ -101,7 +105,9 @@ function Calibrate() {
               });
             }}
           >
-            <SelectTrigger className="h-11 bg-card"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 bg-card">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               {cities.data?.map((c) => (
                 <SelectItem key={c.city} value={c.city}>
@@ -119,14 +125,15 @@ function Calibrate() {
           <Label className="mono text-xs uppercase tracking-widest text-muted-foreground">
             {t("method")}
           </Label>
-          <Select
-            value={calibration.method}
-            onValueChange={(v) => setCalibration({ method: v })}
-          >
-            <SelectTrigger className="h-11 bg-card"><SelectValue /></SelectTrigger>
+          <Select value={calibration.method} onValueChange={(v) => setCalibration({ method: v })}>
+            <SelectTrigger className="h-11 bg-card">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               {methods.data?.map((m) => (
-                <SelectItem key={m} value={m} className="mono">{m}</SelectItem>
+                <SelectItem key={m} value={m} className="mono">
+                  {m}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -162,7 +169,9 @@ function Calibrate() {
       <Collapsible open={openOffsets} onOpenChange={setOpenOffsets}>
         <CollapsibleTrigger className="hairline flex w-full items-center justify-between rounded-md bg-card/60 px-4 py-3 text-sm">
           <span>{t("mosque_differ")}</span>
-          <ChevronDown className={`h-4 w-4 transition-transform ${openOffsets ? "rotate-180" : ""}`} />
+          <ChevronDown
+            className={`h-4 w-4 transition-transform ${openOffsets ? "rotate-180" : ""}`}
+          />
         </CollapsibleTrigger>
         <CollapsibleContent className="hairline mt-2 space-y-6 rounded-md bg-card/40 p-5">
           {(["fajr_offset_min", "maghrib_offset_min"] as const).map((key) => (
@@ -177,7 +186,9 @@ function Calibrate() {
                 </span>
               </div>
               <Slider
-                min={-60} max={60} step={1}
+                min={-60}
+                max={60}
+                step={1}
                 value={[calibration[key]]}
                 onValueChange={([v]) => setCalibration({ [key]: v } as never)}
               />

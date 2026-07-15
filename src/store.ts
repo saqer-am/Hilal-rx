@@ -44,19 +44,15 @@ export const useApp = create<State>()(
       days: 30,
       medicines: [],
       demoIds: null,
-      setCalibration: (c) =>
-        set((s) => ({ calibration: { ...s.calibration, ...c } })),
+      setCalibration: (c) => set((s) => ({ calibration: { ...s.calibration, ...c } })),
       setStartDate: (d) => set({ start_date: d }),
       setDays: (n) => set({ days: n }),
       setDemoIds: (ids) => set({ demoIds: ids }),
       addMedicine: (m) =>
         set((s) => ({
-          medicines: s.medicines.some((x) => x.id === m.id)
-            ? s.medicines
-            : [...s.medicines, m],
+          medicines: s.medicines.some((x) => x.id === m.id) ? s.medicines : [...s.medicines, m],
         })),
-      removeMedicine: (id) =>
-        set((s) => ({ medicines: s.medicines.filter((m) => m.id !== id) })),
+      removeMedicine: (id) => set((s) => ({ medicines: s.medicines.filter((m) => m.id !== id) })),
     }),
     { name: "hilal.app" },
   ),
