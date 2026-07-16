@@ -4,14 +4,12 @@ import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  Binary,
   BrainCircuit,
   Camera,
   Check,
   CheckCircle2,
   ClipboardCheck,
   FileText,
-  Languages,
   Loader2,
   Plane,
   RotateCcw,
@@ -21,13 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import {
-  api,
-  type ClinicPatientBody,
-  type ClinicQueueItem,
-  type MirrorManifest,
-  type RoutineInput,
-} from "@/lib/api";
+import { api, type ClinicPatientBody, type ClinicQueueItem, type MirrorManifest } from "@/lib/api";
 import { useApp } from "@/store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -35,12 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  JourneyTwinPanel,
-  LiveRescuePanel,
-  TeachBackPanel,
-} from "@/components/intelligence/advanced-panels";
+import { JourneyTwinPanel, LiveRescuePanel } from "@/components/intelligence/advanced-panels";
 import {
   Select,
   SelectContent,
@@ -55,8 +42,7 @@ export const Route = createFileRoute("/intelligence")({
       { title: "Intelligence workspace - HILAL Rx" },
       {
         name: "description",
-        content:
-          "Prescription mirroring, resilience analysis, live recovery, journey auditing, and teach-back.",
+        content: "Prescription mirroring, live schedule recovery, and time-zone interval auditing.",
       },
     ],
   }),
@@ -112,7 +98,7 @@ function IntelligenceWorkspace() {
               <div>
                 <h1 className="text-2xl font-bold text-white md:text-3xl">HILAL Intelligence</h1>
                 <p className="mt-1 text-sm text-primary-foreground/60">
-                  Five specialist workflows, one auditable decision layer
+                  Three specialist workflows, one auditable decision layer
                 </p>
               </div>
             </div>
@@ -123,23 +109,18 @@ function IntelligenceWorkspace() {
               value={status.data?.rx_mirror.photo_provider_configured ? "Vision" : "Typed"}
               tone={status.data?.rx_mirror.photo_provider_configured ? "good" : "warn"}
             />
-            <HeaderMetric label="Engines" value="05" tone="cyan" />
+            <HeaderMetric label="Engines" value="04" tone="cyan" />
             <HeaderMetric label="Batch" value="100" tone="good" />
           </div>
         </div>
       </header>
 
       <Tabs defaultValue="mirror" className="space-y-5">
-        <TabsList className="instrument-panel grid h-auto w-full min-w-0 grid-cols-2 overflow-hidden rounded-lg bg-card p-1.5 sm:grid-cols-5">
+        <TabsList className="instrument-panel grid h-auto w-full min-w-0 grid-cols-3 overflow-hidden rounded-lg bg-card p-1.5">
           <TabsTrigger value="mirror" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <ScanLine className="h-4 w-4" />
             <span className="hidden sm:inline">Rx Mirror</span>
             <span className="sm:hidden">Mirror</span>
-          </TabsTrigger>
-          <TabsTrigger value="twin" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
-            <Binary className="h-4 w-4" />
-            <span className="hidden sm:inline">Resilience Twin</span>
-            <span className="sm:hidden">Twin</span>
           </TabsTrigger>
           <TabsTrigger value="rescue" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <RotateCcw className="h-4 w-4" />
@@ -151,27 +132,16 @@ function IntelligenceWorkspace() {
             <span className="hidden lg:inline">Journey Twin</span>
             <span className="lg:hidden">Journey</span>
           </TabsTrigger>
-          <TabsTrigger value="teach-back" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
-            <Languages className="h-4 w-4" />
-            <span className="hidden lg:inline">Teach-Back</span>
-            <span className="lg:hidden">Teach</span>
-          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="mirror" className="mt-0">
           <MirrorPanel photoReady={status.data?.rx_mirror.photo_provider_configured ?? false} />
-        </TabsContent>
-        <TabsContent value="twin" className="mt-0">
-          <TwinPanel />
         </TabsContent>
         <TabsContent value="rescue" className="mt-0">
           <LiveRescuePanel />
         </TabsContent>
         <TabsContent value="journey" className="mt-0">
           <JourneyTwinPanel />
-        </TabsContent>
-        <TabsContent value="teach-back" className="mt-0">
-          <TeachBackPanel />
         </TabsContent>
       </Tabs>
     </div>
@@ -451,201 +421,6 @@ function MirrorPanel({ photoReady }: { photoReady: boolean }) {
   );
 }
 
-function TwinPanel() {
-  const { calibration, start_date, days, demoIds, medicines } = useApp();
-  const [text, setText] = useState(
-    "I eat 20 minutes after iftar, finish suhoor 25 minutes before fajr, and vary by plus or minus 10 minutes.",
-  );
-  const [routine, setRoutine] = useState<RoutineInput | null>(null);
-  const ids = useMemo(
-    () =>
-      demoIds ??
-      medicines.flatMap((medicine) =>
-        medicine.solver_eligible && medicine.solver_profile_id ? [medicine.solver_profile_id] : [],
-      ),
-    [demoIds, medicines],
-  );
-  const activeIds = ids.length ? ids : ["metformin_500_bd", "atorvastatin_20_od"];
-
-  const parse = useMutation({
-    mutationFn: api.parseRoutine,
-    onSuccess: (result) => setRoutine(result.routine),
-  });
-  const scan = useMutation({
-    mutationFn: () =>
-      api.resilienceScan({
-        calibration,
-        start_date,
-        days,
-        medication_ids: activeIds,
-        demo_mode: activeIds.some((id) => id.startsWith("demo_")),
-        routine: { ...routine!, confirmed: true },
-      }),
-  });
-
-  return (
-    <section className="hairline rounded-md bg-card">
-      <div className="grid md:grid-cols-[0.82fr_1.48fr]">
-        <div className="space-y-5 border-b border-border p-5 md:border-b-0 md:border-e">
-          <div>
-            <div className="mono text-[10px] uppercase text-muted-foreground">
-              Confirmed routine
-            </div>
-            <h2 className="mt-1 text-lg font-semibold">Stress the schedule</h2>
-          </div>
-          <Textarea
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            className="min-h-32 bg-background text-sm leading-6"
-          />
-          <Button variant="outline" onClick={() => parse.mutate(text)} disabled={parse.isPending}>
-            {parse.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Binary className="h-4 w-4" />
-            )}
-            Parse routine
-          </Button>
-
-          {routine && (
-            <div className="grid grid-cols-3 gap-2 border-t border-border pt-5">
-              <NumberField
-                label="After iftar"
-                value={routine.iftar_delay_min}
-                onChange={(value) => setRoutine({ ...routine, iftar_delay_min: value })}
-              />
-              <NumberField
-                label="Before fajr"
-                value={routine.suhoor_advance_min}
-                onChange={(value) => setRoutine({ ...routine, suhoor_advance_min: value })}
-              />
-              <NumberField
-                label="Variability"
-                value={routine.variability_min}
-                onChange={(value) => setRoutine({ ...routine, variability_min: value })}
-              />
-              <label className="col-span-3 mt-2 flex items-start gap-2 text-xs text-muted-foreground">
-                <Checkbox checked onCheckedChange={() => undefined} />I confirm these numeric
-                assumptions for this simulation.
-              </label>
-            </div>
-          )}
-
-          <div className="border-t border-border pt-5">
-            <div className="mono mb-2 text-[10px] uppercase text-muted-foreground">
-              Regimen under test
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {activeIds.map((id) => (
-                <span
-                  key={id}
-                  className="mono rounded-sm bg-muted px-2 py-1 text-[10px] text-muted-foreground"
-                >
-                  {id}
-                </span>
-              ))}
-            </div>
-          </div>
-          <Button
-            onClick={() => scan.mutate()}
-            disabled={!routine || scan.isPending}
-            className="w-full"
-          >
-            {scan.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ShieldCheck className="h-4 w-4" />
-            )}
-            Run resilience twin
-          </Button>
-        </div>
-
-        <div className="p-5">
-          {!scan.data ? (
-            <EmptyState
-              icon={ShieldCheck}
-              title="No stress test yet"
-              body="Confirm the routine assumptions to measure the exact timing buffer on every day."
-            />
-          ) : (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4 border-b border-border pb-5 sm:grid-cols-4">
-                <Stat
-                  label="Robust"
-                  value={`${scan.data.robust_days} / ${scan.data.total_days}`}
-                  tone="good"
-                />
-                <Stat label="Fragile" value={String(scan.data.fragile_days)} tone="warn" />
-                <Stat label="Impossible" value={String(scan.data.impossible_days)} tone="bad" />
-                <Stat
-                  label="Smallest buffer"
-                  value={
-                    scan.data.smallest_expected_buffer_min === null
-                      ? "None"
-                      : `${scan.data.smallest_expected_buffer_min} min`
-                  }
-                />
-              </div>
-
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold">Month survival map</h3>
-                  <span className="mono text-[10px] text-muted-foreground">
-                    {scan.data.scenarios_evaluated.toLocaleString()} deterministic scenarios
-                  </span>
-                </div>
-                <div className="mt-3 grid grid-cols-7 gap-1.5 sm:grid-cols-10">
-                  {scan.data.calendar.map((day) => (
-                    <div
-                      key={day.day_index}
-                      title={`Day ${day.day_index}: ${day.classification}, tolerance ${day.max_window_loss_min ?? 0} min`}
-                      className={cn(
-                        "mono flex aspect-square items-center justify-center rounded-sm border text-[10px]",
-                        day.classification === "ROBUST" &&
-                          "border-[color:var(--verified)]/30 bg-[color:var(--verified)]/10 text-[color:var(--verified)]",
-                        day.classification === "FRAGILE" &&
-                          "border-[color:var(--warn)]/40 bg-[color:var(--warn)]/10 text-[color:var(--warn)]",
-                        day.classification === "IMPOSSIBLE" &&
-                          "border-destructive/30 bg-destructive/10 text-destructive",
-                      )}
-                    >
-                      {day.day_index}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Boundary
-                  label="Expected loss"
-                  value={scan.data.routine.iftar_delay_min + scan.data.routine.suhoor_advance_min}
-                />
-                <Boundary
-                  label="Worst-case loss"
-                  value={
-                    scan.data.routine.iftar_delay_min +
-                    scan.data.routine.suhoor_advance_min +
-                    2 * scan.data.routine.variability_min
-                  }
-                />
-                <Boundary
-                  label="First non-robust day"
-                  value={scan.data.first_fragile_day}
-                  suffix=""
-                />
-              </div>
-              <p className="border-s-2 border-primary/30 ps-3 text-xs leading-5 text-muted-foreground">
-                {scan.data.notice}
-              </p>
-            </div>
-          )}
-          {(parse.error || scan.error) && <ErrorStrip error={parse.error || scan.error} />}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function ClinicPanel({ notificationReady }: { notificationReady: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const patients = useMemo(() => clinicDemoPatients(), []);
@@ -695,17 +470,16 @@ export function ClinicPanel({ notificationReady }: { notificationReady: boolean 
           <EmptyState
             icon={Users}
             title="Queue not generated"
-            body="Run the synthetic clinic to rank clean, fragile, review, and impossible cases using the same month solver."
+            body="Run the synthetic clinic to rank clean, review-required, and impossible cases using the same month solver."
           />
           {(scan.error || notify.error) && <ErrorStrip error={scan.error || notify.error} />}
         </div>
       ) : (
         <div>
-          <div className="grid grid-cols-2 gap-4 border-b border-border p-5 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-4 border-b border-border p-5 sm:grid-cols-4">
             <Stat label="Patients" value={String(scan.data.patients_evaluated)} />
             <Stat label="Impossible" value={String(scan.data.counts.IMPOSSIBLE)} tone="bad" />
             <Stat label="Review" value={String(scan.data.counts.NEEDS_PHARMACIST)} tone="warn" />
-            <Stat label="Fragile" value={String(scan.data.counts.FRAGILE)} tone="warn" />
             <Stat label="Clean" value={String(scan.data.counts.CLEAN)} tone="good" />
           </div>
 
@@ -785,62 +559,11 @@ function Category({ category }: { category: ClinicQueueItem["category"] }) {
         "mono inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[9px] uppercase",
         category === "CLEAN" && "bg-[color:var(--verified)]/10 text-[color:var(--verified)]",
         category === "IMPOSSIBLE" && "bg-destructive/10 text-destructive",
-        (category === "FRAGILE" || category === "NEEDS_PHARMACIST") &&
-          "bg-[color:var(--warn)]/10 text-[color:var(--warn)]",
+        category === "NEEDS_PHARMACIST" && "bg-[color:var(--warn)]/10 text-[color:var(--warn)]",
       )}
     >
       <Icon className="h-3 w-3" /> {category.replaceAll("_", " ")}
     </span>
-  );
-}
-
-function NumberField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <Label className="mono block truncate text-[9px] uppercase text-muted-foreground">
-        {label}
-      </Label>
-      <div className="relative">
-        <Input
-          type="number"
-          min={0}
-          max={180}
-          value={value}
-          onChange={(event) => onChange(Math.max(0, Math.min(180, Number(event.target.value))))}
-          className="mono h-10 bg-background pe-8"
-        />
-        <span className="mono pointer-events-none absolute end-2 top-3 text-[9px] text-muted-foreground">
-          MIN
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function Boundary({
-  label,
-  value,
-  suffix = " min",
-}: {
-  label: string;
-  value: number | null;
-  suffix?: string;
-}) {
-  return (
-    <div className="border-t border-border pt-3">
-      <div className="mono text-[9px] uppercase text-muted-foreground">{label}</div>
-      <div className="mono mt-1 text-sm font-semibold">
-        {value === null ? "None" : `${value}${suffix}`}
-      </div>
-    </div>
   );
 }
 
@@ -904,13 +627,6 @@ function clinicDemoPatients(): ClinicPatientBody[] {
       start_date: "2027-02-07",
       days: 29,
       medication_ids: ["metformin_500_bd", "atorvastatin_20_od"],
-      routine: {
-        iftar_delay_min: 180,
-        suhoor_advance_min: 180,
-        variability_min: 180,
-        confirmed: true,
-        source_text: "Synthetic high-variability routine",
-      },
       demo_mode: true,
     },
     {
@@ -919,14 +635,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
       calibration: riyadh,
       start_date: "2027-02-07",
       days: 29,
-      medication_ids: ["metformin_500_bd", "atorvastatin_20_od"],
-      routine: {
-        iftar_delay_min: 15,
-        suhoor_advance_min: 15,
-        variability_min: 5,
-        confirmed: true,
-        source_text: "Synthetic stable routine",
-      },
+      medication_ids: ["atorvastatin_20_od"],
       demo_mode: true,
     },
   ];

@@ -10,7 +10,12 @@ const steps = [
 
 export function WorkflowRail() {
   const { pathname } = useLocation();
-  if (pathname === "/intelligence" || pathname === "/login" || pathname.startsWith("/pharmacist"))
+  if (
+    pathname === "/intelligence" ||
+    pathname === "/evidence" ||
+    pathname === "/login" ||
+    pathname.startsWith("/pharmacist")
+  )
     return null;
 
   const activeIndex = pathname === "/result" ? 2 : pathname === "/medicines" ? 1 : 0;

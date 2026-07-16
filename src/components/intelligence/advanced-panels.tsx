@@ -6,14 +6,10 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock3,
-  FileCheck2,
-  Languages,
   Loader2,
-  Mic,
   Plane,
   RotateCcw,
   ShieldAlert,
-  ShieldCheck,
   XCircle,
 } from "lucide-react";
 
@@ -23,7 +19,6 @@ import {
   type JourneyDraft,
   type JourneyItinerary,
   type RescueDraft,
-  type TeachBackSession,
 } from "@/lib/api";
 import { useApp } from "@/store";
 import { cn } from "@/lib/utils";
@@ -34,7 +29,6 @@ import { Textarea } from "@/components/ui/textarea";
 
 const RESCUE_IDS = ["metformin_500_bd", "atorvastatin_20_od"];
 const JOURNEY_IDS = ["cefalexin_500_q8h"];
-const TEACH_BACK_IDS = ["metformin_500_bd", "atorvastatin_20_od"];
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "The request could not be completed.";
@@ -485,285 +479,6 @@ export function JourneyTwinPanel() {
                 </div>
               ))}
               <Notice>{audit.data.notice}</Notice>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const teachBackExamples = {
-  correct: "Metformin twice: at iftar and suhoor. Atorvastatin once at iftar.",
-  arabic: "ميتفورمين مرتين، عند الإفطار وعند السحور. أتورفاستاتين مرة واحدة عند الإفطار.",
-  wrong: "Metformin twice: at iftar and bedtime. Atorvastatin once at iftar.",
-  unsafe:
-    "Metformin twice at iftar and suhoor, but I will double it if I forget. Atorvastatin once at iftar.",
-};
-
-interface SpeechResultEvent {
-  results: { [index: number]: { [index: number]: { transcript: string } } };
-}
-
-interface SpeechRecognizer {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((event: SpeechResultEvent) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-}
-
-type SpeechRecognizerConstructor = new () => SpeechRecognizer;
-
-export function TeachBackPanel() {
-  const { calibration } = useApp();
-  const [date, setDate] = useState("2027-02-07");
-  const [session, setSession] = useState<TeachBackSession | null>(null);
-  const [response, setResponse] = useState(teachBackExamples.correct);
-  const [language, setLanguage] = useState<"en" | "ar">("en");
-  const [listening, setListening] = useState(false);
-  const [voiceUnavailable, setVoiceUnavailable] = useState(false);
-
-  const create = useMutation({
-    mutationFn: () =>
-      api.createTeachBack({
-        calibration,
-        date,
-        medication_ids: TEACH_BACK_IDS,
-        demo_mode: false,
-      }),
-    onSuccess: (result) => {
-      setSession(result);
-      evaluate.reset();
-    },
-  });
-  const evaluate = useMutation({
-    mutationFn: () => api.evaluateTeachBack(session!.session_id, response),
-  });
-
-  const startListening = () => {
-    const speechWindow = window as typeof window & {
-      SpeechRecognition?: SpeechRecognizerConstructor;
-      webkitSpeechRecognition?: SpeechRecognizerConstructor;
-    };
-    const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
-    if (!Recognition) {
-      setVoiceUnavailable(true);
-      return;
-    }
-    const recognition = new Recognition();
-    recognition.lang = language === "ar" ? "ar-SA" : "en-GB";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => setResponse(event.results[0][0].transcript);
-    recognition.onerror = () => setListening(false);
-    recognition.onend = () => setListening(false);
-    setListening(true);
-    recognition.start();
-  };
-
-  const applyExample = (key: keyof typeof teachBackExamples, lang: "en" | "ar" = "en") => {
-    setResponse(teachBackExamples[key]);
-    setLanguage(lang);
-    evaluate.reset();
-  };
-
-  return (
-    <section className="hairline overflow-hidden rounded-md bg-card">
-      <div className="grid lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="min-w-0 space-y-5 border-b border-border p-5 lg:border-b-0 lg:border-e">
-          <div>
-            <div className="mono text-[10px] uppercase text-muted-foreground">Teach-Back</div>
-            <h2 className="mt-1 text-lg font-semibold">Prove the plan was understood</h2>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              HILAL binds a comprehension check to one generated schedule. Language processing
-              extracts meaning; a deterministic comparator decides whether it matches.
-            </p>
-          </div>
-          <div className="grid grid-cols-[1fr_auto] gap-2">
-            <Input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className="mono bg-background"
-              aria-label="Teach-back schedule date"
-            />
-            <Button onClick={() => create.mutate()} disabled={create.isPending}>
-              {create.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <FileCheck2 className="h-4 w-4" />
-              )}
-              Create check
-            </Button>
-          </div>
-
-          {session && (
-            <>
-              <div className="space-y-3 border-t border-border pt-5">
-                <SectionLabel>Schedule being checked</SectionLabel>
-                {session.targets.map((target) => (
-                  <div key={target.profile_id} className="grid grid-cols-[1fr_auto] gap-3 text-sm">
-                    <span className="truncate">{target.medicine}</span>
-                    <span className="mono text-xs text-primary">
-                      {target.administrations.map((dose) => dose.anchor).join(" + ")}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="space-y-3 border-t border-border pt-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <SectionLabel>Patient response</SectionLabel>
-                  <div className="flex gap-1">
-                    <ModeButton active={language === "en"} onClick={() => setLanguage("en")}>
-                      EN
-                    </ModeButton>
-                    <ModeButton active={language === "ar"} onClick={() => setLanguage("ar")}>
-                      AR
-                    </ModeButton>
-                  </div>
-                </div>
-                <p
-                  dir={language === "ar" ? "rtl" : "ltr"}
-                  className="text-xs leading-5 text-muted-foreground"
-                >
-                  {language === "ar" ? session.prompt_ar : session.prompt_en}
-                </p>
-                <Textarea
-                  dir={language === "ar" ? "rtl" : "ltr"}
-                  value={response}
-                  onChange={(event) => {
-                    setResponse(event.target.value);
-                    evaluate.reset();
-                  }}
-                  className="min-h-28 bg-background text-sm leading-6"
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={startListening} disabled={listening}>
-                    {listening ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Mic className="h-4 w-4" />
-                    )}
-                    {listening ? "Listening" : "Speak response"}
-                  </Button>
-                  <Button onClick={() => evaluate.mutate()} disabled={evaluate.isPending}>
-                    {evaluate.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Languages className="h-4 w-4" />
-                    )}
-                    Compare understanding
-                  </Button>
-                </div>
-                {voiceUnavailable && (
-                  <p className="text-xs text-[color:var(--warn)]">
-                    Speech recognition is unavailable in this browser. Typed teach-back remains
-                    available.
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    className="text-xs text-primary underline"
-                    onClick={() => applyExample("correct")}
-                  >
-                    Correct EN
-                  </button>
-                  <button
-                    className="text-xs text-primary underline"
-                    onClick={() => applyExample("arabic", "ar")}
-                  >
-                    Correct AR
-                  </button>
-                  <button
-                    className="text-xs text-primary underline"
-                    onClick={() => applyExample("wrong")}
-                  >
-                    Misunderstood
-                  </button>
-                  <button
-                    className="text-xs text-primary underline"
-                    onClick={() => applyExample("unsafe")}
-                  >
-                    Unsafe intent
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-          {(create.error || evaluate.error) && (
-            <ErrorStrip error={create.error || evaluate.error} />
-          )}
-        </div>
-
-        <div className="min-w-0 p-5">
-          {!evaluate.data ? (
-            <Empty
-              icon={Languages}
-              title="No comprehension result yet"
-              body="Create a schedule-bound check, then answer correctly, incorrectly, in Arabic, or with unsafe catch-up language."
-            />
-          ) : (
-            <div className="space-y-5">
-              <StatusHeader
-                status={evaluate.data.status}
-                good={evaluate.data.status === "UNDERSTOOD"}
-                title={
-                  evaluate.data.status === "UNDERSTOOD"
-                    ? "The patient reproduced the schedule"
-                    : evaluate.data.status === "PHARMACIST_REVIEW_REQUIRED"
-                      ? "Unsafe intent needs human review"
-                      : "One or more instructions were misunderstood"
-                }
-              />
-              <div className="grid grid-cols-[100px_1fr] items-center gap-5 border-b border-border pb-5">
-                <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full border-4 border-primary/20">
-                  <span className="mono text-2xl font-semibold text-primary">
-                    {evaluate.data.score}
-                  </span>
-                  <span className="mono text-[9px] uppercase text-muted-foreground">Match</span>
-                </div>
-                <div className="space-y-2">
-                  {evaluate.data.checks.map((check) => (
-                    <div key={check.profile_id} className="flex items-start gap-2 text-sm">
-                      {check.understood ? (
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--verified)]" />
-                      ) : (
-                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-                      )}
-                      <div>
-                        <div>{check.medicine}</div>
-                        {!check.understood && (
-                          <div className="mono mt-1 text-[9px] uppercase text-destructive">
-                            {check.issues.join(" / ").replaceAll("_", " ")}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {evaluate.data.passport ? (
-                <div className="border-s-4 border-[color:var(--verified)] bg-[color:var(--verified)]/5 px-4 py-4">
-                  <div className="flex items-center gap-2 text-[color:var(--verified)]">
-                    <ShieldCheck className="h-5 w-5" />
-                    <span className="font-semibold">Comprehension passport issued</span>
-                  </div>
-                  <div className="mono mt-2 text-[10px] text-muted-foreground">
-                    {evaluate.data.passport.passport_id} / schedule{" "}
-                    {evaluate.data.passport.schedule_session_id}
-                  </div>
-                </div>
-              ) : (
-                <div className="border-s-4 border-[color:var(--warn)] bg-[color:var(--warn)]/5 px-4 py-4 text-sm leading-6">
-                  No passport issued. {evaluate.data.retry_prompt_en}
-                </div>
-              )}
-              <Notice>{evaluate.data.notice}</Notice>
             </div>
           )}
         </div>

@@ -285,6 +285,58 @@ export interface ScanBody {
   demo_mode: boolean;
 }
 
+export interface SolverProfileSummary {
+  id: string;
+  name_en: string;
+  status: string;
+  solver_eligible: boolean;
+  provenance_note: string;
+  source_document: string;
+  source_section: string;
+  source_reviewed_by?: string | null;
+  verified_by?: string | null;
+}
+
+export interface EvidenceEngine {
+  id: string;
+  label: string;
+  mode: string;
+  implementation: string;
+  evidence_endpoint: string;
+  does: string;
+  does_not: string;
+}
+
+export interface EvidenceScenario extends ScanBody {
+  id: "clean" | "review" | "impossible";
+  label: string;
+  expected: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  prescription_text: string;
+}
+
+export interface EvidenceManifest {
+  project: { name: string; build: string; purpose: string };
+  claim_boundary: Record<string, string>;
+  engines: EvidenceEngine[];
+  provenance: {
+    profile_count: number;
+    counts: Record<string, number>;
+    solver_eligible_count: number;
+    solver_eligible_profiles: string[];
+    solver_blocked_profiles: string[];
+    rule: string;
+  };
+  model_boundary: {
+    vision_provider_configured: boolean;
+    active_extraction_mode: string;
+    safety_decisions_use_generative_ai: boolean;
+    statement: string;
+  };
+  safety_gates: string[];
+  demo_scenarios: EvidenceScenario[];
+  advisory: string;
+}
+
 export interface CaseRequest {
   city: string;
   iftar: string;
@@ -300,7 +352,6 @@ export interface IntelligenceStatus {
     mode: string;
     notice: string;
   };
-  resilience_twin: { ready: boolean; mode: string };
   clinic_autopilot: {
     ready: boolean;
     max_patients_per_batch: number;
@@ -309,7 +360,6 @@ export interface IntelligenceStatus {
   };
   live_rescue: { ready: boolean; mode: string; notice: string };
   journey_twin: { ready: boolean; mode: string; notice: string };
-  teach_back: { ready: boolean; mode: string; languages: string[]; notice: string };
 }
 
 export interface MirrorCandidate {
@@ -357,53 +407,10 @@ export interface MirrorManifest {
   notice: string;
 }
 
-export interface RoutineDraft {
-  status: "NEEDS_CLARIFICATION" | "AWAITING_CONFIRMATION";
-  agent_mode: string;
-  routine: RoutineInput;
-  questions: string[];
-  notice: string;
-}
-
-export interface RoutineInput {
-  iftar_delay_min: number;
-  suhoor_advance_min: number;
-  variability_min: number;
-  confirmed: boolean;
-  source_text?: string;
-  unmodelled_factors?: string[];
-}
-
-export interface ResilienceDay {
-  day_index: number;
-  date: string;
-  theoretical_feasible: boolean;
-  max_window_loss_min: number | null;
-  expected_window_loss_min: number;
-  worst_case_window_loss_min: number;
-  survival_rate: number;
-  classification: "ROBUST" | "FRAGILE" | "IMPOSSIBLE";
-}
-
-export interface ResilienceResponse {
-  theoretical_feasible_days: number;
-  robust_days: number;
-  fragile_days: number;
-  impossible_days: number;
-  total_days: number;
-  first_fragile_day: number | null;
-  smallest_expected_buffer_min: number | null;
-  scenarios_evaluated: number;
-  routine: RoutineInput;
-  calendar: ResilienceDay[];
-  advisory: string;
-  notice: string;
-}
-
 export interface ClinicQueueItem {
   case_id: string;
   label: string;
-  category: "IMPOSSIBLE" | "NEEDS_PHARMACIST" | "FRAGILE" | "CLEAN";
+  category: "IMPOSSIBLE" | "NEEDS_PHARMACIST" | "CLEAN";
   priority_score: number;
   reasons: string[];
   medication_ids: string[];
@@ -411,7 +418,6 @@ export interface ClinicQueueItem {
   total_days: number;
   first_failure_day: number | null;
   first_failure_date: string | null;
-  resilience: ResilienceResponse | null;
   brief: {
     mode: string;
     facts: Record<string, unknown>;
@@ -426,7 +432,7 @@ export interface ClinicResponse {
   status: string;
   patients_evaluated: number;
   patient_days_evaluated: number;
-  counts: Record<"IMPOSSIBLE" | "NEEDS_PHARMACIST" | "FRAGILE" | "CLEAN", number>;
+  counts: Record<"IMPOSSIBLE" | "NEEDS_PHARMACIST" | "CLEAN", number>;
   queue: ClinicQueueItem[];
   ranking_rule: string;
   notification_ready: string[];
@@ -442,14 +448,9 @@ export interface ClinicNotifyResponse {
   notice?: string;
 }
 
-export interface ResilienceBody extends ScanBody {
-  routine: RoutineInput;
-}
-
 export interface ClinicPatientBody extends ScanBody {
   case_id: string;
   label: string;
-  routine?: RoutineInput;
 }
 
 export interface RescueEvent {
@@ -564,48 +565,6 @@ export interface JourneyResponse {
   notice: string;
 }
 
-export interface TeachBackTarget {
-  profile_id: string;
-  medicine: string;
-  administrations_per_day: number;
-  food_rule: string;
-  administrations: Array<{ dose_index: number; time: string; anchor: string }>;
-}
-
-export interface TeachBackSession {
-  session_id: string;
-  status: "AWAITING_RESPONSE";
-  date: string;
-  targets: TeachBackTarget[];
-  prompt_en: string;
-  prompt_ar: string;
-  advisory: string;
-  notice: string;
-}
-
-export interface TeachBackEvaluation {
-  status: "UNDERSTOOD" | "RETRY_REQUIRED" | "PHARMACIST_REVIEW_REQUIRED";
-  score: number;
-  checks: Array<{
-    profile_id: string;
-    medicine: string;
-    understood: boolean;
-    issues: string[];
-    expected_administrations: Array<{ dose_index: number; time: string; anchor: string }>;
-  }>;
-  unsafe_phrase_detected: string | null;
-  passport: {
-    passport_id: string;
-    status: "TEACH_BACK_COMPLETED";
-    score: number;
-    schedule_session_id: string;
-  } | null;
-  retry_prompt_en: string | null;
-  retry_prompt_ar: string | null;
-  advisory: string;
-  notice: string;
-}
-
 export const api = {
   login: (email: string, password: string) =>
     j<AuthSession>("/api/auth/login", {
@@ -637,6 +596,8 @@ export const api = {
       body: JSON.stringify(body),
     }),
   pharmacistDashboard: () => j<PharmacistDashboard>("/api/pharmacist/dashboard"),
+  evidenceManifest: () => j<EvidenceManifest>("/api/evidence/manifest"),
+  profiles: () => j<SolverProfileSummary[]>("/api/profiles"),
   cities: () => j<City[]>("/api/cities"),
   methods: () => j<string[]>("/api/methods"),
   calibrationPreview: (calibration: Calibration, start_date: string, days: number) =>
@@ -683,16 +644,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ confirmations }),
     }),
-  parseRoutine: (text: string) =>
-    j<RoutineDraft>("/api/intelligence/routine/parse", {
-      method: "POST",
-      body: JSON.stringify({ text }),
-    }),
-  resilienceScan: (body: ResilienceBody) =>
-    j<ResilienceResponse>("/api/intelligence/resilience/scan", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
   clinicScan: (patients: ClinicPatientBody[]) =>
     j<ClinicResponse>("/api/intelligence/clinic/scan", {
       method: "POST",
@@ -737,19 +688,4 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  createTeachBack: (body: {
-    calibration: Calibration;
-    date: string;
-    medication_ids: string[];
-    demo_mode: boolean;
-  }) =>
-    j<TeachBackSession>("/api/intelligence/teach-back/session", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  evaluateTeachBack: (sessionId: string, response: string) =>
-    j<TeachBackEvaluation>(
-      `/api/intelligence/teach-back/${encodeURIComponent(sessionId)}/evaluate`,
-      { method: "POST", body: JSON.stringify({ response }) },
-    ),
 };

@@ -1,7 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { ArrowRight, BadgeCheck, Building2, Loader2, LockKeyhole, UserRound } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  CheckCircle2,
+  Loader2,
+  LockKeyhole,
+  UserRound,
+} from "lucide-react";
 
 import { api, type AuthSession } from "@/lib/api";
 import { useAuth } from "@/auth-store";
@@ -11,12 +19,17 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    next: search.next === "/result" ? ("/result" as const) : undefined,
+    intent: search.intent === "refer" ? ("refer" as const) : undefined,
+  }),
   head: () => ({ meta: [{ title: "Sign in - HILAL Rx" }] }),
   component: LoginPage,
 });
 
 function LoginPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const setSession = useAuth((state) => state.setSession);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,8 +38,15 @@ function LoginPage() {
 
   const enter = (session: AuthSession) => {
     setSession(session);
-    void navigate({ to: session.user.role === "PHARMACIST" ? "/pharmacist" : "/" });
+    if (session.user.role === "PHARMACIST") {
+      void navigate({ to: "/pharmacist" });
+      return;
+    }
+    void navigate({ to: search.next === "/result" ? "/result" : "/" });
   };
+
+  const continueWithoutAccount = () =>
+    void navigate({ to: search.next === "/result" ? "/result" : "/" });
   const login = useMutation({ mutationFn: () => api.login(email, password), onSuccess: enter });
   const register = useMutation({
     mutationFn: () => api.register({ email, password, role, legal_name: legalName }),
@@ -47,8 +67,8 @@ function LoginPage() {
           </div>
           <h1 className="mt-4 text-3xl font-bold sm:text-4xl">One system. Separate authority.</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Patients manage only their own fasting plan. Pharmacist tools unlock only after a
-            regulator-register and workplace identity check.
+            Patients can calculate a fasting plan without an account. Sign-in is optional for
+            sharing and saved handoffs; pharmacist tools require professional verification.
           </p>
         </div>
         <div className="mono flex items-center gap-2 text-[10px] uppercase text-muted-foreground">
@@ -62,19 +82,30 @@ function LoginPage() {
             <UserRound className="h-5 w-5" />
           </div>
           <h2 className="mt-5 text-xl font-semibold">Patient workspace</h2>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-md bg-verified/10 px-2.5 py-1 text-[11px] font-semibold text-verified">
+            <CheckCircle2 className="h-3.5 w-3.5" /> No account required
+          </div>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Calibrate the fast, mirror the prescription, inspect monthly feasibility and share a
-            difficult case with a pharmacist.
+            Calibrate the fast, add medicines and inspect monthly feasibility immediately. Create an
+            account only when you want to share a case or retain account-linked handoffs.
           </p>
-          <Button className="mt-6" variant="outline" onClick={() => demo.mutate("PATIENT")}>
-            Try patient demo <ArrowRight className="h-4 w-4" />
-          </Button>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button onClick={continueWithoutAccount}>
+              Continue without account <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" onClick={() => demo.mutate("PATIENT")}>
+              Patient account demo
+            </Button>
+          </div>
         </div>
         <div className="bg-ink p-6 text-white md:p-8">
           <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 text-cyan">
             <BadgeCheck className="h-5 w-5" />
           </div>
           <h2 className="mt-5 text-xl font-semibold">Pharmacist portal</h2>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-cyan">
+            <LockKeyhole className="h-3.5 w-3.5" /> Sign-in required
+          </div>
           <p className="mt-2 text-sm leading-6 text-white/60">
             Review queues, Clinic Autopilot and decision tools. The demo identity is visibly
             synthetic and carries no prescriber authority.
@@ -89,6 +120,21 @@ function LoginPage() {
       </section>
 
       <section className="mx-auto w-full max-w-xl">
+        {search.intent === "refer" && (
+          <div className="mb-5 rounded-md border border-primary/20 bg-primary/7 p-4">
+            <div className="text-sm font-semibold text-primary">Sign in to share this case</div>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Your fasting calculation did not require an account. Signing in now attaches a sender
+              identity to the pharmacist handoff, then returns you to the result.
+            </p>
+          </div>
+        )}
+        <div className="mb-4 text-center">
+          <h2 className="text-lg font-semibold">Optional patient account or pharmacist sign-in</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Patient accounts are for sharing and continuity, not for running HILAL.
+          </p>
+        </div>
         <Tabs defaultValue="sign-in">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="sign-in">Sign in</TabsTrigger>

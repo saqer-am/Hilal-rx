@@ -78,7 +78,7 @@ function PortalGate({
       <h1 className="mt-5 text-2xl font-semibold">{title}</h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
       <Button asChild className="mt-6">
-        <Link to="/login">Open identity gateway</Link>
+        <Link to="/login">Sign in as a pharmacist</Link>
       </Button>
     </section>
   );

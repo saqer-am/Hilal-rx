@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
@@ -14,6 +14,7 @@ import {
   type ScheduleDose,
 } from "@/lib/api";
 import { useApp } from "@/store";
+import { useAuth } from "@/auth-store";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ import {
   Clock3,
   Copy,
   ExternalLink,
+  LogIn,
   Moon,
   Pill,
   Printer,
@@ -908,6 +910,8 @@ function DemoWarning({ text }: { text?: string }) {
 
 function SendToPharmacist({ body, primary }: { body: CaseRequest; primary?: boolean }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const user = useAuth((state) => state.user);
   const [refer, setRefer] = useState<ReferResponse | null>(null);
 
   const mutation = useMutation({
@@ -933,6 +937,27 @@ function SendToPharmacist({ body, primary }: { body: CaseRequest; primary?: bool
           {refer.review_url}
           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
         </a>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-sm space-y-2">
+        <Button
+          size={primary ? "lg" : "default"}
+          variant={primary ? "default" : "outline"}
+          className={primary ? "h-11 px-6" : ""}
+          onClick={() =>
+            void navigate({ to: "/login", search: { next: "/result", intent: "refer" } })
+          }
+        >
+          <LogIn /> Sign in to send to a pharmacist
+        </Button>
+        <p className="text-xs leading-5 text-muted-foreground">
+          No account is needed to calculate or view this result. Sign-in is used only to identify
+          the sender of the pharmacist handoff.
+        </p>
       </div>
     );
   }

@@ -112,8 +112,8 @@ export function Header() {
             <Link
               to="/login"
               className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
-              title="Sign in"
-              aria-label="Sign in"
+              title="Optional patient sign-in or pharmacist portal"
+              aria-label="Optional patient sign-in or pharmacist portal"
             >
               <LogIn className="h-4 w-4" />
             </Link>

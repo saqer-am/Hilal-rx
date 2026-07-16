@@ -14,6 +14,7 @@ import { Route as PharmacistRouteImport } from './routes/pharmacist'
 import { Route as MedicinesRouteImport } from './routes/medicines'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as IntelligenceRouteImport } from './routes/intelligence'
+import { Route as EvidenceRouteImport } from './routes/evidence'
 import { Route as IndexRouteImport } from './routes/index'
 
 const ResultRoute = ResultRouteImport.update({
@@ -41,6 +42,11 @@ const IntelligenceRoute = IntelligenceRouteImport.update({
   path: '/intelligence',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EvidenceRoute = EvidenceRouteImport.update({
+  id: '/evidence',
+  path: '/evidence',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -49,6 +55,7 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/evidence': typeof EvidenceRoute
   '/intelligence': typeof IntelligenceRoute
   '/login': typeof LoginRoute
   '/medicines': typeof MedicinesRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/evidence': typeof EvidenceRoute
   '/intelligence': typeof IntelligenceRoute
   '/login': typeof LoginRoute
   '/medicines': typeof MedicinesRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/evidence': typeof EvidenceRoute
   '/intelligence': typeof IntelligenceRoute
   '/login': typeof LoginRoute
   '/medicines': typeof MedicinesRoute
@@ -75,13 +84,26 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/intelligence' | '/login' | '/medicines' | '/pharmacist' | '/result'
+    | '/'
+    | '/evidence'
+    | '/intelligence'
+    | '/login'
+    | '/medicines'
+    | '/pharmacist'
+    | '/result'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/intelligence' | '/login' | '/medicines' | '/pharmacist' | '/result'
+    | '/'
+    | '/evidence'
+    | '/intelligence'
+    | '/login'
+    | '/medicines'
+    | '/pharmacist'
+    | '/result'
   id:
     | '__root__'
     | '/'
+    | '/evidence'
     | '/intelligence'
     | '/login'
     | '/medicines'
@@ -91,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EvidenceRoute: typeof EvidenceRoute
   IntelligenceRoute: typeof IntelligenceRoute
   LoginRoute: typeof LoginRoute
   MedicinesRoute: typeof MedicinesRoute
@@ -135,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IntelligenceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/evidence': {
+      id: '/evidence'
+      path: '/evidence'
+      fullPath: '/evidence'
+      preLoaderRoute: typeof EvidenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -147,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EvidenceRoute: EvidenceRoute,
   IntelligenceRoute: IntelligenceRoute,
   LoginRoute: LoginRoute,
   MedicinesRoute: MedicinesRoute,
