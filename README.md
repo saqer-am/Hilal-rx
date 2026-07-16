@@ -1,6 +1,6 @@
 # HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver and bounded intelligence workspace. **148 tests green.**
+Deterministic constraint solver and bounded intelligence workspace. **155 tests green.**
 
 ## Run
 ```bash
@@ -23,7 +23,50 @@ uvicorn api.main:app --reload  # the API
 3. Reminders → **403 unless APPROVED**.
 4. Rescue options must exist in the pre-approved database. Nothing generated.
 5. Review tokens are single-use.
-6. Every action is audited.
+6. The review token grants case access; only an actively verified pharmacist
+   session grants authority to decide.
+7. Demonstration pharmacists cannot act on non-demonstration cases.
+8. Every action is audited.
+
+## Patient and pharmacist portals
+
+HILAL uses one backend with separate, server-enforced roles:
+
+- `PATIENT` can use the personal fasting workflow and refer a case.
+- `PHARMACIST` can enter onboarding, but clinical tools remain blocked until
+  professional verification is `VERIFIED` and unexpired.
+- `CLINIC_ADMIN` can record the result of a manual regulator and workplace
+  check, but cannot make clinical decisions unless separately registered as a
+  pharmacist.
+
+Passwords use salted PBKDF2-HMAC hashes. Session tokens are random, stored only
+as SHA-256 hashes, expire, and can be revoked. Pharmacist applications retain
+the verification outcome and audit record, not copies of identity documents.
+
+Professional verification records jurisdiction, regulator, registration
+number, legal-name match, profession match, active-registration check,
+workplace-email check, checker, time, expiry, and prescribing authority as a
+separate permission.
+
+```text
+POST /api/auth/register
+POST /api/auth/login
+GET  /api/auth/me
+POST /api/pharmacist/verification/apply
+GET  /api/pharmacist/dashboard             # VERIFIED pharmacist only
+GET  /api/admin/pharmacists/pending         # CLINIC_ADMIN only
+POST /api/admin/pharmacists/{id}/decision   # CLINIC_ADMIN only
+```
+
+The labelled hackathon identities are disabled by default. To enable them in a
+demonstration environment only:
+
+```text
+HILAL_ENABLE_DEMO_AUTH=1
+```
+
+Never enable that flag for production patient data. Demo identities are also
+hard-blocked from every case where `demo_mode` is false.
 
 ## Provenance tiers
 

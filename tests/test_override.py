@@ -24,6 +24,10 @@ P = load_profiles()
 W = build_window("19:00", "04:00")        # 15 h fast, 9 h window
 PH = "S. Alsaqer MPharm"
 client = TestClient(app)
+client.headers.update({
+    "Authorization": "Bearer "
+    + client.post("/api/auth/demo-session", json={"role": "PHARMACIST"}).json()["access_token"]
+})
 
 
 def meds(*ids):
@@ -244,6 +248,8 @@ def test_relax_endpoint_approves_only_after_arithmetic_passes():
     assert out["status"] == "APPROVED_WITH_OVERRIDE"
     assert out["provenance"]["clean"] is False
     assert out["provenance"]["kind"] == "APPROVED_WITH_OVERRIDE"
+    assert "Dr Mariam Al-Harbi MPharm" in out["provenance"]["banner"]
+    assert PH not in out["provenance"]["banner"]
     assert out["schedule"] is not None
 
     reminders = client.post(f"/api/case/{cid}/reminders")
@@ -291,4 +297,5 @@ def test_prescribe_endpoint_still_enforces_verification_gate():
             "times": {"demo_tds_oral": [0, 270, 540]},
         },
     )
-    assert denied.status_code == 422
+    assert denied.status_code == 403
+    assert "demonstration identities" in denied.json()["detail"]

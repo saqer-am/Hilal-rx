@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from datetime import date as Date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from core.adhan import Calibration, WindowImplausible
@@ -22,6 +22,7 @@ from core.profiles import UnverifiedProfileError, load_profiles
 from core.resilience import RoutineProfile, parse_routine, stress_test_month
 from core.rx_mirror import MirrorRefused, compile_regimen, confirm_manifest
 from core.teach_back import create_session, evaluate_response
+from api.auth_routes import enforce_demo_scope, require_verified_pharmacist
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
 PROFILES = load_profiles()
@@ -462,7 +463,8 @@ def teach_back_evaluate(session_id: str, body: TeachBackEvaluateIn):
 
 
 @router.post("/clinic/scan")
-def clinic_scan(body: ClinicIn):
+def clinic_scan(body: ClinicIn, actor: dict = Depends(require_verified_pharmacist)):
+    enforce_demo_scope(actor, demo_mode=all(patient.demo_mode for patient in body.patients))
     try:
         return triage_clinic(_clinic_cases(body.patients))
     except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
@@ -470,7 +472,8 @@ def clinic_scan(body: ClinicIn):
 
 
 @router.post("/clinic/notify")
-def clinic_notify(body: ClinicNotifyIn):
+def clinic_notify(body: ClinicNotifyIn, actor: dict = Depends(require_verified_pharmacist)):
+    enforce_demo_scope(actor, demo_mode=all(patient.demo_mode for patient in body.patients))
     webhook_url = os.getenv("HILAL_N8N_CLINIC_WEBHOOK_URL", "").strip()
     if not webhook_url:
         raise HTTPException(

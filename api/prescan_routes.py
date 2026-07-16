@@ -19,7 +19,7 @@ import sys
 from datetime import date as Date
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -30,6 +30,7 @@ from core.override import OverrideRefused, apply_overrides, provenance
 from core.prescan import prescan
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.solve import STANDING_ADVISORY
+from api.auth_routes import enforce_demo_scope, pharmacist_display_name, require_verified_pharmacist
 
 router = APIRouter(tags=["prescan"])
 PROFILES = load_profiles()
@@ -58,7 +59,7 @@ class PreScanIn(BaseModel):
 
 
 class AcceptIn(PreScanIn):
-    pharmacist: str
+    pharmacist: str | None = None
     reason: str
 
 
@@ -124,16 +125,17 @@ def scan(body: PreScanIn):
 
 
 @router.post("/api/prescan/accept")
-def accept(body: AcceptIn):
+def accept(body: AcceptIn, actor: dict = Depends(require_verified_pharmacist)):
     """
     The pharmacist accepts the required relaxations - ONCE, before the fast -
     and HILAL re-solves every day. Their name and reason are recorded on the
     resulting schedule, permanently.
     """
-    if not body.pharmacist.strip():
-        raise HTTPException(422, "a named pharmacist is required")
+    enforce_demo_scope(actor, demo_mode=body.demo_mode)
     if not body.reason.strip():
         raise HTTPException(422, "a clinical reason is required")
+
+    reviewer = pharmacist_display_name(actor)
 
     meds = _meds(body.medication_ids)
     cal = body.calibration.build()
@@ -146,7 +148,7 @@ def accept(body: AcceptIn):
     if not s.requirements:
         raise HTTPException(422, "nothing to accept: no relaxation would help")
 
-    ovs = [r.to_override(body.pharmacist, body.reason) for r in s.requirements]
+    ovs = [r.to_override(reviewer, body.reason) for r in s.requirements]
     try:
         adjusted = apply_overrides(meds, ovs)
         m = solve_month(adjusted, cal, body.start_date, body.days,
@@ -164,7 +166,7 @@ def accept(body: AcceptIn):
         "feasible_days": sum(1 for d in m.days if d.feasible),
         "total_days": len(m.days),
         "all_feasible": m.all_feasible,
-        "reviewer": body.pharmacist,
+        "reviewer": reviewer,
         "advisory": STANDING_ADVISORY,
         "calendar": [
             {"day_index": d.day_index, "date": d.day.date.isoformat(),

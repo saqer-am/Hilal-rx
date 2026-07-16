@@ -2,8 +2,11 @@
 data/nhs_dmd.sqlite3
 data/nhs_dmd.sqlite3-*
 data/nhs_dmd.trud.zip
+data/hilal_auth.sqlite3
+data/hilal_auth.sqlite3-*
 
 # Python runtime and test caches.
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.api-*.log

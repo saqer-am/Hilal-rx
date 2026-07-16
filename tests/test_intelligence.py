@@ -28,6 +28,10 @@ from core.window import build_window
 PROFILES = load_profiles()
 MEDICINES = load_medicines()
 CLIENT = TestClient(app)
+CLIENT.headers.update({
+    "Authorization": "Bearer "
+    + CLIENT.post("/api/auth/demo-session", json={"role": "PHARMACIST"}).json()["access_token"]
+})
 
 
 def _compile_demo():
@@ -240,6 +244,7 @@ def test_clinic_notification_refuses_without_configured_webhook(monkeypatch):
                     "start_date": "2027-02-07",
                     "days": 3,
                     "medication_ids": ["metformin_500_bd"],
+                    "demo_mode": True,
                 }
             ],
         },
