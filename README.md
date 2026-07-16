@@ -1,6 +1,6 @@
 # HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver and bounded intelligence workspace. **155 tests green.**
+Deterministic constraint solver and bounded intelligence workspace. **150 tests green.**
 
 ## Run
 ```bash
@@ -19,20 +19,24 @@ uvicorn api.main:app --reload  # the API
 
 ## The gates (tested, server-side)
 1. Unverified rule → solver refuses (422). `PHARMACIST_VERIFY` never solves, in any mode.
-2. Patient sees **no actionable times** before approval. Constraints only.
+2. A clean mathematical fit is visible immediately with the standing pharmacist advisory.
 3. Reminders → **403 unless APPROVED**.
 4. Rescue options must exist in the pre-approved database. Nothing generated.
 5. Review tokens are single-use.
 6. The review token grants case access; only an actively verified pharmacist
    session grants authority to decide.
 7. Demonstration pharmacists cannot act on non-demonstration cases.
-8. Every action is audited.
+8. Referring a case requires an authenticated sender; running the calculation does not.
+9. Every action is audited.
 
 ## Patient and pharmacist portals
 
-HILAL uses one backend with separate, server-enforced roles:
+HILAL uses one backend with optional patient identity and separate,
+server-enforced professional authority:
 
-- `PATIENT` can use the personal fasting workflow and refer a case.
+- Anonymous patients can calibrate, search, calculate, and inspect results.
+- `PATIENT` sign-in is optional and is used for account-linked actions such as
+  referring a case to a pharmacist.
 - `PHARMACIST` can enter onboarding, but clinical tools remain blocked until
   professional verification is `VERIFIED` and unexpired.
 - `CLINIC_ADMIN` can record the result of a manual regulator and workplace
@@ -82,25 +86,20 @@ timing constraints.
 
 ## Intelligence workspace
 
-`/api/intelligence/*` exposes six bounded engines. Natural-language parsing is
+`/api/intelligence/*` exposes four bounded engines. Natural-language parsing is
 never the clinical decision boundary.
 
 1. **Rx Mirror** structures prescription text or configured OCR output, but
    emits no solver profile until every exact product and prescribed frequency
    is confirmed.
-2. **Resilience Twin** repeatedly solves the month to measure the exact amount
-   of routine disruption each day can tolerate.
-3. **Clinic Autopilot** ranks up to 100 cases by deterministic outcomes and can
+2. **Clinic Autopilot** ranks up to 100 cases by deterministic outcomes and can
    dispatch only non-clean briefs to a configured n8n webhook.
-4. **Live Rescue** preserves recorded administrations as immutable facts and
+3. **Live Rescue** preserves recorded administrations as immutable facts and
    re-solves remaining times. Missed-dose, vomiting, overdose, and similar
    clinical events are referred; no catch-up or double dose is invented.
-5. **Journey Twin** converts confirmed local itinerary and dose clocks to UTC,
+4. **Journey Twin** converts confirmed local itinerary and dose clocks to UTC,
    exposing the true elapsed interval across time zones without issuing a
    religious ruling or proposing a dose.
-6. **Teach-Back** binds English or Arabic patient responses to one generated
-   schedule. A comprehension passport is issued only when medicine, frequency,
-   and timing all match; unsafe double-dose language triggers review.
 
 Key endpoints:
 
@@ -109,9 +108,23 @@ POST /api/intelligence/rescue/parse
 POST /api/intelligence/rescue/recover
 POST /api/intelligence/journey/parse
 POST /api/intelligence/journey/audit
-POST /api/intelligence/teach-back/session
-POST /api/intelligence/teach-back/{session_id}/evaluate
+POST /api/intelligence/clinic/scan
+POST /api/intelligence/clinic/notify
 ```
+
+## Live evidence room
+
+`GET /api/evidence/manifest` publishes the running build's engine modes,
+provenance counts, model boundary, safety gates, and three source-reviewed demo
+scenarios. The frontend `/evidence` route executes the real parser, source gate,
+moving-window calculation, prescan, and month solver in sequence and displays
+the measured API duration and output of each stage. The manifest explicitly
+states whether a vision provider is configured; the typed rule compiler is
+never presented as a model run.
+
+The submission narrative, media checklist, claim boundaries, and competency
+evidence are maintained in `KANZ_SUBMISSION.md`. The matching recording
+sequence is in `DEMO_VIDEO_SCRIPT.md`.
 
 ## Medicine search
 

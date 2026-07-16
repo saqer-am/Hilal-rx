@@ -57,14 +57,13 @@ def root():
             "/api/prescan", "/api/prescan/accept",
             "/api/intelligence/status",
             "/api/intelligence/mirror/compile",
-            "/api/intelligence/resilience/scan",
             "/api/intelligence/clinic/scan",
             "/api/intelligence/clinic/notify",
             "/api/intelligence/rescue/parse",
             "/api/intelligence/rescue/recover",
             "/api/intelligence/journey/parse",
             "/api/intelligence/journey/audit",
-            "/api/intelligence/teach-back/session",
+            "/api/evidence/manifest",
             "/api/auth/login",
             "/api/auth/me",
             "/api/pharmacist/dashboard",
@@ -72,12 +71,14 @@ def root():
     }
 
 from api.auth_routes import (
+    current_user,
     enforce_demo_scope,
     pharmacist_display_name,
     require_verified_pharmacist,
     router as auth_router,
 )  # noqa: E402
 from api.calendar_routes import router as calendar_router  # noqa: E402
+from api.evidence_routes import router as evidence_router  # noqa: E402
 from api.intelligence_routes import router as intelligence_router  # noqa: E402
 from api.medicine_routes import router as medicine_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
@@ -198,11 +199,16 @@ class ReferIn(BaseModel):
 
 
 @app.post("/api/case/{cid}/refer")
-def refer(cid: str, body: ReferIn = ReferIn()):
+def refer(
+    cid: str,
+    body: ReferIn = ReferIn(),
+    actor: dict = Depends(current_user),
+):
     """Mint a single-use magic link. n8n picks this up and emails it."""
     if cid not in CASES:
         raise HTTPException(404, "no such case")
     c = CASES[cid]
+    enforce_demo_scope(actor, demo_mode=c["demo_mode"])
 
     token = secrets.token_urlsafe(32)
     TOKENS[hashlib.sha256(token.encode()).hexdigest()] = cid
@@ -212,7 +218,12 @@ def refer(cid: str, body: ReferIn = ReferIn()):
         "queue_id": body.pharmacist_queue_id,
     }
     c["status"] = "PHARMACIST_REVIEW_REQUIRED"
-    _audit(c, "patient", "REFERRED", "magic link issued")
+    _audit(
+        c,
+        actor.get("email", actor["id"]),
+        "REFERRED",
+        f"review link issued by authenticated {actor['role'].lower()}",
+    )
 
     return {"review_url": f"/review/{token}", "expires_in_h": 72}
 
@@ -523,6 +534,7 @@ def month(body: MonthIn):
 # offline adhan engine: calibration, drift, month-wide solve
 app.include_router(auth_router)
 app.include_router(calendar_router)
+app.include_router(evidence_router)
 app.include_router(prescan_router)
 app.include_router(medicine_router)
 app.include_router(intelligence_router)

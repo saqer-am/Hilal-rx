@@ -1,4 +1,4 @@
-"""Bounded intelligence endpoints for Rx Mirror, Resilience Twin, and clinics."""
+"""Bounded intelligence endpoints for Rx Mirror and clinical operations."""
 
 from __future__ import annotations
 
@@ -19,9 +19,7 @@ from core.live_rescue import RescueEvent, parse_rescue_event, recover_day
 from core.medicine_catalog import load_medicines
 from core.nhs_catalog import NhsDmdCache
 from core.profiles import UnverifiedProfileError, load_profiles
-from core.resilience import RoutineProfile, parse_routine, stress_test_month
 from core.rx_mirror import MirrorRefused, compile_regimen, confirm_manifest
-from core.teach_back import create_session, evaluate_response
 from api.auth_routes import enforce_demo_scope, require_verified_pharmacist
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
@@ -29,7 +27,6 @@ PROFILES = load_profiles()
 MEDICINES = load_medicines()
 NHS_CACHE = NhsDmdCache()
 MIRROR_MANIFESTS: dict[str, dict] = {}
-TEACH_BACK_SESSIONS: dict[str, dict] = {}
 MAX_MANIFESTS = 500
 MAX_PROVIDER_RESPONSE_BYTES = 100_000
 
@@ -75,38 +72,6 @@ class MirrorConfirmIn(BaseModel):
     confirmations: list[MirrorConfirmationIn]
 
 
-class RoutineParseIn(BaseModel):
-    text: str = Field(min_length=1, max_length=2000)
-
-
-class RoutineIn(BaseModel):
-    iftar_delay_min: int = Field(0, ge=0, le=180)
-    suhoor_advance_min: int = Field(0, ge=0, le=180)
-    variability_min: int = Field(0, ge=0, le=180)
-    confirmed: bool = False
-    source_text: str = ""
-    unmodelled_factors: list[str] = []
-
-    def build(self) -> RoutineProfile:
-        return RoutineProfile(
-            iftar_delay_min=self.iftar_delay_min,
-            suhoor_advance_min=self.suhoor_advance_min,
-            variability_min=self.variability_min,
-            confirmed=self.confirmed,
-            source_text=self.source_text,
-            unmodelled_factors=tuple(self.unmodelled_factors),
-        )
-
-
-class ResilienceIn(BaseModel):
-    calibration: CalibrationIn = CalibrationIn()
-    start_date: Date
-    days: int = Field(30, ge=1, le=40)
-    medication_ids: list[str] = Field(min_length=1)
-    routine: RoutineIn
-    demo_mode: bool = False
-
-
 class ClinicPatientIn(BaseModel):
     case_id: str = Field(min_length=1, max_length=80)
     label: str = Field(min_length=1, max_length=120)
@@ -114,7 +79,6 @@ class ClinicPatientIn(BaseModel):
     start_date: Date
     days: int = Field(30, ge=1, le=40)
     medication_ids: list[str] = Field(min_length=1)
-    routine: RoutineIn | None = None
     demo_mode: bool = False
 
 
@@ -187,17 +151,6 @@ class JourneyIn(BaseModel):
     demo_mode: bool = False
 
 
-class TeachBackSessionIn(BaseModel):
-    calibration: CalibrationIn = CalibrationIn()
-    date: Date
-    medication_ids: list[str] = Field(min_length=1)
-    demo_mode: bool = False
-
-
-class TeachBackEvaluateIn(BaseModel):
-    response: str = Field(min_length=1, max_length=4000)
-
-
 def _profiles(ids: list[str]):
     missing = [profile_id for profile_id in ids if profile_id not in PROFILES]
     if missing:
@@ -223,7 +176,6 @@ def _clinic_cases(patients: list[ClinicPatientIn]) -> list[ClinicCase]:
             start_date=patient.start_date,
             days=patient.days,
             profiles=_profiles(patient.medication_ids),
-            routine=patient.routine.build() if patient.routine else None,
             demo_mode=patient.demo_mode,
         )
         for patient in patients
@@ -257,14 +209,13 @@ def intelligence_status():
             "mode": (
                 "VISION_PROVIDER_AND_CONFIRMATION_GATE"
                 if provider_configured
-                else "BOUNDED_TYPED_DEMO"
+                else "BOUNDED_RULE_COMPILER"
             ),
             "notice": (
                 "Photo extraction is available only when HILAL_AI_EXTRACT_URL "
                 "is configured. HILAL never fabricates OCR output."
             ),
         },
-        "resilience_twin": {"ready": True, "mode": "DETERMINISTIC_STRESS_TEST"},
         "clinic_autopilot": {
             "ready": True,
             "max_patients_per_batch": 100,
@@ -283,12 +234,6 @@ def intelligence_status():
             "ready": True,
             "mode": "CONFIRMED_LOCAL_CLOCKS_TO_UTC",
             "notice": "Elapsed intervals are audited without making a religious ruling.",
-        },
-        "teach_back": {
-            "ready": True,
-            "mode": "SCHEDULE_BOUND_COMPREHENSION_CHECK",
-            "languages": ["en", "ar"],
-            "notice": "Understanding is compared with an existing schedule; no advice is generated.",
         },
     }
 
@@ -363,29 +308,6 @@ def mirror_confirm(manifest_id: str, body: MirrorConfirmIn):
     return confirmed
 
 
-@router.post("/routine/parse")
-def routine_parse(body: RoutineParseIn):
-    try:
-        return parse_routine(body.text)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-
-
-@router.post("/resilience/scan")
-def resilience_scan(body: ResilienceIn):
-    try:
-        return stress_test_month(
-            _profiles(body.medication_ids),
-            body.calibration.build(),
-            body.start_date,
-            body.days,
-            body.routine.build(),
-            demo_mode=body.demo_mode,
-        ).as_dict()
-    except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-
-
 @router.post("/rescue/parse")
 def rescue_parse(body: RescueParseIn):
     try:
@@ -430,36 +352,6 @@ def journey_audit(body: JourneyIn):
         )
     except (UnverifiedProfileError, KeyError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
-
-
-@router.post("/teach-back/session")
-def teach_back_session(body: TeachBackSessionIn):
-    try:
-        session = create_session(
-            _profiles(body.medication_ids),
-            body.calibration.build(),
-            body.date,
-            demo_mode=body.demo_mode,
-        )
-    except (UnverifiedProfileError, WindowImplausible, KeyError, ValueError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-    if len(TEACH_BACK_SESSIONS) >= MAX_MANIFESTS:
-        TEACH_BACK_SESSIONS.pop(next(iter(TEACH_BACK_SESSIONS)))
-    TEACH_BACK_SESSIONS[session["session_id"]] = session
-    return session
-
-
-@router.post("/teach-back/{session_id}/evaluate")
-def teach_back_evaluate(session_id: str, body: TeachBackEvaluateIn):
-    session = TEACH_BACK_SESSIONS.get(session_id)
-    if not session:
-        raise HTTPException(404, "no such teach-back session")
-    try:
-        result = evaluate_response(session, body.response)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    session["last_result"] = result
-    return result
 
 
 @router.post("/clinic/scan")

@@ -268,13 +268,13 @@ def compile_regimen(
     return {
         "status": "NEEDS_CLARIFICATION" if clarifications else "AWAITING_CONFIRMATION",
         "source_type": source_type,
-        "agent_mode": "BOUNDED_DEMO_COMPILER",
+        "agent_mode": "BOUNDED_RULE_COMPILER",
         "lines": compiled,
         "clarifications": clarifications,
         "medication_ids": [],
         "ready_for_solver": False,
         "notice": (
-            "AI interpretation is not a prescription. Every line must be confirmed, "
+            "Automated interpretation is not a prescription. Every line must be confirmed, "
             "and only an existing solver-eligible profile may cross the gate."
         ),
     }

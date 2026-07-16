@@ -166,7 +166,18 @@ def test_demo_pharmacist_cannot_act_on_non_demo_case():
             "demo_mode": False,
         },
     ).json()
-    token = client.post(f"/api/case/{case['case_id']}/refer").json()["review_url"].split("/")[-1]
+    patient = client.post(
+        "/api/auth/register",
+        json={
+            "email": f"patient-{secrets.token_hex(5)}@example.test",
+            "password": "Strong-pass-2027",
+            "role": "PATIENT",
+        },
+    ).json()
+    token = client.post(
+        f"/api/case/{case['case_id']}/refer",
+        headers={"Authorization": f"Bearer {patient['access_token']}"},
+    ).json()["review_url"].split("/")[-1]
 
     denied = client.get(f"/api/review/{token}", headers=headers)
     assert denied.status_code == 403
@@ -183,8 +194,35 @@ def test_review_token_does_not_replace_pharmacist_authentication():
             "demo_mode": True,
         },
     ).json()
-    token = client.post(f"/api/case/{case['case_id']}/refer").json()["review_url"].split("/")[-1]
+    token = client.post(
+        f"/api/case/{case['case_id']}/refer",
+        headers=_demo_headers("PATIENT"),
+    ).json()["review_url"].split("/")[-1]
 
     assert client.get(f"/api/review/{token}").status_code == 401
     assert client.get(f"/api/review/{token}", headers=_demo_headers("PATIENT")).status_code == 403
     assert client.get(f"/api/review/{token}", headers=_demo_headers("PHARMACIST")).status_code == 200
+
+
+def test_patient_can_calculate_without_login_but_must_login_to_refer():
+    case = client.post(
+        "/api/case",
+        json={
+            "iftar": "18:00",
+            "suhoor_end": "05:00",
+            "medication_ids": ["metformin_500_bd"],
+            "demo_mode": True,
+        },
+    )
+    assert case.status_code == 200
+
+    case_id = case.json()["case_id"]
+    anonymous = client.post(f"/api/case/{case_id}/refer")
+    authenticated = client.post(
+        f"/api/case/{case_id}/refer",
+        headers=_demo_headers("PATIENT"),
+    )
+
+    assert anonymous.status_code == 401
+    assert authenticated.status_code == 200
+    assert authenticated.json()["review_url"].startswith("/review/")

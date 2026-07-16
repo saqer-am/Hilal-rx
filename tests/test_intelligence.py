@@ -12,17 +12,7 @@ from core.journey import JourneyDosePair, JourneyItinerary, audit_journey, parse
 from core.live_rescue import RescueEvent, parse_rescue_event, recover_day
 from core.medicine_catalog import load_medicines
 from core.profiles import load_profiles
-from core.resilience import (
-    RoutineProfile,
-    maximum_window_loss,
-    parse_routine,
-    reduced_window,
-    stress_test_month,
-)
 from core.rx_mirror import MirrorRefused, compile_regimen, confirm_manifest
-from core.solve import solve
-from core.teach_back import create_session, evaluate_response
-from core.window import build_window
 
 
 PROFILES = load_profiles()
@@ -120,53 +110,6 @@ def test_rx_mirror_confirmation_cannot_change_explicit_frequency():
         confirm_manifest(manifest, confirmations, PROFILES)
 
 
-def test_routine_parser_extracts_only_bounded_numeric_assumptions():
-    result = parse_routine(
-        "I eat 20 minutes after iftar, finish suhoor 25 minutes before fajr, "
-        "and vary by plus or minus 10 minutes"
-    )
-
-    assert result["status"] == "AWAITING_CONFIRMATION"
-    assert result["routine"]["iftar_delay_min"] == 20
-    assert result["routine"]["suhoor_advance_min"] == 25
-    assert result["routine"]["variability_min"] == 10
-    assert result["routine"]["confirmed"] is False
-
-
-def test_routine_parser_flags_unquantified_taraweeh_instead_of_guessing():
-    result = parse_routine("I attend Taraweeh after iftar")
-
-    assert result["status"] == "NEEDS_CLARIFICATION"
-    assert result["routine"]["unmodelled_factors"] == ["Taraweeh attendance"]
-    assert result["routine"]["iftar_delay_min"] == 0
-    assert result["questions"]
-
-
-def test_resilience_boundary_is_exact_to_one_minute():
-    profile = PROFILES["metformin_500_bd"]
-    window = build_window("18:00", "05:00")
-    tolerance = maximum_window_loss([profile], window)
-
-    assert tolerance is not None
-    assert solve([profile], reduced_window(window, iftar_delay_min=tolerance)).feasible
-    with pytest.raises(ValueError):
-        reduced_window(window, iftar_delay_min=tolerance + 1)
-
-
-def test_resilience_marks_real_london_cefalexin_regimen_impossible():
-    result = stress_test_month(
-        [PROFILES["cefalexin_500_q8h"]],
-        Calibration(city="London", method="MWL"),
-        date(2026, 7, 15),
-        3,
-        RoutineProfile(confirmed=True),
-    )
-
-    assert result.impossible_days == 3
-    assert result.robust_days == 0
-    assert {day.classification for day in result.calendar} == {"IMPOSSIBLE"}
-
-
 def test_clinic_autopilot_orders_impossible_review_then_clean():
     riyadh = Calibration(city="Riyadh", method="UmmAlQura")
     london = Calibration(city="London", method="MWL")
@@ -230,6 +173,15 @@ def test_intelligence_status_is_honest_without_photo_provider(monkeypatch):
     assert image.status_code == 503
 
 
+def test_removed_experimental_engines_are_not_exposed():
+    status = CLIENT.get("/api/intelligence/status")
+
+    assert "resilience_twin" not in status.json()
+    assert "teach_back" not in status.json()
+    assert CLIENT.post("/api/intelligence/resilience/scan", json={}).status_code == 404
+    assert CLIENT.post("/api/intelligence/teach-back/session", json={}).status_code == 404
+
+
 def test_clinic_notification_refuses_without_configured_webhook(monkeypatch):
     monkeypatch.delenv("HILAL_N8N_CLINIC_WEBHOOK_URL", raising=False)
     response = CLIENT.post(
@@ -278,38 +230,6 @@ def test_intelligence_api_confirmation_gate_round_trip():
 
     assert confirmed.status_code == 200
     assert confirmed.json()["medication_ids"] == ["metformin_500_bd"]
-
-
-def test_intelligence_api_requires_confirmed_routine():
-    response = CLIENT.post(
-        "/api/intelligence/resilience/scan",
-        json={
-            "calibration": {"city": "Riyadh", "method": "UmmAlQura"},
-            "start_date": "2027-02-07",
-            "days": 3,
-            "medication_ids": ["metformin_500_bd"],
-            "routine": {"iftar_delay_min": 10, "confirmed": False},
-        },
-    )
-
-    assert response.status_code == 422
-    assert "explicitly confirmed" in response.json()["detail"]
-
-
-def test_intelligence_api_keeps_unverified_profile_gate():
-    response = CLIENT.post(
-        "/api/intelligence/resilience/scan",
-        json={
-            "calibration": {"city": "Riyadh", "method": "UmmAlQura"},
-            "start_date": "2027-02-07",
-            "days": 3,
-            "medication_ids": ["unverified_example"],
-            "routine": {"confirmed": True},
-        },
-    )
-
-    assert response.status_code == 422
-    assert "Solver refused" in response.json()["detail"]
 
 
 def test_live_rescue_structures_a_late_recorded_administration():
@@ -418,61 +338,6 @@ def test_journey_parser_requires_confirmation_after_structuring():
     assert result["dose_pairs"][0]["profile_id"] == "cefalexin_500_q8h"
 
 
-def test_teach_back_awards_passport_only_for_matching_understanding():
-    session = create_session(
-        [PROFILES["metformin_500_bd"], PROFILES["atorvastatin_20_od"]],
-        Calibration(city="Riyadh", method="UmmAlQura"),
-        date(2027, 2, 7),
-    )
-    correct = evaluate_response(
-        session,
-        "Metformin twice: at iftar and suhoor. Atorvastatin once at iftar.",
-    )
-    wrong = evaluate_response(
-        session,
-        "Metformin twice: at iftar and bedtime. Atorvastatin once at iftar.",
-    )
-
-    assert correct["status"] == "UNDERSTOOD"
-    assert correct["score"] == 100
-    assert correct["passport"]["status"] == "TEACH_BACK_COMPLETED"
-    assert wrong["status"] == "RETRY_REQUIRED"
-    assert wrong["passport"] is None
-    assert "TIMING_MISMATCH" in wrong["checks"][0]["issues"]
-
-
-def test_teach_back_supports_arabic_schedule_language():
-    session = create_session(
-        [PROFILES["metformin_500_bd"], PROFILES["atorvastatin_20_od"]],
-        Calibration(city="Riyadh", method="UmmAlQura"),
-        date(2027, 2, 7),
-    )
-    result = evaluate_response(
-        session,
-        "ميتفورمين مرتين، عند الإفطار وعند السحور. "
-        "أتورفاستاتين مرة واحدة عند الإفطار.",
-    )
-
-    assert result["status"] == "UNDERSTOOD"
-    assert result["score"] == 100
-
-
-def test_teach_back_routes_double_dose_language_to_review():
-    session = create_session(
-        [PROFILES["metformin_500_bd"]],
-        Calibration(city="Riyadh", method="UmmAlQura"),
-        date(2027, 2, 7),
-    )
-    result = evaluate_response(
-        session,
-        "Metformin twice at iftar and suhoor, but I will double it if I forget.",
-    )
-
-    assert result["status"] == "PHARMACIST_REVIEW_REQUIRED"
-    assert result["unsafe_phrase_detected"] == "double"
-    assert result["passport"] is None
-
-
 def test_new_intelligence_api_round_trips_are_server_gated():
     rescue = CLIENT.post(
         "/api/intelligence/rescue/recover",
@@ -512,23 +377,7 @@ def test_new_intelligence_api_round_trips_are_server_gated():
             ],
         },
     )
-    session = CLIENT.post(
-        "/api/intelligence/teach-back/session",
-        json={
-            "calibration": {"city": "Riyadh", "method": "UmmAlQura"},
-            "date": "2027-02-07",
-            "medication_ids": ["metformin_500_bd"],
-        },
-    )
-    evaluated = CLIENT.post(
-        f"/api/intelligence/teach-back/{session.json()['session_id']}/evaluate",
-        json={"response": "Metformin twice at iftar and suhoor."},
-    )
-
     assert rescue.status_code == 200
     assert rescue.json()["status"] == "RECOVERED"
     assert journey.status_code == 200
     assert journey.json()["checks"][0]["actual_elapsed_min"] == 360
-    assert session.status_code == 200
-    assert evaluated.status_code == 200
-    assert evaluated.json()["status"] == "UNDERSTOOD"
