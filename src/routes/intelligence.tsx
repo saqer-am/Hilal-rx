@@ -56,7 +56,7 @@ export const Route = createFileRoute("/intelligence")({
       {
         name: "description",
         content:
-          "Prescription mirroring, resilience analysis, live recovery, journey auditing, teach-back, and clinic triage.",
+          "Prescription mirroring, resilience analysis, live recovery, journey auditing, and teach-back.",
       },
     ],
   }),
@@ -112,7 +112,7 @@ function IntelligenceWorkspace() {
               <div>
                 <h1 className="text-2xl font-bold text-white md:text-3xl">HILAL Intelligence</h1>
                 <p className="mt-1 text-sm text-primary-foreground/60">
-                  Six specialist workflows, one auditable decision layer
+                  Five specialist workflows, one auditable decision layer
                 </p>
               </div>
             </div>
@@ -123,14 +123,14 @@ function IntelligenceWorkspace() {
               value={status.data?.rx_mirror.photo_provider_configured ? "Vision" : "Typed"}
               tone={status.data?.rx_mirror.photo_provider_configured ? "good" : "warn"}
             />
-            <HeaderMetric label="Engines" value="06" tone="cyan" />
+            <HeaderMetric label="Engines" value="05" tone="cyan" />
             <HeaderMetric label="Batch" value="100" tone="good" />
           </div>
         </div>
       </header>
 
       <Tabs defaultValue="mirror" className="space-y-5">
-        <TabsList className="instrument-panel grid h-auto w-full min-w-0 grid-cols-2 overflow-hidden rounded-lg bg-card p-1.5 sm:grid-cols-6">
+        <TabsList className="instrument-panel grid h-auto w-full min-w-0 grid-cols-2 overflow-hidden rounded-lg bg-card p-1.5 sm:grid-cols-5">
           <TabsTrigger value="mirror" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <ScanLine className="h-4 w-4" />
             <span className="hidden sm:inline">Rx Mirror</span>
@@ -140,11 +140,6 @@ function IntelligenceWorkspace() {
             <Binary className="h-4 w-4" />
             <span className="hidden sm:inline">Resilience Twin</span>
             <span className="sm:hidden">Twin</span>
-          </TabsTrigger>
-          <TabsTrigger value="clinic" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
-            <Users className="h-4 w-4" />
-            <span className="hidden sm:inline">Clinic Autopilot</span>
-            <span className="sm:hidden">Clinic</span>
           </TabsTrigger>
           <TabsTrigger value="rescue" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
             <RotateCcw className="h-4 w-4" />
@@ -168,13 +163,6 @@ function IntelligenceWorkspace() {
         </TabsContent>
         <TabsContent value="twin" className="mt-0">
           <TwinPanel />
-        </TabsContent>
-        <TabsContent value="clinic" className="mt-0">
-          <ClinicPanel
-            notificationReady={
-              status.data?.clinic_autopilot.notification_provider_configured ?? false
-            }
-          />
         </TabsContent>
         <TabsContent value="rescue" className="mt-0">
           <LiveRescuePanel />
@@ -658,7 +646,7 @@ function TwinPanel() {
   );
 }
 
-function ClinicPanel({ notificationReady }: { notificationReady: boolean }) {
+export function ClinicPanel({ notificationReady }: { notificationReady: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const patients = useMemo(() => clinicDemoPatients(), []);
   const scan = useMutation({ mutationFn: () => api.clinicScan(patients) });
@@ -898,7 +886,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
       start_date: "2026-07-15",
       days: 30,
       medication_ids: ["cefalexin_500_q8h"],
-      demo_mode: false,
+      demo_mode: true,
     },
     {
       case_id: "C-208",
@@ -907,7 +895,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
       start_date: "2027-02-07",
       days: 29,
       medication_ids: ["metformin_500_bd", "gliclazide_mr_od"],
-      demo_mode: false,
+      demo_mode: true,
     },
     {
       case_id: "C-317",
@@ -923,7 +911,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
         confirmed: true,
         source_text: "Synthetic high-variability routine",
       },
-      demo_mode: false,
+      demo_mode: true,
     },
     {
       case_id: "C-422",
@@ -939,7 +927,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
         confirmed: true,
         source_text: "Synthetic stable routine",
       },
-      demo_mode: false,
+      demo_mode: true,
     },
   ];
 }

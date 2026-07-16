@@ -1,12 +1,68 @@
 import { API_BASE } from "@/config";
 
 async function j<T>(path: string, init?: RequestInit): Promise<T> {
+  const token =
+    typeof window !== "undefined" ? window.localStorage.getItem("hilal.access_token") : null;
   const r = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: { "content-type": "application/json", ...(init?.headers || {}) },
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers || {}),
+    },
   });
   if (!r.ok) throw new Error(`${r.status} ${await r.text().catch(() => "")}`);
   return r.json();
+}
+
+export type AccountRole = "PATIENT" | "PHARMACIST" | "CLINIC_ADMIN";
+
+export interface PharmacistVerification {
+  status:
+    "NOT_SUBMITTED" | "PENDING_REGISTER_CHECK" | "VERIFIED" | "REJECTED" | "REVALIDATION_REQUIRED";
+  jurisdiction?: string;
+  regulator_name?: string;
+  registration_number?: string;
+  workplace_email?: string;
+  method?: string | null;
+  checked_at?: string | null;
+  expires_at?: string | null;
+  evidence_note?: string;
+  prescribing_authority?: boolean;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  role: AccountRole;
+  legal_name: string;
+  organisation_id: string | null;
+  email_verified: boolean;
+  account_status: string;
+  demo_account: boolean;
+  pharmacist_verification: PharmacistVerification | null;
+}
+
+export interface AuthSession {
+  access_token: string;
+  token_type: "bearer";
+  expires_at: string;
+  user: AuthUser;
+  notice?: string;
+}
+
+export interface PharmacistDashboard {
+  pharmacist: AuthUser;
+  queue: Array<{
+    case_id: string;
+    status: string;
+    fit_status: string;
+    referral_recommended: boolean;
+    expires_at: string | null;
+    medication_count: number;
+  }>;
+  counts: { review_required: number; impossible: number; tight: number };
+  authority_rule: string;
 }
 
 export interface City {
@@ -551,6 +607,36 @@ export interface TeachBackEvaluation {
 }
 
 export const api = {
+  login: (email: string, password: string) =>
+    j<AuthSession>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  register: (body: {
+    email: string;
+    password: string;
+    role: "PATIENT" | "PHARMACIST";
+    legal_name?: string;
+  }) => j<AuthSession>("/api/auth/register", { method: "POST", body: JSON.stringify(body) }),
+  demoSession: (role: AccountRole) =>
+    j<AuthSession>("/api/auth/demo-session", {
+      method: "POST",
+      body: JSON.stringify({ role }),
+    }),
+  authMe: () => j<AuthUser>("/api/auth/me"),
+  logout: () => j<{ status: string }>("/api/auth/logout", { method: "POST" }),
+  applyForPharmacistVerification: (body: {
+    legal_name: string;
+    jurisdiction: "GB" | "NI" | "SA";
+    registration_number: string;
+    workplace_email: string;
+    organisation_id: string;
+  }) =>
+    j<{ user: AuthUser; notice: string }>("/api/pharmacist/verification/apply", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  pharmacistDashboard: () => j<PharmacistDashboard>("/api/pharmacist/dashboard"),
   cities: () => j<City[]>("/api/cities"),
   methods: () => j<string[]>("/api/methods"),
   calibrationPreview: (calibration: Calibration, start_date: string, days: number) =>
