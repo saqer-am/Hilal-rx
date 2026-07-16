@@ -15,6 +15,10 @@ from api.main import CASES, PROFILES, app
 from core.profiles import Profile, Status
 
 c = TestClient(app)
+c.headers.update({
+    "Authorization": "Bearer "
+    + c.post("/api/auth/demo-session", json={"role": "PHARMACIST"}).json()["access_token"]
+})
 
 P1 = ["metformin_500_bd", "atorvastatin_20_od", "omeprazole_20_od"]
 P3 = P1 + ["gliclazide_mr_od", "demo_tds_oral"]

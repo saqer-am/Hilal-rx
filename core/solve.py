@@ -56,9 +56,16 @@ class SolveResult:
 class _Model:
     """Builds the CP-SAT model and tracks assumption literals per group."""
 
-    def __init__(self, profiles: list[Profile], w: Window):
+    def __init__(
+        self,
+        profiles: list[Profile],
+        w: Window,
+        *,
+        slot_exempt: set[tuple[str, int]] | None = None,
+    ):
         self.p = profiles
         self.w = w
+        self.slot_exempt = slot_exempt or set()
         self.m = cp_model.CpModel()
         self.t: dict[str, list[cp_model.IntVar]] = {}
         self.lits: dict[str, cp_model.IntVar] = {}   # group label -> literal
@@ -83,8 +90,12 @@ class _Model:
             for i in range(p.doses_per_day - 1):
                 self.m.Add(self.t[p.id][i] < self.t[p.id][i + 1])
             # slot discretisation
-            for v in self.t[p.id]:
-                self.m.AddModuloEquality(0, v, SLOT_MIN)
+            for index, v in enumerate(self.t[p.id]):
+                # A recorded real-world administration may occur at any minute.
+                # HILAL preserves it exactly; only generated times use 15-minute
+                # display slots.
+                if (p.id, index) not in self.slot_exempt:
+                    self.m.AddModuloEquality(0, v, SLOT_MIN)
 
     # -- constraint groups ------------------------------------------------
     def add_in_window(self) -> None:
@@ -340,6 +351,103 @@ def solve(
         feasible=False,
         blocking_constraints=blocking,
         proof=render_proof(profiles, w, blocking),
+        escalations=escalations,
+        demo_warning=warn,
+        status="PHARMACIST_REVIEW_REQUIRED",
+        fit_status="IMPOSSIBLE",
+        referral_recommended=True,
+    )
+
+
+def solve_with_fixed_doses(
+    profiles: list[Profile],
+    w: Window,
+    fixed_doses: dict[tuple[str, int], int],
+    *,
+    not_before_min: int = 0,
+    demo_mode: bool = False,
+) -> SolveResult:
+    """Re-solve while preserving administrations the patient already recorded.
+
+    This is the deterministic boundary used by Live Rescue. Fixed doses are
+    hard facts, not preferences. Every unrecorded administration is constrained
+    to occur at or after ``not_before_min``. No dose is removed or added.
+    """
+
+    gate(profiles, demo_mode=demo_mode)
+    profile_ids = {profile.id for profile in profiles}
+    for (profile_id, index), minute in fixed_doses.items():
+        if profile_id not in profile_ids:
+            raise ValueError(f"unknown fixed-dose profile: {profile_id}")
+        profile = next(item for item in profiles if item.id == profile_id)
+        if not 0 <= index < profile.doses_per_day:
+            raise ValueError(f"invalid dose index for {profile_id}: {index}")
+        if not 0 <= minute < DAY_MIN:
+            raise ValueError("fixed dose time must be within the dosing cycle")
+    if not 0 <= not_before_min < DAY_MIN:
+        raise ValueError("not_before_min must be within the dosing cycle")
+
+    mdl = _Model(profiles, w, slot_exempt=set(fixed_doses))
+    mdl.build()
+    for profile in profiles:
+        for index, variable in enumerate(mdl.t[profile.id]):
+            key = (profile.id, index)
+            if key in fixed_doses:
+                mdl.m.Add(variable == fixed_doses[key])
+            else:
+                mdl.m.Add(variable >= not_before_min)
+
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = 10.0
+    status = solver.Solve(mdl.m)
+    escalations = [
+        f"{p.name_en}: {p.fasting_hazard or 'narrow therapeutic index'} "
+        f"-> mandatory pharmacist review. HILAL proposes no dose."
+        for p in profiles
+        if p.escalates
+    ]
+    warn = demo_stamp(profiles)
+
+    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        schedule = []
+        for profile in profiles:
+            for index, variable in enumerate(mdl.t[profile.id]):
+                minute = solver.Value(variable)
+                schedule.append(
+                    Dose(
+                        profile_id=profile.id,
+                        name_en=profile.name_en,
+                        name_ar=profile.name_ar,
+                        index=index,
+                        t=minute,
+                        wall=w.to_wall(minute),
+                        rationale=_rationale(profile, minute, w),
+                    )
+                )
+        schedule.sort(key=lambda dose: dose.t)
+        referral = bool(escalations)
+        return SolveResult(
+            feasible=True,
+            schedule=schedule,
+            escalations=escalations,
+            demo_warning=warn,
+            status="PHARMACIST_REVIEW_REQUIRED" if referral else "SOLVER_COMPLETE",
+            fit_status="TIGHT" if referral else "FITS",
+            referral_recommended=referral,
+        )
+
+    core_idx = solver.SufficientAssumptionsForInfeasibility()
+    lit_index = {literal.Index(): label for label, literal in mdl.lits.items()}
+    blocking = sorted({lit_index[index] for index in core_idx if index in lit_index})
+    proof = (
+        "No schedule satisfies the original reviewed constraints while preserving "
+        "the recorded administrations and placing every remaining administration "
+        "after the stated current time."
+    )
+    return SolveResult(
+        feasible=False,
+        blocking_constraints=blocking,
+        proof=proof,
         escalations=escalations,
         demo_warning=warn,
         status="PHARMACIST_REVIEW_REQUIRED",

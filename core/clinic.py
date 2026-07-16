@@ -1,8 +1,8 @@
 """Deterministic clinic-scale prioritisation for HILAL Rx.
 
-Clinic Autopilot does not diagnose or recommend treatment. It runs the same
-month solver and resilience analysis used for one person, then ranks the
-cases whose arithmetic gives a pharmacist something concrete to review.
+Clinic Autopilot does not diagnose or recommend treatment. It runs the month
+solver and prescan analysis, then ranks the cases whose arithmetic gives a
+pharmacist something concrete to review.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from .adhan import Calibration
 from .month import MonthResult, solve_month
 from .prescan import PreScan, prescan
 from .profiles import Profile
-from .resilience import RoutineProfile, ResilienceResult, stress_test_month
 from .solve import STANDING_ADVISORY
 
 
@@ -26,14 +25,12 @@ class ClinicCase:
     start_date: Date
     days: int
     profiles: list[Profile]
-    routine: RoutineProfile | None = None
     demo_mode: bool = False
 
 
 _CATEGORY_BASE = {
     "IMPOSSIBLE": 4000,
     "NEEDS_PHARMACIST": 3000,
-    "FRAGILE": 2000,
     "CLEAN": 1000,
 }
 
@@ -41,7 +38,6 @@ _CATEGORY_BASE = {
 def _category(
     month: MonthResult,
     scan: PreScan | None,
-    resilience: ResilienceResult | None,
     profiles: list[Profile],
 ) -> tuple[str, list[str], str]:
     reasons: list[str] = []
@@ -62,28 +58,14 @@ def _category(
         reasons.append(f"Fasting-risk rule requires pharmacist review: {names}.")
         return "NEEDS_PHARMACIST", reasons, "Review the fasting-risk flag."
 
-    if resilience and resilience.robust_days < resilience.total_days:
-        reasons.append(
-            f"Theoretical fit survives on {resilience.theoretical_feasible_days} of "
-            f"{resilience.total_days} days, but the confirmed routine is robust on "
-            f"only {resilience.robust_days}."
-        )
-        return "FRAGILE", reasons, "Review the routine assumptions and timing buffer."
-
     reasons.append("All evaluated days fit the recorded constraints.")
     return "CLEAN", reasons, "No arithmetic exception to review."
 
 
-def _priority_score(
-    category: str,
-    month: MonthResult,
-    resilience: ResilienceResult | None,
-) -> int:
+def _priority_score(category: str, month: MonthResult) -> int:
     score = _CATEGORY_BASE[category]
     if month.first_failure is not None:
         score += max(0, 100 - month.first_failure.day_index)
-    if resilience:
-        score += resilience.fragile_days * 2 + resilience.impossible_days * 4
     return score
 
 
@@ -92,7 +74,6 @@ def _brief(
     category: str,
     month: MonthResult,
     scan: PreScan | None,
-    resilience: ResilienceResult | None,
     decision_request: str,
 ) -> dict:
     feasible_days = sum(1 for day in month.days if day.feasible)
@@ -109,11 +90,6 @@ def _brief(
         english += (
             f"First failure is day {first_failure.day_index} "
             f"({first_failure.day.date.isoformat()}). "
-        )
-    if resilience:
-        english += (
-            f"The confirmed routine is robust on {resilience.robust_days} of "
-            f"{resilience.total_days} days. "
         )
     english += decision_request
 
@@ -135,7 +111,6 @@ def _brief(
                 first_failure.day.date.isoformat() if first_failure else None
             ),
             "minimum_requirements": requirements,
-            "robust_days": resilience.robust_days if resilience else None,
         },
         "en": english,
         "ar": arabic,
@@ -181,21 +156,8 @@ def triage_clinic(cases: list[ClinicCase]) -> dict:
                 case.days,
                 demo_mode=case.demo_mode,
             )
-        resilience = None
-        if case.routine is not None:
-            resilience = stress_test_month(
-                case.profiles,
-                case.calibration,
-                case.start_date,
-                case.days,
-                case.routine,
-                demo_mode=case.demo_mode,
-            )
-
-        category, reasons, decision_request = _category(
-            month, scan, resilience, case.profiles
-        )
-        score = _priority_score(category, month, resilience)
+        category, reasons, decision_request = _category(month, scan, case.profiles)
+        score = _priority_score(category, month)
         first_failure = month.first_failure
         queue.append(
             {
@@ -218,13 +180,11 @@ def triage_clinic(cases: list[ClinicCase]) -> dict:
                     if scan
                     else []
                 ),
-                "resilience": resilience.as_dict() if resilience else None,
                 "brief": _brief(
                     case,
                     category,
                     month,
                     scan,
-                    resilience,
                     decision_request,
                 ),
             }
@@ -242,8 +202,8 @@ def triage_clinic(cases: list[ClinicCase]) -> dict:
         "counts": counts,
         "queue": queue,
         "ranking_rule": (
-            "IMPOSSIBLE, then NEEDS_PHARMACIST, then FRAGILE, then CLEAN; "
-            "earlier failures and more non-robust days rank first."
+            "IMPOSSIBLE, then NEEDS_PHARMACIST, then CLEAN; earlier failures "
+            "rank first."
         ),
         "notification_ready": [
             item["case_id"] for item in queue if item["category"] != "CLEAN"

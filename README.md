@@ -1,6 +1,6 @@
-# HILAL Rx — Phase 0
+# HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver. **116 tests green.** Phase 0 is done.
+Deterministic constraint solver and bounded intelligence workspace. **150 tests green.**
 
 ## Run
 ```bash
@@ -12,26 +12,119 @@ uvicorn api.main:app --reload  # the API
 
 ## What this is
 - `core/window.py`  — eating window. **Everything is minutes-from-iftar.** Never wall-clock.
-- `core/profiles.py`— drug rules + **the VERIFIED gate**.
-- `core/solve.py`   — CP-SAT model, assumption literals, **deletion-based MUS** for the minimal blocking set.
+- `core/profiles.py`— drug rules + the provenance gate.
+- `core/solve.py`   — CP-SAT model, assumption literals, deletion-based MUS, and immutable recorded-dose recovery.
 - `core/proof.py`   — the arithmetic proof.
 - `api/main.py`     — state machine + **server-side gates**.
 
 ## The gates (tested, server-side)
 1. Unverified rule → solver refuses (422). `PHARMACIST_VERIFY` never solves, in any mode.
-2. Patient sees **no actionable times** before approval. Constraints only.
+2. A clean mathematical fit is visible immediately with the standing pharmacist advisory.
 3. Reminders → **403 unless APPROVED**.
 4. Rescue options must exist in the pre-approved database. Nothing generated.
 5. Review tokens are single-use.
-6. Every action is audited.
+6. The review token grants case access; only an actively verified pharmacist
+   session grants authority to decide.
+7. Demonstration pharmacists cannot act on non-demonstration cases.
+8. Referring a case requires an authenticated sender; running the calculation does not.
+9. Every action is audited.
 
-## YOUR JOB
-Every profile in `data/profiles/` is `DEMO_SYNTHETIC` with `TODO:` sources.
-**Replace them with real, sourced, pharmacist-verified rules.** That database
-is the moat. Do not let a coding agent fill it in.
+## Patient and pharmacist portals
 
-Flip `demo_mode=False` and the solver refuses to run until they are `VERIFIED`.
-That is the point.
+HILAL uses one backend with optional patient identity and separate,
+server-enforced professional authority:
+
+- Anonymous patients can calibrate, search, calculate, and inspect results.
+- `PATIENT` sign-in is optional and is used for account-linked actions such as
+  referring a case to a pharmacist.
+- `PHARMACIST` can enter onboarding, but clinical tools remain blocked until
+  professional verification is `VERIFIED` and unexpired.
+- `CLINIC_ADMIN` can record the result of a manual regulator and workplace
+  check, but cannot make clinical decisions unless separately registered as a
+  pharmacist.
+
+Passwords use salted PBKDF2-HMAC hashes. Session tokens are random, stored only
+as SHA-256 hashes, expire, and can be revoked. Pharmacist applications retain
+the verification outcome and audit record, not copies of identity documents.
+
+Professional verification records jurisdiction, regulator, registration
+number, legal-name match, profession match, active-registration check,
+workplace-email check, checker, time, expiry, and prescribing authority as a
+separate permission.
+
+```text
+POST /api/auth/register
+POST /api/auth/login
+GET  /api/auth/me
+POST /api/pharmacist/verification/apply
+GET  /api/pharmacist/dashboard             # VERIFIED pharmacist only
+GET  /api/admin/pharmacists/pending         # CLINIC_ADMIN only
+POST /api/admin/pharmacists/{id}/decision   # CLINIC_ADMIN only
+```
+
+The labelled hackathon identities are disabled by default. To enable them in a
+demonstration environment only:
+
+```text
+HILAL_ENABLE_DEMO_AUTH=1
+```
+
+Never enable that flag for production patient data. Demo identities are also
+hard-blocked from every case where `demo_mode` is false.
+
+## Provenance tiers
+
+- `VERIFIED`: independently pharmacist-signed label constraints.
+- `SOURCE_REVIEWED`: exact-product label facts reviewed against a named SmPC;
+  solver-eligible but explicitly not pharmacist-countersigned.
+- `PHARMACIST_VERIFY`: incomplete or unsourced, always solver-blocked.
+- `DEMO_SYNTHETIC`: allowed only with `demo_mode=True` and visibly stamped.
+
+The prescribed regimen belongs to the patient and prescriber. HILAL never
+invents or changes `doses_per_day`; it applies only eligible label-derived
+timing constraints.
+
+## Intelligence workspace
+
+`/api/intelligence/*` exposes four bounded engines. Natural-language parsing is
+never the clinical decision boundary.
+
+1. **Rx Mirror** structures prescription text or configured OCR output, but
+   emits no solver profile until every exact product and prescribed frequency
+   is confirmed.
+2. **Clinic Autopilot** ranks up to 100 cases by deterministic outcomes and can
+   dispatch only non-clean briefs to a configured n8n webhook.
+3. **Live Rescue** preserves recorded administrations as immutable facts and
+   re-solves remaining times. Missed-dose, vomiting, overdose, and similar
+   clinical events are referred; no catch-up or double dose is invented.
+4. **Journey Twin** converts confirmed local itinerary and dose clocks to UTC,
+   exposing the true elapsed interval across time zones without issuing a
+   religious ruling or proposing a dose.
+
+Key endpoints:
+
+```text
+POST /api/intelligence/rescue/parse
+POST /api/intelligence/rescue/recover
+POST /api/intelligence/journey/parse
+POST /api/intelligence/journey/audit
+POST /api/intelligence/clinic/scan
+POST /api/intelligence/clinic/notify
+```
+
+## Live evidence room
+
+`GET /api/evidence/manifest` publishes the running build's engine modes,
+provenance counts, model boundary, safety gates, and three source-reviewed demo
+scenarios. The frontend `/evidence` route executes the real parser, source gate,
+moving-window calculation, prescan, and month solver in sequence and displays
+the measured API duration and output of each stage. The manifest explicitly
+states whether a vision provider is configured; the typed rule compiler is
+never presented as a model run.
+
+The submission narrative, media checklist, claim boundaries, and competency
+evidence are maintained in `KANZ_SUBMISSION.md`. The matching recording
+sequence is in `DEMO_VIDEO_SCRIPT.md`.
 
 ## Medicine search
 
@@ -41,8 +134,9 @@ The search API combines two deliberately separate layers:
 - `data/nhs_dmd.sqlite3`: generated NHS dm+d product-identity cache.
 - `data/sfda_medicines.json`: cached SFDA registered-product identities.
 
-Neither layer creates a solver rule. Only a separately signed `VERIFIED`
-profile in `data/profiles/` may produce a schedule.
+Neither layer creates a solver rule. Only a separately maintained
+`SOURCE_REVIEWED` or pharmacist-signed `VERIFIED` profile in `data/profiles/`
+may produce a schedule.
 
 Every search result exposes a consistent, Lovable-ready clinical page:
 

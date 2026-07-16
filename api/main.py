@@ -20,7 +20,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -57,13 +57,28 @@ def root():
             "/api/prescan", "/api/prescan/accept",
             "/api/intelligence/status",
             "/api/intelligence/mirror/compile",
-            "/api/intelligence/resilience/scan",
             "/api/intelligence/clinic/scan",
             "/api/intelligence/clinic/notify",
+            "/api/intelligence/rescue/parse",
+            "/api/intelligence/rescue/recover",
+            "/api/intelligence/journey/parse",
+            "/api/intelligence/journey/audit",
+            "/api/evidence/manifest",
+            "/api/auth/login",
+            "/api/auth/me",
+            "/api/pharmacist/dashboard",
         ],
     }
 
+from api.auth_routes import (
+    current_user,
+    enforce_demo_scope,
+    pharmacist_display_name,
+    require_verified_pharmacist,
+    router as auth_router,
+)  # noqa: E402
 from api.calendar_routes import router as calendar_router  # noqa: E402
+from api.evidence_routes import router as evidence_router  # noqa: E402
 from api.intelligence_routes import router as intelligence_router  # noqa: E402
 from api.medicine_routes import router as medicine_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
@@ -179,21 +194,36 @@ def get_case(cid: str):
     return _view(cid, pharmacist=False)
 
 
+class ReferIn(BaseModel):
+    pharmacist_queue_id: str = "demo-pharmacy"
+
+
 @app.post("/api/case/{cid}/refer")
-def refer(cid: str):
+def refer(
+    cid: str,
+    body: ReferIn = ReferIn(),
+    actor: dict = Depends(current_user),
+):
     """Mint a single-use magic link. n8n picks this up and emails it."""
     if cid not in CASES:
         raise HTTPException(404, "no such case")
     c = CASES[cid]
+    enforce_demo_scope(actor, demo_mode=c["demo_mode"])
 
     token = secrets.token_urlsafe(32)
     TOKENS[hashlib.sha256(token.encode()).hexdigest()] = cid
     c["review"] = {
         "expires_at": (datetime.now(timezone.utc) + timedelta(hours=72)).isoformat(),
         "decided_at": None,
+        "queue_id": body.pharmacist_queue_id,
     }
     c["status"] = "PHARMACIST_REVIEW_REQUIRED"
-    _audit(c, "patient", "REFERRED", "magic link issued")
+    _audit(
+        c,
+        actor.get("email", actor["id"]),
+        "REFERRED",
+        f"review link issued by authenticated {actor['role'].lower()}",
+    )
 
     return {"review_url": f"/review/{token}", "expires_in_h": 72}
 
@@ -221,9 +251,12 @@ def _case_for_token(token: str) -> tuple[str, dict]:
 
 
 @app.get("/api/review/{token}")
-def review_view(token: str):
-    cid, _ = _case_for_token(token)
-    return _view(cid, pharmacist=True)     # pharmacist sees everything
+def review_view(token: str, actor: dict = Depends(require_verified_pharmacist)):
+    cid, case = _case_for_token(token)
+    enforce_demo_scope(actor, demo_mode=case["demo_mode"])
+    view = _view(cid, pharmacist=True)
+    view["reviewer"] = pharmacist_display_name(actor)
+    return view
 
 
 class Decision(BaseModel):
@@ -236,10 +269,16 @@ app.include_router(override_router)
 
 
 @app.post("/api/review/{token}/{decision}")
-def decide(token: str, decision: str, body: Decision = Decision()):
+def decide(
+    token: str,
+    decision: str,
+    body: Decision = Decision(),
+    actor: dict = Depends(require_verified_pharmacist),
+):
     if decision not in ("approve", "revise", "reject", "select-rescue"):
         raise HTTPException(400, "unknown decision")
     cid, c = _case_for_token(token)
+    enforce_demo_scope(actor, demo_mode=c["demo_mode"])
 
     if decision == "select-rescue":
         # GATE: only IDs in the pre-approved rescue database. Nothing generated.
@@ -253,7 +292,7 @@ def decide(token: str, decision: str, body: Decision = Decision()):
                             demo_mode=c["demo_mode"])
         c["medication_ids"] = ids
         c["status"] = "REVISED"
-        _audit(c, "pharmacist", "RESCUE_SELECTED", body.rescue_id)
+        _audit(c, pharmacist_display_name(actor), "RESCUE_SELECTED", body.rescue_id)
         return _view(cid, pharmacist=True)
 
     c["status"] = {"approve": "APPROVED",
@@ -264,8 +303,10 @@ def decide(token: str, decision: str, body: Decision = Decision()):
 
         c["review"]["override_provenance"] = provenance([], None)
     c["review"]["decided_at"] = datetime.now(timezone.utc).isoformat()
+    c["review"]["reviewer_user_id"] = actor["id"]
+    c["review"]["reviewer"] = pharmacist_display_name(actor)
     TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)   # single use
-    _audit(c, "pharmacist", c["status"], body.note)
+    _audit(c, pharmacist_display_name(actor), c["status"], body.note)
     return _view(cid, pharmacist=True)
 
 
@@ -491,7 +532,9 @@ def month(body: MonthIn):
 
 
 # offline adhan engine: calibration, drift, month-wide solve
+app.include_router(auth_router)
 app.include_router(calendar_router)
+app.include_router(evidence_router)
 app.include_router(prescan_router)
 app.include_router(medicine_router)
 app.include_router(intelligence_router)

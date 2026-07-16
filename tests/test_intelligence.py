@@ -8,23 +8,20 @@ from fastapi.testclient import TestClient
 from api.main import app
 from core.adhan import Calibration
 from core.clinic import ClinicCase, triage_clinic
+from core.journey import JourneyDosePair, JourneyItinerary, audit_journey, parse_itinerary
+from core.live_rescue import RescueEvent, parse_rescue_event, recover_day
 from core.medicine_catalog import load_medicines
 from core.profiles import load_profiles
-from core.resilience import (
-    RoutineProfile,
-    maximum_window_loss,
-    parse_routine,
-    reduced_window,
-    stress_test_month,
-)
 from core.rx_mirror import MirrorRefused, compile_regimen, confirm_manifest
-from core.solve import solve
-from core.window import build_window
 
 
 PROFILES = load_profiles()
 MEDICINES = load_medicines()
 CLIENT = TestClient(app)
+CLIENT.headers.update({
+    "Authorization": "Bearer "
+    + CLIENT.post("/api/auth/demo-session", json={"role": "PHARMACIST"}).json()["access_token"]
+})
 
 
 def _compile_demo():
@@ -113,53 +110,6 @@ def test_rx_mirror_confirmation_cannot_change_explicit_frequency():
         confirm_manifest(manifest, confirmations, PROFILES)
 
 
-def test_routine_parser_extracts_only_bounded_numeric_assumptions():
-    result = parse_routine(
-        "I eat 20 minutes after iftar, finish suhoor 25 minutes before fajr, "
-        "and vary by plus or minus 10 minutes"
-    )
-
-    assert result["status"] == "AWAITING_CONFIRMATION"
-    assert result["routine"]["iftar_delay_min"] == 20
-    assert result["routine"]["suhoor_advance_min"] == 25
-    assert result["routine"]["variability_min"] == 10
-    assert result["routine"]["confirmed"] is False
-
-
-def test_routine_parser_flags_unquantified_taraweeh_instead_of_guessing():
-    result = parse_routine("I attend Taraweeh after iftar")
-
-    assert result["status"] == "NEEDS_CLARIFICATION"
-    assert result["routine"]["unmodelled_factors"] == ["Taraweeh attendance"]
-    assert result["routine"]["iftar_delay_min"] == 0
-    assert result["questions"]
-
-
-def test_resilience_boundary_is_exact_to_one_minute():
-    profile = PROFILES["metformin_500_bd"]
-    window = build_window("18:00", "05:00")
-    tolerance = maximum_window_loss([profile], window)
-
-    assert tolerance is not None
-    assert solve([profile], reduced_window(window, iftar_delay_min=tolerance)).feasible
-    with pytest.raises(ValueError):
-        reduced_window(window, iftar_delay_min=tolerance + 1)
-
-
-def test_resilience_marks_real_london_cefalexin_regimen_impossible():
-    result = stress_test_month(
-        [PROFILES["cefalexin_500_q8h"]],
-        Calibration(city="London", method="MWL"),
-        date(2026, 7, 15),
-        3,
-        RoutineProfile(confirmed=True),
-    )
-
-    assert result.impossible_days == 3
-    assert result.robust_days == 0
-    assert {day.classification for day in result.calendar} == {"IMPOSSIBLE"}
-
-
 def test_clinic_autopilot_orders_impossible_review_then_clean():
     riyadh = Calibration(city="Riyadh", method="UmmAlQura")
     london = Calibration(city="London", method="MWL")
@@ -223,6 +173,15 @@ def test_intelligence_status_is_honest_without_photo_provider(monkeypatch):
     assert image.status_code == 503
 
 
+def test_removed_experimental_engines_are_not_exposed():
+    status = CLIENT.get("/api/intelligence/status")
+
+    assert "resilience_twin" not in status.json()
+    assert "teach_back" not in status.json()
+    assert CLIENT.post("/api/intelligence/resilience/scan", json={}).status_code == 404
+    assert CLIENT.post("/api/intelligence/teach-back/session", json={}).status_code == 404
+
+
 def test_clinic_notification_refuses_without_configured_webhook(monkeypatch):
     monkeypatch.delenv("HILAL_N8N_CLINIC_WEBHOOK_URL", raising=False)
     response = CLIENT.post(
@@ -237,6 +196,7 @@ def test_clinic_notification_refuses_without_configured_webhook(monkeypatch):
                     "start_date": "2027-02-07",
                     "days": 3,
                     "medication_ids": ["metformin_500_bd"],
+                    "demo_mode": True,
                 }
             ],
         },
@@ -272,33 +232,152 @@ def test_intelligence_api_confirmation_gate_round_trip():
     assert confirmed.json()["medication_ids"] == ["metformin_500_bd"]
 
 
-def test_intelligence_api_requires_confirmed_routine():
-    response = CLIENT.post(
-        "/api/intelligence/resilience/scan",
+def test_live_rescue_structures_a_late_recorded_administration():
+    result = parse_rescue_event(
+        "I took my first metformin dose 20 minutes late. "
+        "It is now 90 minutes after iftar.",
+        [PROFILES["metformin_500_bd"]],
+    )
+
+    assert result["status"] == "AWAITING_CONFIRMATION"
+    assert result["event"]["profile_id"] == "metformin_500_bd"
+    assert result["event"]["delay_min"] == 20
+    assert result["event"]["current_offset_min"] == 90
+
+
+def test_live_rescue_preserves_recorded_dose_and_resolves_remaining_times():
+    result = recover_day(
+        [PROFILES["metformin_500_bd"], PROFILES["atorvastatin_20_od"]],
+        Calibration(city="Riyadh", method="UmmAlQura"),
+        date(2027, 2, 7),
+        [
+            RescueEvent(
+                kind="TAKEN",
+                profile_id="metformin_500_bd",
+                dose_index=0,
+                delay_min=20,
+                current_offset_min=90,
+            )
+        ],
+        confirmed=True,
+    )
+
+    assert result["status"] == "RECOVERED"
+    assert result["feasible"] is True
+    assert result["recorded_administrations"][0]["shift_min"] == 20
+    recorded = [dose for dose in result["recovered_schedule"] if dose["recorded"]]
+    assert len(recorded) == 1
+    assert recorded[0]["profile_id"] == "metformin_500_bd"
+    assert all(
+        dose["t"] >= 90 or dose["recorded"]
+        for dose in result["recovered_schedule"]
+    )
+
+
+def test_live_rescue_refuses_to_invent_a_missed_dose_instruction():
+    result = recover_day(
+        [PROFILES["metformin_500_bd"]],
+        Calibration(city="Riyadh", method="UmmAlQura"),
+        date(2027, 2, 7),
+        [RescueEvent(kind="MISSED", profile_id="metformin_500_bd", dose_index=0)],
+        confirmed=True,
+    )
+
+    assert result["status"] == "PHARMACIST_REVIEW_REQUIRED"
+    assert result["recovered_schedule"] is None
+    assert "missed-dose" in result["reason"]
+
+
+def test_live_rescue_routes_vomiting_without_running_recovery():
+    parsed = parse_rescue_event(
+        "I vomited after taking metformin",
+        [PROFILES["metformin_500_bd"]],
+    )
+
+    assert parsed["status"] == "CLINICAL_REVIEW_REQUIRED"
+    assert parsed["event"]["clinical_reason"]
+
+
+def test_journey_twin_exposes_clock_time_as_six_real_hours_not_eight():
+    itinerary = JourneyItinerary(
+        origin_city="London",
+        destination_city="Riyadh",
+        departure_local="2026-07-15 16:00",
+        arrival_local="2026-07-15 23:20",
+        confirmed=True,
+    )
+    result = audit_journey(
+        [PROFILES["cefalexin_500_q8h"]],
+        itinerary,
+        [
+            JourneyDosePair(
+                profile_id="cefalexin_500_q8h",
+                last_dose_local="2026-07-15 15:30",
+                next_dose_local="2026-07-15 23:30",
+            )
+        ],
+    )
+
+    check = result["checks"][0]
+    assert result["status"] == "REVIEW_REQUIRED"
+    assert check["wall_clock_difference_min"] == 480
+    assert check["actual_elapsed_min"] == 360
+    assert check["clock_error_min"] == 120
+    assert check["status"] == "TOO_SOON"
+
+
+def test_journey_parser_requires_confirmation_after_structuring():
+    result = parse_itinerary(
+        "From London 2026-07-15 16:00 to Riyadh 2026-07-15 23:20. "
+        "Last cefalexin 2026-07-15 15:30. Next cefalexin 2026-07-15 23:30.",
+        [PROFILES["cefalexin_500_q8h"]],
+    )
+
+    assert result["status"] == "AWAITING_CONFIRMATION"
+    assert result["itinerary"]["confirmed"] is False
+    assert result["dose_pairs"][0]["profile_id"] == "cefalexin_500_q8h"
+
+
+def test_new_intelligence_api_round_trips_are_server_gated():
+    rescue = CLIENT.post(
+        "/api/intelligence/rescue/recover",
         json={
             "calibration": {"city": "Riyadh", "method": "UmmAlQura"},
-            "start_date": "2027-02-07",
-            "days": 3,
+            "date": "2027-02-07",
             "medication_ids": ["metformin_500_bd"],
-            "routine": {"iftar_delay_min": 10, "confirmed": False},
+            "events": [
+                {
+                    "kind": "TAKEN",
+                    "profile_id": "metformin_500_bd",
+                    "dose_index": 0,
+                    "delay_min": 15,
+                }
+            ],
+            "current_offset_min": 60,
+            "confirmed": True,
         },
     )
-
-    assert response.status_code == 422
-    assert "explicitly confirmed" in response.json()["detail"]
-
-
-def test_intelligence_api_keeps_unverified_profile_gate():
-    response = CLIENT.post(
-        "/api/intelligence/resilience/scan",
+    journey = CLIENT.post(
+        "/api/intelligence/journey/audit",
         json={
-            "calibration": {"city": "Riyadh", "method": "UmmAlQura"},
-            "start_date": "2027-02-07",
-            "days": 3,
-            "medication_ids": ["unverified_example"],
-            "routine": {"confirmed": True},
+            "medication_ids": ["cefalexin_500_q8h"],
+            "itinerary": {
+                "origin_city": "London",
+                "destination_city": "Riyadh",
+                "departure_local": "2026-07-15 16:00",
+                "arrival_local": "2026-07-15 23:20",
+                "confirmed": True,
+            },
+            "dose_pairs": [
+                {
+                    "profile_id": "cefalexin_500_q8h",
+                    "last_dose_local": "2026-07-15 15:30",
+                    "next_dose_local": "2026-07-15 23:30",
+                }
+            ],
         },
     )
-
-    assert response.status_code == 422
-    assert "Solver refused" in response.json()["detail"]
+    assert rescue.status_code == 200
+    assert rescue.json()["status"] == "RECOVERED"
+    assert journey.status_code == 200
+    assert journey.json()["checks"][0]["actual_elapsed_min"] == 360

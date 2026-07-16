@@ -26,6 +26,10 @@ RIYADH = Calibration(city="Riyadh", method="UmmAlQura")
 START = date(2027, 2, 7)
 PH = "S. Alsaqer MPharm"
 client = TestClient(app)
+client.headers.update({
+    "Authorization": "Bearer "
+    + client.post("/api/auth/demo-session", json={"role": "PHARMACIST"}).json()["access_token"]
+})
 
 BREAKS = ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"]
 FINE = ["metformin_500_bd", "atorvastatin_20_od"]
@@ -159,7 +163,7 @@ def test_prescan_accept_endpoint_covers_the_whole_fast():
     assert out["advisory"] == "Always confirm timing changes with your pharmacist."
 
 
-def test_prescan_accept_requires_named_pharmacist():
+def test_prescan_accept_uses_authenticated_pharmacist_not_body_name():
     r = client.post(
         "/api/prescan/accept",
         json={
@@ -168,5 +172,5 @@ def test_prescan_accept_requires_named_pharmacist():
             "reason": "trough acceptable",
         },
     )
-    assert r.status_code == 422
-    assert "named pharmacist" in r.text
+    assert r.status_code == 200
+    assert r.json()["reviewer"] == "Dr Mariam Al-Harbi MPharm"

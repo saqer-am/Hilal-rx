@@ -20,7 +20,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -36,17 +36,18 @@ from core.override import (
 from core.profiles import UnverifiedProfileError, gate
 from core.solve import Dose, SolveResult
 from core.window import build_window
+from api.auth_routes import enforce_demo_scope, pharmacist_display_name, require_verified_pharmacist
 
 router = APIRouter(tags=["override"])
 
 
 class RelaxIn(BaseModel):
-    pharmacist: str
+    pharmacist: str | None = None
     overrides: list[dict]      # {profile_id, field_name, new_value, reason}
 
 
 class PrescribeIn(BaseModel):
-    pharmacist: str
+    pharmacist: str | None = None
     reason: str
     times: dict[str, list[int]]      # profile_id -> minutes-from-iftar
 
@@ -57,7 +58,7 @@ def relaxable():
     return sorted(RELAXABLE)
 
 
-def build_overrides(body: RelaxIn) -> list[Override]:
+def build_overrides(body: RelaxIn, reviewer: str) -> list[Override]:
     try:
         return [
             Override(
@@ -65,7 +66,7 @@ def build_overrides(body: RelaxIn) -> list[Override]:
                 field_name=o["field_name"],
                 new_value=o["new_value"],
                 reason=o.get("reason", ""),
-                pharmacist=body.pharmacist,
+                pharmacist=reviewer,
             )
             for o in body.overrides
         ]
@@ -73,11 +74,11 @@ def build_overrides(body: RelaxIn) -> list[Override]:
         raise HTTPException(422, f"override missing field: {e}")
 
 
-def relax_and_resolve(profiles, window, body: RelaxIn, demo_mode: bool):
+def relax_and_resolve(profiles, window, body: RelaxIn, demo_mode: bool, reviewer: str):
     """Apply the overrides, re-run the solver, return (result, provenance)."""
     from core.solve import solve
 
-    ovs = build_overrides(body)
+    ovs = build_overrides(body, reviewer)
     try:
         adjusted = apply_overrides(profiles, ovs)
     except (OverrideRefused, UnverifiedProfileError) as e:
@@ -87,10 +88,10 @@ def relax_and_resolve(profiles, window, body: RelaxIn, demo_mode: bool):
     return result, provenance(ovs, None), ovs
 
 
-def prescribe(profiles, body: PrescribeIn):
+def prescribe(profiles, body: PrescribeIn, reviewer: str):
     """The pharmacist sets the times by hand and takes responsibility."""
     ms = ManualSchedule(
-        times=body.times, reason=body.reason, pharmacist=body.pharmacist
+        times=body.times, reason=body.reason, pharmacist=reviewer
     )
     try:
         ms.validate(profiles)
@@ -113,7 +114,7 @@ def _case_context(token: str):
 
 
 @router.post("/api/review/{token}/relax")
-def relax(token: str, body: RelaxIn):
+def relax(token: str, body: RelaxIn, actor: dict = Depends(require_verified_pharmacist)):
     """
     RELAX: change the premise, then re-run the deterministic solver.
 
@@ -122,10 +123,15 @@ def relax(token: str, body: RelaxIn):
     schedule just because a pharmacist relaxed one constraint.
     """
     main_api, cid, case, profiles, window = _case_context(token)
+    enforce_demo_scope(actor, demo_mode=case["demo_mode"])
 
     try:
         result, prov, ovs = relax_and_resolve(
-            profiles, window, body, demo_mode=case["demo_mode"]
+            profiles,
+            window,
+            body,
+            demo_mode=case["demo_mode"],
+            reviewer=pharmacist_display_name(actor),
         )
     except OverrideRefused as e:
         raise HTTPException(422, str(e))
@@ -141,7 +147,7 @@ def relax(token: str, body: RelaxIn):
         main_api.TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)
     main_api._audit(
         case,
-        "pharmacist",
+        pharmacist_display_name(actor),
         "OVERRIDE_RELAXED",
         "; ".join(case["review"]["override_changes"]),
     )
@@ -150,7 +156,11 @@ def relax(token: str, body: RelaxIn):
 
 
 @router.post("/api/review/{token}/prescribe")
-def prescribe_times(token: str, body: PrescribeIn):
+def prescribe_times(
+    token: str,
+    body: PrescribeIn,
+    actor: dict = Depends(require_verified_pharmacist),
+):
     """
     PRESCRIBE: the pharmacist hand-sets times and owns the decision.
 
@@ -158,10 +168,11 @@ def prescribe_times(token: str, body: PrescribeIn):
     gate. Nobody can prescribe against unverified rule scaffolding in production.
     """
     main_api, cid, case, profiles, window = _case_context(token)
+    enforce_demo_scope(actor, demo_mode=case["demo_mode"])
 
     try:
         gate(profiles, demo_mode=case["demo_mode"])
-        manual, prov = prescribe(profiles, body)
+        manual, prov = prescribe(profiles, body, pharmacist_display_name(actor))
     except (OverrideRefused, UnverifiedProfileError) as e:
         raise HTTPException(422, str(e))
 
@@ -197,6 +208,13 @@ def prescribe_times(token: str, body: PrescribeIn):
     case["review"]["override_provenance"] = prov
     case["review"]["decided_at"] = prov["at"]
     main_api.TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)
-    main_api._audit(case, "pharmacist", "PHARMACIST_PRESCRIBED", body.reason)
+    case["review"]["reviewer_user_id"] = actor["id"]
+    case["review"]["reviewer"] = pharmacist_display_name(actor)
+    main_api._audit(
+        case,
+        pharmacist_display_name(actor),
+        "PHARMACIST_PRESCRIBED",
+        body.reason,
+    )
 
     return main_api._view(cid, pharmacist=True)
