@@ -4,13 +4,12 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  Check,
   CheckCircle2,
   ExternalLink,
   FileSearch,
   FlaskConical,
-  Info,
   LoaderCircle,
+  Pencil,
   Pill,
   Search,
   ShieldCheck,
@@ -19,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { api, type Calibration, type MedicineSearchResult } from "@/lib/api";
-import { useApp } from "@/store";
+import { useApp, type MyMedicine } from "@/store";
 import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -82,7 +81,7 @@ function Medicines() {
   } = useApp();
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [addTarget, setAddTarget] = useState<MedicineSearchResult | null>(null);
+  const [addTarget, setAddTarget] = useState<MedicineSearchResult | MyMedicine | null>(null);
   const debouncedQuery = useDebounced(query);
 
   const search = useQuery({
@@ -260,6 +259,7 @@ function Medicines() {
               <ResultCard
                 key={result.id}
                 result={result}
+                added={medicines.some((medicine) => medicine.id === result.id)}
                 onOpen={() => setOpenId(result.id)}
                 onAdd={() => setAddTarget(result)}
               />
@@ -288,7 +288,7 @@ function Medicines() {
               <FlaskConical className="mx-auto h-7 w-7 text-muted-foreground/55" />
               <p className="mt-3 text-sm font-semibold text-foreground">{t("empty_list")}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Medicines with timing support will appear here.
+                Your prescription medicines will appear here.
               </p>
             </div>
           ) : (
@@ -302,11 +302,23 @@ function Medicines() {
                     <div className="text-sm font-semibold leading-5 text-foreground">
                       {medicine.display_name}
                     </div>
-                    <div className="mono mt-1 text-[10px] text-muted-foreground">
-                      {medicine.times_per_day}x / day
-                      {medicine.instructions ? ` / ${medicine.instructions}` : ""}
+                    <div className="mt-1 text-xs leading-5 text-muted-foreground">
+                      Take {medicine.times_per_day}{" "}
+                      {medicine.times_per_day === 1 ? "time" : "times"} a day
+                      {medicine.prescribed_times?.length
+                        ? ` at ${medicine.prescribed_times.join(", ")}`
+                        : ""}
+                      {medicine.instructions ? `. ${medicine.instructions}` : ""}
                     </div>
                   </div>
+                  <button
+                    onClick={() => setAddTarget(medicine)}
+                    className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                    aria-label={`Edit prescription for ${medicine.display_name}`}
+                    title="Edit prescription"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
                   <button
                     onClick={() => removeMedicine(medicine.id)}
                     className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
@@ -400,10 +412,12 @@ function DemoPreset({
 
 function ResultCard({
   result,
+  added,
   onOpen,
   onAdd,
 }: {
   result: MedicineSearchResult;
+  added: boolean;
   onOpen: () => void;
   onAdd: () => void;
 }) {
@@ -424,25 +438,17 @@ function ResultCard({
         </button>
         <Button
           size="sm"
-          variant={result.solver_eligible ? "default" : "outline"}
-          onClick={result.solver_eligible ? onAdd : onOpen}
+          variant={added ? "outline" : "default"}
+          onClick={onAdd}
           className="shrink-0"
         >
-          {result.solver_eligible ? t("add_to_list") : t("view_details")}
+          {added ? "Edit prescription" : t("add_to_list")}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/25 px-4 py-3 sm:px-5">
         <span className="mono inline-flex items-center gap-1 rounded-md bg-primary/8 px-2 py-1 text-[9px] uppercase text-primary">
           <FileSearch className="h-3 w-3" /> {t("medicine_information")}
-        </span>
-        <span
-          className={`mono inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9px] uppercase ${
-            result.solver_eligible ? "bg-cyan/10 text-cyan" : "bg-muted text-muted-foreground"
-          }`}
-        >
-          {result.solver_eligible ? <Check className="h-3 w-3" /> : <Info className="h-3 w-3" />}
-          {result.solver_eligible ? t("timing_available") : t("information_only")}
         </span>
         <button
           type="button"
@@ -452,11 +458,6 @@ function ResultCard({
           {t("view_details")} <ArrowRight className="h-3 w-3" />
         </button>
       </div>
-      {!result.solver_eligible && (
-        <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground sm:px-5">
-          {t("timing_unavailable")}
-        </p>
-      )}
     </article>
   );
 }
@@ -541,20 +542,39 @@ function AddDialog({
   onClose,
   onSave,
 }: {
-  target: MedicineSearchResult | null;
+  target: MedicineSearchResult | MyMedicine | null;
   onClose: () => void;
-  onSave: (data: { times_per_day: number; instructions: string }) => void;
+  onSave: (data: {
+    times_per_day: number;
+    instructions: string;
+    prescribed_times: string[];
+  }) => void;
 }) {
   const { t } = useI18n();
   const [times, setTimes] = useState(1);
   const [instructions, setInstructions] = useState("");
+  const [prescribedTimes, setPrescribedTimes] = useState<string[]>([""]);
 
   useEffect(() => {
     if (target) {
-      setTimes(1);
-      setInstructions("");
+      const savedTimes = "times_per_day" in target ? target.times_per_day : 1;
+      const savedPrescriptionTimes =
+        "prescribed_times" in target && target.prescribed_times?.length
+          ? target.prescribed_times
+          : [];
+      setTimes(savedTimes);
+      setInstructions("instructions" in target ? target.instructions : "");
+      setPrescribedTimes(
+        Array.from({ length: savedTimes }, (_, index) => savedPrescriptionTimes[index] ?? ""),
+      );
     }
   }, [target]);
+
+  const updatePrescribedTime = (index: number, value: string) => {
+    setPrescribedTimes((current) =>
+      current.map((time, timeIndex) => (timeIndex === index ? value : time)),
+    );
+  };
 
   return (
     <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
@@ -570,31 +590,60 @@ function AddDialog({
           </div>
         )}
 
-        <div className="grid gap-4 pt-2 sm:grid-cols-2">
+        <div className="grid gap-5 pt-2">
           <div className="space-y-2">
-            <Label className="mono text-[9px] uppercase text-muted-foreground">
-              {t("times_per_day")}
-            </Label>
+            <Label className="text-sm font-semibold">{t("times_per_day")}</Label>
             <Input
               type="number"
               min={1}
               max={12}
               value={times}
-              onChange={(event) =>
-                setTimes(Math.max(1, Math.min(12, Number(event.target.value) || 1)))
-              }
-              className="mono h-11"
+              onChange={(event) => {
+                const nextTimes = Math.max(1, Math.min(12, Number(event.target.value) || 1));
+                setTimes(nextTimes);
+                setPrescribedTimes((current) =>
+                  Array.from({ length: nextTimes }, (_, index) => current[index] ?? ""),
+                );
+              }}
+              className="h-12 text-base"
             />
           </div>
+          <div className="space-y-3">
+            <div>
+              <Label className="text-sm font-semibold">Exact times on the prescription</Label>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Optional. Add these only when the prescription gives a specific clock time.
+              </p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {prescribedTimes.map((value, index) => (
+                <label
+                  key={index}
+                  className="flex items-center gap-3 rounded-md border border-border bg-muted/20 p-3"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
+                    {index + 1}
+                  </span>
+                  <span className="sr-only">Dose {index + 1} time</span>
+                  <Input
+                    type="time"
+                    value={value}
+                    aria-label={`Dose ${index + 1} prescription time`}
+                    onChange={(event) => updatePrescribedTime(index, event.currentTarget.value)}
+                    onInput={(event) => updatePrescribedTime(index, event.currentTarget.value)}
+                    className="h-10 min-w-0 text-base"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
           <div className="space-y-2">
-            <Label className="mono text-[9px] uppercase text-muted-foreground">
-              {t("instructions")}
-            </Label>
+            <Label className="text-sm font-semibold">{t("instructions")}</Label>
             <Input
               value={instructions}
               onChange={(event) => setInstructions(event.target.value)}
               placeholder="With food / at night"
-              className="h-11"
+              className="h-12 text-base"
             />
           </div>
         </div>
@@ -603,7 +652,15 @@ function AddDialog({
           <Button variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button onClick={() => onSave({ times_per_day: times, instructions })}>
+          <Button
+            onClick={() =>
+              onSave({
+                times_per_day: times,
+                instructions,
+                prescribed_times: prescribedTimes.filter(Boolean),
+              })
+            }
+          >
             {t("save")}
           </Button>
         </DialogFooter>

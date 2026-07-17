@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   api,
+  type Calibration,
   type CaseRequest,
   type CaseResponse,
   type MonthCalendarDay,
@@ -13,7 +14,7 @@ import {
   type ScheduleDay,
   type ScheduleDose,
 } from "@/lib/api";
-import { useApp } from "@/store";
+import { useApp, type MyMedicine } from "@/store";
 import { useAuth } from "@/auth-store";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,10 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpenCheck,
+  Bell,
+  BellRing,
   Calculator,
+  CalendarPlus,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -34,12 +38,12 @@ import {
   ExternalLink,
   LogIn,
   Moon,
+  Pencil,
   Pill,
   Printer,
   Send,
   ShieldAlert,
   Sunrise,
-  XCircle,
 } from "lucide-react";
 
 export const Route = createFileRoute("/result")({
@@ -67,7 +71,14 @@ function ResultPage() {
     () =>
       demoIds && demoIds.length > 0
         ? demoIds
-        : (medicines.map((m) => m.solver_profile_id || m.id).filter(Boolean) as string[]),
+        : (medicines
+            .filter((medicine) => medicine.solver_eligible)
+            .map((medicine) => medicine.solver_profile_id || medicine.id)
+            .filter(Boolean) as string[]),
+    [demoIds, medicines],
+  );
+  const prescriptionOnlyMedicines = useMemo(
+    () => (demoIds?.length ? [] : medicines.filter((medicine) => !medicine.solver_eligible)),
     [demoIds, medicines],
   );
   const demoMode = useMemo(
@@ -104,17 +115,31 @@ function ResultPage() {
   const calendar = month.data?.calendar ?? [];
   const effectiveDayIndex = selectedDayIndex ?? calendar[0]?.day_index ?? 1;
   const selectedDay = calendar.find((day) => day.day_index === effectiveDayIndex) ?? calendar[0];
-  const dayCaseBody = selectedDay
-    ? caseRequest(calibration.city, selectedDay, medicationIds, demoMode)
+  const referenceDay = selectedDay?.feasible
+    ? selectedDay
+    : nearestFeasibleDay(calendar, effectiveDayIndex);
+  const dayCaseBody = referenceDay
+    ? caseRequest(calibration.city, referenceDay, medicationIds, demoMode)
     : null;
 
   const dayCase = useQuery({
     queryKey: ["day-case", dayCaseBody],
     queryFn: () => api.createCase(dayCaseBody!),
-    enabled: !!dayCaseBody && selectedDay?.feasible === true,
+    enabled: !!dayCaseBody,
     staleTime: Infinity,
     retry: false,
   });
+
+  if (!demoIds?.length && medicines.length > 0 && medicationIds.length === 0) {
+    return (
+      <PrescriptionOnlyResult
+        medicines={medicines}
+        calibration={calibration}
+        startDate={start_date}
+        days={days}
+      />
+    );
+  }
 
   if (medicationIds.length === 0) {
     return <EmptyState message={t("result_empty")} />;
@@ -138,9 +163,21 @@ function ResultPage() {
 
   const p = prescan.data;
   const m = month.data;
-  const schedule = selectedDay ? caseSchedule(dayCase.data, selectedDay) : [];
+  const schedule = referenceDay ? caseSchedule(dayCase.data, referenceDay) : [];
   const fallbackSchedule =
-    schedule.length > 0 ? schedule : selectedDay?.day_index === 1 ? extractSchedule(p) : [];
+    schedule.length > 0 ? schedule : referenceDay?.day_index === 1 ? extractSchedule(p) : [];
+  const selectedSchedule = selectedDay?.feasible ? fallbackSchedule : [];
+  const referenceSchedule = selectedDay?.feasible ? [] : fallbackSchedule;
+  const reminderDoses = selectedDay
+    ? [
+        ...(selectedSchedule[0]?.doses ?? []).map((dose) => ({
+          medicine: doseName(dose),
+          time: doseTime(dose),
+          note: plainDoseInstruction(dose.note || dose.instructions),
+        })),
+        ...prescriptionReminderDoses(prescriptionOnlyMedicines),
+      ].filter((dose) => dose.time)
+    : [];
   const referralDay =
     calendar.find((day) => day.day_index === m.first_failure?.day_index) ??
     selectedDay ??
@@ -151,8 +188,20 @@ function ResultPage() {
 
   return (
     <div className="result-workspace page-enter space-y-6">
-      <OutcomeHeader status={status} p={p} month={m} />
-      <MetricsStrip status={status} p={p} month={m} medicineCount={medicationIds.length} />
+      <OutcomeHeader
+        status={status}
+        p={p}
+        month={m}
+        prescriptionOnlyCount={prescriptionOnlyMedicines.length}
+      />
+      <MetricsStrip
+        status={status}
+        p={p}
+        month={m}
+        medicineCount={demoIds?.length ? medicationIds.length : medicines.length}
+      />
+
+      {!demoIds?.length && medicines.length > 0 && <PrescriptionSummary medicines={medicines} />}
 
       <MonthForecast
         days={calendar}
@@ -166,17 +215,37 @@ function ResultPage() {
         <DayInspector
           day={selectedDay}
           allDays={calendar}
-          schedule={fallbackSchedule}
-          loading={dayCase.isPending}
+          schedule={selectedSchedule}
+          referenceDay={selectedDay.feasible ? undefined : referenceDay}
+          referenceSchedule={referenceSchedule}
+          loading={!!dayCaseBody && dayCase.isPending}
           error={dayCase.error}
           onSelect={setSelectedDayIndex}
         />
       )}
 
+      {selectedDay?.feasible && reminderDoses.length > 0 && (
+        <ReminderPanel date={selectedDay.date} doses={reminderDoses} />
+      )}
+
+      {selectedDay && !selectedDay.feasible && referralBody && (
+        <TimingReviewCallout>
+          <SendToPharmacist
+            body={referralBody}
+            primary
+            label="Ask a pharmacist about an earlier or later time"
+          />
+        </TimingReviewCallout>
+      )}
+
       {status === "TIGHT" && <RequirementsPanel p={p} />}
       {status === "IMPOSSIBLE" && <ImpossibleProof p={p} month={m} />}
 
-      <DecisionLedger status={status} month={m} />
+      <DecisionLedger
+        status={status}
+        month={m}
+        prescriptionOnlyCount={prescriptionOnlyMedicines.length}
+      />
       <Advisory text={m.advisory || p.advisory} />
       <Escalations
         items={m.escalations?.length ? m.escalations : p.escalations}
@@ -192,9 +261,9 @@ function ResultPage() {
           p={p}
           month={m}
           day={selectedDay}
-          schedule={fallbackSchedule}
+          schedule={selectedSchedule}
         />
-        {m.referral_recommended && referralBody && (
+        {m.referral_recommended && referralBody && selectedDay?.feasible && (
           <SendToPharmacist body={referralBody} primary={status === "TIGHT"} />
         )}
       </div>
@@ -237,37 +306,181 @@ function EmptyState({ message }: { message: string }) {
   );
 }
 
+function PrescriptionOnlyResult({
+  medicines,
+  calibration,
+  startDate,
+  days,
+}: {
+  medicines: MyMedicine[];
+  calibration: Calibration;
+  startDate: string;
+  days: number;
+}) {
+  const preview = useQuery({
+    queryKey: ["prescription-calendar", calibration, startDate, days],
+    queryFn: () => api.calibrationPreview(calibration, startDate, days),
+    retry: false,
+  });
+  const reminderDoses = prescriptionReminderDoses(medicines);
+
+  return (
+    <div className="result-workspace page-enter space-y-6">
+      <header className="instrument-panel overflow-hidden rounded-lg border-s-4 border-s-primary px-5 py-6 md:px-7">
+        <div className="flex items-start gap-4">
+          <ClipboardCheck className="mt-0.5 h-7 w-7 shrink-0 text-primary" />
+          <div>
+            <div className="text-sm font-semibold text-primary">Prescription saved</div>
+            <h1 className="mt-1 text-2xl font-semibold tracking-normal text-foreground md:text-3xl">
+              Your prescription is saved
+            </h1>
+            <p className="mt-2 max-w-3xl text-base leading-7 text-muted-foreground">
+              HILAL has kept the medicine, frequency, instructions and exact times exactly as you
+              entered them. It has not invented a new schedule.
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <PrescriptionSummary medicines={medicines} />
+
+      {preview.data?.first && (
+        <section className="instrument-panel rounded-lg p-5 md:p-6">
+          <h2 className="text-lg font-semibold text-foreground">Your first fasting night</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <SimpleMetric label="Iftar" value={preview.data.first.maghrib} />
+            <SimpleMetric label="Suhoor cutoff" value={preview.data.first.fajr} />
+            <SimpleMetric
+              label="Time available"
+              value={formatDuration(preview.data.first.eating_window_min)}
+            />
+          </div>
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+            Keep following the prescription. Ask a pharmacist before moving a prescribed time to fit
+            the fast.
+          </p>
+        </section>
+      )}
+
+      {reminderDoses.length > 0 ? (
+        <ReminderPanel date={startDate} doses={reminderDoses} />
+      ) : (
+        <section className="instrument-panel rounded-lg p-5 md:p-6">
+          <h2 className="text-lg font-semibold text-foreground">Medicine reminders</h2>
+          <p className="mt-2 text-base leading-7 text-muted-foreground">
+            Add the exact clock times written on your prescription to turn on notifications.
+          </p>
+          <Button asChild className="mt-4">
+            <Link to="/medicines">
+              <Pencil /> Add prescription times
+            </Link>
+          </Button>
+        </section>
+      )}
+
+      <div className="flex flex-wrap gap-3 border-t border-border pt-5">
+        <Button asChild variant="outline">
+          <Link to="/medicines">
+            <ArrowLeft /> Change prescription
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/login" search={{ next: "/result" }}>
+            <LogIn /> Sign in to contact a pharmacist
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function PrescriptionSummary({ medicines }: { medicines: MyMedicine[] }) {
+  if (medicines.length === 0) return null;
+  return (
+    <section className="instrument-panel overflow-hidden rounded-lg" aria-label="Your prescription">
+      <div className="border-b border-border bg-secondary/35 px-5 py-4 md:px-6">
+        <div className="flex items-center gap-3">
+          <ClipboardCheck className="h-5 w-5 text-primary" />
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Your prescription</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Recorded exactly as you entered it
+            </p>
+          </div>
+        </div>
+      </div>
+      <ol className="divide-y divide-border">
+        {medicines.map((medicine, index) => (
+          <li
+            key={medicine.id}
+            className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 px-5 py-4 md:px-6"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
+              {index + 1}
+            </span>
+            <div>
+              <div className="text-base font-semibold leading-6 text-foreground">
+                {patientMedicineName(medicine.display_name)}
+              </div>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Take {medicine.times_per_day} {medicine.times_per_day === 1 ? "time" : "times"} a
+                day.
+                {medicine.prescribed_times?.length
+                  ? ` Prescription times: ${medicine.prescribed_times.join(", ")}.`
+                  : ""}
+                {medicine.instructions ? ` ${medicine.instructions}` : ""}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function SimpleMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md border border-border bg-muted/25 p-4">
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="mt-1 text-2xl font-bold text-primary" dir="ltr">
+        {value}
+      </div>
+    </div>
+  );
+}
+
 function OutcomeHeader({
   status,
   p,
   month,
+  prescriptionOnlyCount,
 }: {
   status: FitStatus;
   p: PrescanResponse;
   month: MonthSolveResponse;
+  prescriptionOnlyCount: number;
 }) {
-  const { t } = useI18n();
   const config = {
     FITS: {
       icon: CheckCircle2,
-      title: t("result_fits_title"),
+      title: "Your medicine times fit",
       tone: "var(--verified)",
-      subtitle: `${month.feasible_days} of ${month.days_evaluated} days fit the original regimen without changing it.`,
+      subtitle: `${month.feasible_days} of ${month.days_evaluated} days fit without changing the prescription.`,
     },
     TIGHT: {
       icon: AlertTriangle,
-      title: t("result_tight_title"),
+      title: "A pharmacist should check one timing issue",
       tone: "var(--warn)",
       subtitle:
         p.first_failure_day || month.first_failure?.day_index
-          ? `${month.feasible_days} of ${month.days_evaluated} days fit. The first collision is Day ${p.first_failure_day ?? month.first_failure?.day_index}.`
-          : `All ${month.days_evaluated} days fit the timing window, but a medicine-specific escalation requires pharmacist review.`,
+          ? `${month.feasible_days} of ${month.days_evaluated} days fit. The first day needing review is Day ${p.first_failure_day ?? month.first_failure?.day_index}.`
+          : `All ${month.days_evaluated} days fit, but one medicine still needs a pharmacist's check.`,
     },
     IMPOSSIBLE: {
-      icon: XCircle,
-      title: t("result_impossible_title"),
-      tone: "var(--destructive)",
-      subtitle: `Timing alone cannot make this regimen fit the fasting window.`,
+      icon: AlertTriangle,
+      title: "Your prescription needs a timing review",
+      tone: "var(--warn)",
+      subtitle: `HILAL found a timing conflict. Your prescription is still saved, and a pharmacist can review the options.`,
     },
   }[status];
   const Icon = config.icon;
@@ -280,18 +493,21 @@ function OutcomeHeader({
       <div className="flex items-start gap-4">
         <Icon className="mt-0.5 h-7 w-7 shrink-0" style={{ color: config.tone }} />
         <div className="min-w-0">
-          <div className="mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Full-fast feasibility result
-          </div>
+          <div className="text-sm font-semibold text-muted-foreground">Your fasting plan</div>
           <h1
             className="mt-2 text-2xl font-semibold tracking-normal md:text-3xl"
             style={{ color: config.tone }}
           >
             {config.title}
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-foreground/75">
-            {config.subtitle}
-          </p>
+          <p className="mt-2 max-w-3xl text-base leading-7 text-foreground/75">{config.subtitle}</p>
+          {prescriptionOnlyCount > 0 && (
+            <p className="mt-2 max-w-3xl text-base leading-7 text-foreground/75">
+              {prescriptionOnlyCount} additional prescription{" "}
+              {prescriptionOnlyCount === 1 ? "item is" : "items are"} kept exactly as entered and
+              shown separately.
+            </p>
+          )}
         </div>
       </div>
     </header>
@@ -313,29 +529,29 @@ function MetricsStrip({
   const metrics = [
     {
       icon: CalendarDays,
-      label: "Coverage",
+      label: "Days that work",
       value: `${month.feasible_days} / ${month.days_evaluated}`,
-      detail: status === "FITS" ? "all days" : "days feasible",
+      detail: status === "FITS" ? "Every day works" : "Days with safe times",
     },
     {
       icon: Clock3,
-      label: "Tightest window",
+      label: "Shortest night",
       value: formatDuration(month.tightest_day.eating_window_min),
       detail: `Day ${month.tightest_day.day_index}`,
     },
     {
       icon: status === "FITS" ? CheckCircle2 : AlertTriangle,
-      label: "First failure",
+      label: "First day to review",
       value: firstFailure ? `Day ${firstFailure}` : "None",
       detail: firstFailure
         ? (month.first_failure?.date ?? p.first_failure_date ?? "")
-        : "full coverage",
+        : "No review needed",
     },
     {
       icon: Pill,
       label: "Regimen",
       value: `${medicineCount}`,
-      detail: medicineCount === 1 ? "medicine profile" : "medicine profiles",
+      detail: medicineCount === 1 ? "medicine" : "medicines",
     },
   ];
 
@@ -351,10 +567,10 @@ function MetricsStrip({
         >
           <div className="flex items-center gap-2 text-muted-foreground">
             <Icon className="h-3.5 w-3.5" />
-            <span className="mono text-[9px] uppercase tracking-[0.18em]">{label}</span>
+            <span className="text-sm font-medium">{label}</span>
           </div>
           <div className="mono mt-2 text-lg font-semibold text-foreground">{value}</div>
-          <div className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</div>
+          <div className="mt-1 text-sm leading-5 text-muted-foreground">{detail}</div>
         </div>
       ))}
     </section>
@@ -378,11 +594,9 @@ function MonthForecast({
     <section className="instrument-panel rounded-lg p-5 md:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Ramadan forecast
-          </div>
+          <div className="text-sm font-semibold text-muted-foreground">Your fasting calendar</div>
           <h2 className="mt-1 text-lg font-semibold tracking-normal text-foreground">
-            Every night, solved independently
+            Check your medicine times for each night
           </h2>
         </div>
         <div
@@ -390,7 +604,7 @@ function MonthForecast({
           aria-label="Forecast legend"
         >
           <Legend tone="verified" label="Fits" />
-          <Legend tone="destructive" label="Does not fit" />
+          <Legend tone="warn" label="Needs review" />
           <Legend tone="selected" label="Selected" />
         </div>
       </div>
@@ -402,42 +616,42 @@ function MonthForecast({
           const tightest = day.day_index === tightestDay;
           const tone = day.feasible
             ? "border-[color:color-mix(in_oklab,var(--verified)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--verified)_10%,white)] text-[color:var(--verified)]"
-            : "border-[color:color-mix(in_oklab,var(--destructive)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--destructive)_8%,white)] text-destructive";
+            : "border-[color:color-mix(in_oklab,var(--warn)_40%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_9%,white)] text-[color:var(--warn)]";
           return (
             <button
               key={day.day_index}
               type="button"
               onClick={() => onSelect(day.day_index)}
               className={`relative aspect-square min-h-10 rounded-md border text-center transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone} ${selected ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
-              title={`Day ${day.day_index}: ${day.feasible ? "fits" : "does not fit"}, ${formatDuration(day.eating_window_min)} eating window`}
-              aria-label={`Inspect Day ${day.day_index}, ${day.feasible ? "fits" : "does not fit"}`}
+              title={`Day ${day.day_index}: ${day.feasible ? "times available" : "needs pharmacist review"}, ${formatDuration(day.eating_window_min)} eating window`}
+              aria-label={`Inspect Day ${day.day_index}, ${day.feasible ? "times available" : "needs pharmacist review"}`}
               aria-pressed={selected}
             >
               <span className="mono text-xs font-semibold">{day.day_index}</span>
               {(firstFailure || tightest) && (
                 <span
-                  className={`absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${firstFailure ? "bg-destructive" : "bg-foreground/50"}`}
+                  className={`absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${firstFailure ? "bg-[color:var(--warn)]" : "bg-foreground/50"}`}
                 />
               )}
             </button>
           );
         })}
       </div>
-      <div className="mono mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[9px] uppercase tracking-widest text-muted-foreground">
-        {firstFailureDay && <span>Day {firstFailureDay}: first failure</span>}
-        <span>Day {tightestDay}: tightest window</span>
-        <span>Select any day to inspect it</span>
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+        {firstFailureDay && <span>Day {firstFailureDay}: first day to review</span>}
+        <span>Day {tightestDay}: shortest night</span>
+        <span>Select a day to see its medicine times</span>
       </div>
     </section>
   );
 }
 
-function Legend({ tone, label }: { tone: "verified" | "destructive" | "selected"; label: string }) {
+function Legend({ tone, label }: { tone: "verified" | "warn" | "selected"; label: string }) {
   const className =
     tone === "verified"
       ? "bg-[color:var(--verified)]"
-      : tone === "destructive"
-        ? "bg-destructive"
+      : tone === "warn"
+        ? "bg-[color:var(--warn)]"
         : "border-2 border-foreground bg-background";
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -451,6 +665,8 @@ function DayInspector({
   day,
   allDays,
   schedule,
+  referenceDay,
+  referenceSchedule,
   loading,
   error,
   onSelect,
@@ -458,6 +674,8 @@ function DayInspector({
   day: MonthCalendarDay;
   allDays: MonthCalendarDay[];
   schedule: ScheduleDay[];
+  referenceDay?: MonthCalendarDay;
+  referenceSchedule: ScheduleDay[];
   loading: boolean;
   error: Error | null;
   onSelect: (day: number) => void;
@@ -467,6 +685,7 @@ function DayInspector({
   const previous = allDays[index - 1];
   const next = allDays[index + 1];
   const doses = schedule[0]?.doses ?? [];
+  const referenceDoses = referenceSchedule[0]?.doses ?? [];
 
   return (
     <section className="instrument-panel overflow-hidden rounded-lg">
@@ -481,9 +700,9 @@ function DayInspector({
                 {formatDate(day.date, lang)}
               </h2>
               <span
-                className={`mono text-[9px] uppercase tracking-widest ${day.feasible ? "text-[color:var(--verified)]" : "text-destructive"}`}
+                className={`rounded-full px-2 py-1 text-xs font-semibold ${day.feasible ? "bg-[color:color-mix(in_oklab,var(--verified)_10%,white)] text-[color:var(--verified)]" : "bg-[color:color-mix(in_oklab,var(--warn)_10%,white)] text-[color:var(--warn)]"}`}
               >
-                {day.feasible ? "Fits" : "No valid schedule"}
+                {day.feasible ? "Times available" : "Needs pharmacist review"}
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -529,16 +748,32 @@ function DayInspector({
           </p>
         )}
         {!day.feasible && (
-          <div className="flex items-start gap-3 text-sm leading-relaxed text-foreground">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-            <div>
-              <div className="font-medium">
-                No constraint-satisfying placement exists on this night.
-              </div>
-              <div className="mt-1 text-muted-foreground">
-                HILAL leaves the times blank instead of presenting an invalid schedule.
+          <div className="space-y-5">
+            <div className="flex items-start gap-3 rounded-lg bg-[color:color-mix(in_oklab,var(--warn)_8%,white)] p-4 text-base leading-7 text-foreground">
+              <ShieldAlert className="mt-1 h-5 w-5 shrink-0 text-[color:var(--warn)]" />
+              <div>
+                <div className="font-semibold">Your prescription has not been changed.</div>
+                <div className="mt-1 text-muted-foreground">
+                  HILAL could not place every dose safely inside this night's eating window. A
+                  pharmacist needs to decide whether an earlier or later time is suitable for you.
+                </div>
               </div>
             </div>
+
+            {referenceDay && referenceDoses.length > 0 && (
+              <div>
+                <div className="mb-3">
+                  <h3 className="text-base font-semibold text-foreground">
+                    Closest day that still fits: Day {referenceDay.day_index}
+                  </h3>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    These times are shown to help the pharmacist compare the change. Do not use them
+                    for Day {day.day_index} unless the pharmacist approves them.
+                  </p>
+                </div>
+                <DoseList doses={referenceDoses} />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -618,9 +853,11 @@ function NightTimeline({
 
         {markers.length === 0 && (
           <div
-            className={`absolute inset-x-[15%] top-[103px] text-center text-xs ${feasible ? "text-muted-foreground" : "text-destructive"}`}
+            className={`absolute inset-x-[8%] top-[100px] text-center text-sm ${feasible ? "text-muted-foreground" : "font-medium text-[color:var(--warn)]"}`}
           >
-            {feasible ? "Waiting for dose placement" : "No valid dose placement"}
+            {feasible
+              ? "Preparing your medicine times"
+              : "A pharmacist needs to choose the dose times"}
           </div>
         )}
       </div>
@@ -678,20 +915,22 @@ function DoseList({ doses }: { doses: ScheduleDose[] }) {
       {doses.map((dose, index) => (
         <li
           key={`${doseName(dose)}-${doseTime(dose)}-${index}`}
-          className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-3 py-3 first:pt-0 last:pb-0"
+          className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-4 first:pt-0 last:pb-0"
         >
-          <span className="mono flex h-7 w-7 items-center justify-center rounded-md bg-primary text-[10px] font-semibold text-primary-foreground">
+          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
             {index + 1}
           </span>
           <div className="min-w-0">
-            <div className="text-sm font-medium text-foreground">{doseName(dose)}</div>
+            <div className="text-base font-semibold leading-6 text-foreground">
+              {patientMedicineName(doseName(dose))}
+            </div>
             {(dose.note || dose.instructions) && (
-              <div className="mono mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                {dose.note || dose.instructions}
+              <div className="mt-1 text-sm leading-6 text-muted-foreground">
+                {plainDoseInstruction(dose.note || dose.instructions)}
               </div>
             )}
           </div>
-          <time className="mono pt-0.5 text-sm font-semibold text-primary" dir="ltr">
+          <time className="text-xl font-bold text-primary" dir="ltr">
             {doseTime(dose)}
           </time>
         </li>
@@ -700,16 +939,156 @@ function DoseList({ doses }: { doses: ScheduleDose[] }) {
   );
 }
 
+type ReminderDose = { medicine: string; time: string; note?: string };
+
+function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] }) {
+  const storageKey = `hilal.reminders.${date}`;
+  const [browserEnabled, setBrowserEnabled] = useState(false);
+  const [message, setMessage] = useState("");
+  const notificationSupported = typeof window !== "undefined" && "Notification" in window;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setBrowserEnabled(window.localStorage.getItem(storageKey) === "enabled");
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!browserEnabled || !notificationSupported || Notification.permission !== "granted") {
+      return;
+    }
+    const timers = scheduleBrowserNotifications(date, doses);
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [browserEnabled, date, doses, notificationSupported]);
+
+  const enableBrowserNotifications = async () => {
+    if (!notificationSupported) {
+      setMessage(
+        "This browser does not support medicine notifications. Use the calendar button instead.",
+      );
+      return;
+    }
+    if (!hasSchedulableBrowserNotification(date, doses)) {
+      setMessage(
+        "Browser reminders cannot be scheduled this far ahead, or today's times have passed. Add them to your phone calendar instead.",
+      );
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      setMessage(
+        "Notifications were not allowed. You can still add reminders to your phone calendar.",
+      );
+      return;
+    }
+    window.localStorage.setItem(storageKey, "enabled");
+    setBrowserEnabled(true);
+    setMessage("Browser reminders are on for this day.");
+    new Notification("HILAL Rx reminders are on", {
+      body: `${doses.length} medicine ${doses.length === 1 ? "time" : "times"} saved for ${formatDate(date, "en")}.`,
+      tag: `hilal-confirmation-${date}`,
+    });
+  };
+
+  const turnOffBrowserNotifications = () => {
+    window.localStorage.removeItem(storageKey);
+    setBrowserEnabled(false);
+    setMessage("Browser reminders are off for this day.");
+  };
+
+  return (
+    <section className="instrument-panel overflow-hidden rounded-lg" data-print-hide>
+      <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--cyan)_8%,white)] px-5 py-5 md:px-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <BellRing className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-xl font-semibold text-foreground">Remind me to take my medicine</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              Use the times shown for {formatDate(date, "en")}.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <ul className="divide-y divide-border px-5 md:px-6">
+        {doses.map((dose, index) => (
+          <li
+            key={`${dose.medicine}-${dose.time}-${index}`}
+            className="flex items-center gap-3 py-3"
+          >
+            <Bell className="h-4 w-4 shrink-0 text-primary" />
+            <div className="min-w-0 flex-1 text-sm font-medium text-foreground">
+              {patientMedicineName(dose.medicine)}
+            </div>
+            <time className="text-lg font-bold text-primary" dir="ltr">
+              {dose.time}
+            </time>
+          </li>
+        ))}
+      </ul>
+
+      <div className="grid gap-3 border-t border-border bg-muted/20 p-5 sm:grid-cols-2 md:px-6">
+        <Button
+          type="button"
+          size="lg"
+          onClick={browserEnabled ? turnOffBrowserNotifications : enableBrowserNotifications}
+          variant={browserEnabled ? "outline" : "default"}
+          className="min-h-12 whitespace-normal"
+        >
+          {browserEnabled ? <Check /> : <BellRing />}
+          {browserEnabled ? "Browser reminders are on" : "Turn on browser reminders"}
+        </Button>
+        <Button
+          type="button"
+          size="lg"
+          variant="outline"
+          className="min-h-12 whitespace-normal"
+          onClick={() => downloadReminderCalendar(date, doses)}
+        >
+          <CalendarPlus /> Add to phone calendar
+        </Button>
+        <p className="text-xs leading-5 text-muted-foreground sm:col-span-2">
+          Phone-calendar reminders continue after HILAL is closed. Browser reminders work while
+          HILAL remains open on this device.
+        </p>
+        {message && (
+          <p className="text-sm font-medium text-primary sm:col-span-2" role="status">
+            {message}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function TimingReviewCallout({ children }: { children: ReactNode }) {
+  return (
+    <section className="rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_6%,white)] p-5 md:p-6">
+      <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+        <div>
+          <h2 className="text-xl font-semibold text-foreground">
+            Could one dose be taken earlier or later?
+          </h2>
+          <p className="mt-2 max-w-2xl text-base leading-7 text-muted-foreground">
+            Send the saved prescription, fasting window and timing difference to a pharmacist. They
+            can decide whether a change is suitable. HILAL will not make that decision itself.
+          </p>
+        </div>
+        <div>{children}</div>
+      </div>
+    </section>
+  );
+}
+
 function RequirementsPanel({ p }: { p: PrescanResponse }) {
   if (!p.requirements?.length) return null;
   return (
-    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_45%,transparent)] bg-card shadow-[0_14px_34px_color-mix(in_oklab,var(--warn)_9%,transparent)]">
+    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-card">
       <div className="border-b border-foreground/10 px-5 py-5 md:px-6">
-        <div className="mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--warn)]">
-          Minimum concession analysis
-        </div>
-        <h2 className="mt-1 text-lg font-semibold tracking-normal text-foreground">
-          What the arithmetic would require for full coverage
+        <div className="text-sm font-semibold text-[color:var(--warn)]">Pharmacist check</div>
+        <h2 className="mt-1 text-xl font-semibold tracking-normal text-foreground">
+          One timing rule needs to be reviewed
         </h2>
       </div>
       <div className="divide-y divide-foreground/10">
@@ -718,24 +1097,33 @@ function RequirementsPanel({ p }: { p: PrescanResponse }) {
             key={`${requirement.profile_id}-${requirement.field_name}`}
             className="grid gap-3 px-5 py-5 md:grid-cols-[1fr_auto] md:px-6"
           >
-            <div>
-              <div className="text-sm leading-relaxed text-foreground">{requirement.describe}</div>
-              <div className="mono mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-                Binding night: Day {requirement.binding_day} - {requirement.binding_date}
+            <div className="text-base leading-7 text-foreground">
+              {plainRequirement(requirement)}
+              <div className="mt-2 text-sm text-muted-foreground">
+                This first matters on Day {requirement.binding_day} (
+                {formatDate(requirement.binding_date, "en")}).
               </div>
             </div>
             <div className="md:text-right">
-              <div className="mono text-xl font-semibold text-[color:var(--warn)]">
-                +{formatDuration(requirement.delta_min)}
+              <div className="text-2xl font-bold text-[color:var(--warn)]">
+                {requirement.delta_min} minutes
               </div>
-              <div className="mt-1 text-xs text-muted-foreground">minimum change</div>
+              <div className="mt-1 text-sm text-muted-foreground">smallest timing difference</div>
             </div>
+            <details className="md:col-span-2">
+              <summary className="cursor-pointer text-sm font-semibold text-primary">
+                See the calculation
+              </summary>
+              <p className="mt-2 rounded-md bg-muted/45 p-3 text-sm leading-6 text-muted-foreground">
+                {requirement.describe}
+              </p>
+            </details>
           </div>
         ))}
       </div>
-      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--warn)_7%,white)] px-5 py-4 text-sm leading-relaxed text-foreground/80 md:px-6">
-        This is a measured requirement, not a recommendation. A pharmacist decides whether it is
-        clinically acceptable.
+      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--warn)_7%,white)] px-5 py-4 text-base leading-7 text-foreground/80 md:px-6">
+        HILAL has measured the problem. It has not changed your prescription. A pharmacist decides
+        whether a different time is suitable for you.
       </div>
     </section>
   );
@@ -744,40 +1132,45 @@ function RequirementsPanel({ p }: { p: PrescanResponse }) {
 function ImpossibleProof({ p, month }: { p: PrescanResponse; month: MonthSolveResponse }) {
   const proof = month.first_failure?.proof || p.summary;
   return (
-    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--destructive)_35%,transparent)] bg-card shadow-[0_14px_34px_color-mix(in_oklab,var(--destructive)_8%,transparent)]">
-      <div className="grid gap-6 px-5 py-6 md:grid-cols-[0.75fr_1.25fr] md:px-6">
-        <div>
-          <div className="mono text-[10px] uppercase tracking-[0.2em] text-destructive">
-            Timing limit reached
-          </div>
-          <h2 className="mt-2 text-lg font-semibold tracking-normal text-foreground">
-            The solver leaves the schedule blank on purpose
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            No permitted timing adjustment covers the selected fast. A formulation, frequency, or
-            treatment-plan review is required.
-          </p>
-        </div>
-        <div className="border-t border-foreground/10 pt-5 md:border-s md:border-t-0 md:ps-6 md:pt-0">
-          <div className="mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-            Arithmetic proof
-          </div>
+    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-card">
+      <div className="px-5 py-6 md:px-6">
+        <div className="text-sm font-semibold text-[color:var(--warn)]">Timing review needed</div>
+        <h2 className="mt-2 text-xl font-semibold tracking-normal text-foreground">
+          A pharmacist needs to choose the next step
+        </h2>
+        <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
+          The current prescription cannot be placed fully between iftar and suhoor on every day.
+          Your medicines and prescribed frequency are still saved. HILAL will not guess a new dose
+          or tell you to double up.
+        </p>
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-primary">
+            Show why the times collide
+          </summary>
           <pre
-            className="mono mt-3 whitespace-pre-wrap text-xs leading-relaxed text-foreground"
+            className="mt-3 whitespace-pre-wrap rounded-md bg-muted/45 p-4 text-sm leading-6 text-foreground"
             dir="ltr"
           >
             {proof}
           </pre>
-        </div>
+        </details>
       </div>
-      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--destructive)_6%,white)] px-5 py-4 text-sm font-medium text-foreground md:px-6">
-        HILAL proposes no clinical change. This needs a prescriber, not a different reminder time.
+      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--warn)_7%,white)] px-5 py-4 text-base font-medium leading-7 text-foreground md:px-6">
+        Send the result to a pharmacist before changing when you take anything.
       </div>
     </section>
   );
 }
 
-function DecisionLedger({ status, month }: { status: FitStatus; month: MonthSolveResponse }) {
+function DecisionLedger({
+  status,
+  month,
+  prescriptionOnlyCount,
+}: {
+  status: FitStatus;
+  month: MonthSolveResponse;
+  prescriptionOnlyCount: number;
+}) {
   const arithmetic =
     status === "FITS"
       ? "All original constraints were satisfied."
@@ -790,16 +1183,19 @@ function DecisionLedger({ status, month }: { status: FitStatus; month: MonthSolv
     {
       icon: ClipboardCheck,
       title: "Prescription preserved",
-      body: "Dose frequency is kept exactly as entered. HILAL does not prescribe.",
+      body: "The medicine, frequency and exact times you entered remain unchanged.",
     },
     {
       icon: BookOpenCheck,
-      title: "Medicine timing rules",
-      body: "The calculation uses only source-linked timing rules available for the exact product.",
+      title: "What HILAL checked",
+      body:
+        prescriptionOnlyCount > 0
+          ? `${prescriptionOnlyCount} prescription ${prescriptionOnlyCount === 1 ? "item was" : "items were"} saved without adding any timing rule that was not present.`
+          : "The fasting check used the timing rules linked to these medicines.",
     },
     {
       icon: Calculator,
-      title: "Arithmetic stays visible",
+      title: "Why this result appeared",
       body: arithmetic,
     },
   ];
@@ -815,7 +1211,7 @@ function DecisionLedger({ status, month }: { status: FitStatus; month: MonthSolv
               <Icon className="h-4 w-4" />
               <h2 className="text-sm font-semibold tracking-normal">{title}</h2>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{body}</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
           </div>
         ))}
       </div>
@@ -824,20 +1220,16 @@ function DecisionLedger({ status, month }: { status: FitStatus; month: MonthSolv
 }
 
 function Advisory({ text }: { text?: string }) {
-  const { t } = useI18n();
   if (!text) return null;
   return (
-    <p className="hairline rounded-md bg-card px-4 py-3 text-sm leading-relaxed text-foreground/85">
-      <span className="mono me-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-        {t("result_advisory")}
-      </span>
-      {text}
+    <p className="hairline flex items-start gap-3 rounded-md bg-card px-5 py-4 text-base leading-7 text-foreground/85">
+      <ShieldAlert className="mt-1 h-5 w-5 shrink-0 text-primary" />
+      <span>{text}</span>
     </p>
   );
 }
 
 function Escalations({ items, prominent }: { items?: string[]; prominent?: boolean }) {
-  const { t } = useI18n();
   if (!items || items.length === 0) return null;
   return (
     <section
@@ -847,10 +1239,8 @@ function Escalations({ items, prominent }: { items?: string[]; prominent?: boole
           : "hairline rounded-md bg-card p-5"
       }
     >
-      <div className="mono text-xs uppercase tracking-widest text-destructive">
-        {t("result_escalations")}
-      </div>
-      <ul className="mt-3 space-y-2 text-sm text-foreground">
+      <div className="text-base font-semibold text-destructive">Important medicine note</div>
+      <ul className="mt-3 space-y-3 text-base leading-7 text-foreground">
         {items.map((item, index) => (
           <li key={index} className="border-s-2 border-destructive ps-3">
             {item}
@@ -912,7 +1302,15 @@ function DemoWarning({ text }: { text?: string }) {
   );
 }
 
-function SendToPharmacist({ body, primary }: { body: CaseRequest; primary?: boolean }) {
+function SendToPharmacist({
+  body,
+  primary,
+  label,
+}: {
+  body: CaseRequest;
+  primary?: boolean;
+  label?: string;
+}) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const user = useAuth((state) => state.user);
@@ -956,7 +1354,8 @@ function SendToPharmacist({ body, primary }: { body: CaseRequest; primary?: bool
             void navigate({ to: "/login", search: { next: "/result", intent: "refer" } })
           }
         >
-          <LogIn /> Sign in to send to a pharmacist
+          <LogIn />{" "}
+          {label ? `Sign in to ${label.toLowerCase()}` : "Sign in to send to a pharmacist"}
         </Button>
         <p className="text-xs leading-5 text-muted-foreground">
           No account is needed to calculate or view this result. Sign-in is used only to identify
@@ -976,7 +1375,7 @@ function SendToPharmacist({ body, primary }: { body: CaseRequest; primary?: bool
         disabled={mutation.isPending}
       >
         {primary ? <Send /> : <ArrowRight />}
-        {mutation.isPending ? t("sending") : t("send_to_pharmacist")}
+        {mutation.isPending ? t("sending") : (label ?? t("send_to_pharmacist"))}
       </Button>
       {mutation.error && (
         <p className="mono text-xs text-destructive">{(mutation.error as Error).message}</p>
@@ -1027,6 +1426,135 @@ function caseSchedule(response?: CaseResponse, day?: MonthCalendarDay): Schedule
       })),
     },
   ];
+}
+
+function nearestFeasibleDay(days: MonthCalendarDay[], targetDay: number) {
+  return days
+    .filter((day) => day.feasible)
+    .sort((a, b) => Math.abs(a.day_index - targetDay) - Math.abs(b.day_index - targetDay))[0];
+}
+
+function prescriptionReminderDoses(medicines: MyMedicine[]): ReminderDose[] {
+  return medicines.flatMap((medicine) =>
+    (medicine.prescribed_times ?? []).filter(Boolean).map((time) => ({
+      medicine: medicine.display_name,
+      time,
+      note: medicine.instructions,
+    })),
+  );
+}
+
+function patientMedicineName(value: string) {
+  const lower = value.toLowerCase();
+  if (lower.includes("three-times-daily oral medicine") && lower.includes("illustrative")) {
+    return "Example medicine, three times a day";
+  }
+  return value.replace(/\s*\(illustrative(?: profile)?\)/gi, "");
+}
+
+function plainDoseInstruction(value?: string) {
+  if (!value) return "";
+  const lower = value.toLowerCase();
+  if (lower.includes("with food") && lower.includes("iftar")) return "Take with your iftar meal.";
+  if (lower.includes("with food") && lower.includes("suhoor")) return "Take with your suhoor meal.";
+  if (lower.includes("no timing constraint")) return "No special meal time is needed.";
+  if (lower.includes("min interval") || lower.includes("max interval")) {
+    return "Keep the planned gap between this medicine's doses.";
+  }
+  return value.replace(/\s*->\s*/g, ". ");
+}
+
+function plainRequirement(requirement: PrescanResponse["requirements"][number]) {
+  const medicine = patientMedicineName(requirement.medicine);
+  if (requirement.field_name === "max_interval_min") {
+    return `On the tightest fasting night, the gap between doses of ${medicine} would be ${requirement.delta_min} minutes longer than the current timing rule allows.`;
+  }
+  if (requirement.field_name === "min_interval_min") {
+    return `On the tightest fasting night, doses of ${medicine} would need to be ${requirement.delta_min} minutes closer together than the current timing rule allows.`;
+  }
+  return `${medicine} needs a ${requirement.delta_min}-minute timing adjustment to cover every fasting day.`;
+}
+
+function scheduleBrowserNotifications(date: string, doses: ReminderDose[]) {
+  const maximumDelay = 2_147_000_000;
+  return doses.flatMap((dose) => {
+    const when = new Date(`${date}T${dose.time}:00`).getTime();
+    const delay = when - Date.now();
+    if (!Number.isFinite(delay) || delay <= 0 || delay > maximumDelay) return [];
+    const timer = window.setTimeout(() => {
+      new Notification("Time to take your medicine", {
+        body: `${patientMedicineName(dose.medicine)} at ${dose.time}${dose.note ? `. ${dose.note}` : ""}`,
+        tag: `hilal-${date}-${dose.time}-${dose.medicine}`,
+      });
+    }, delay);
+    return [timer];
+  });
+}
+
+function hasSchedulableBrowserNotification(date: string, doses: ReminderDose[]) {
+  const maximumDelay = 2_147_000_000;
+  return doses.some((dose) => {
+    const delay = new Date(`${date}T${dose.time}:00`).getTime() - Date.now();
+    return Number.isFinite(delay) && delay > 0 && delay <= maximumDelay;
+  });
+}
+
+function downloadReminderCalendar(date: string, doses: ReminderDose[]) {
+  const events = doses
+    .map((dose, index) => {
+      const time = dose.time.replace(":", "");
+      const start = calendarDateTime(date, dose.time);
+      const end = calendarDateTime(date, dose.time, 10);
+      return [
+        "BEGIN:VEVENT",
+        `UID:hilal-${date.replaceAll("-", "")}-${time}-${index}@hilal-rx`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:${escapeCalendarText(`Take ${patientMedicineName(dose.medicine)}`)}`,
+        `DESCRIPTION:${escapeCalendarText(dose.note || "Follow the prescription exactly.")}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT5M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${escapeCalendarText(`Time to take ${patientMedicineName(dose.medicine)}`)}`,
+        "END:VALARM",
+        "END:VEVENT",
+      ].join("\r\n");
+    })
+    .join("\r\n");
+  const calendar = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//HILAL Rx//Medicine reminders//EN",
+    "CALSCALE:GREGORIAN",
+    events,
+    "END:VCALENDAR",
+  ].join("\r\n");
+  const blob = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `hilal-medicine-reminders-${date}.ics`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function calendarDateTime(date: string, time: string, offsetMinutes = 0) {
+  const value = new Date(`${date}T${time}:00`);
+  value.setMinutes(value.getMinutes() + offsetMinutes);
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  const hours = String(value.getHours()).padStart(2, "0");
+  const minutes = String(value.getMinutes()).padStart(2, "0");
+  return `${year}${month}${day}T${hours}${minutes}00`;
+}
+
+function escapeCalendarText(value: string) {
+  return value
+    .replaceAll("\\", "\\\\")
+    .replaceAll(";", "\\;")
+    .replaceAll(",", "\\,")
+    .replaceAll("\n", "\\n");
 }
 
 function doseTime(dose: ScheduleDose) {

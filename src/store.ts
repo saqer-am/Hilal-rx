@@ -11,6 +11,7 @@ export interface MyMedicine {
   strengths?: string[];
   times_per_day: number;
   instructions: string;
+  prescribed_times?: string[];
   verification_status: string;
   solver_eligible: boolean;
 }
@@ -50,7 +51,9 @@ export const useApp = create<State>()(
       setDemoIds: (ids) => set({ demoIds: ids }),
       addMedicine: (m) =>
         set((s) => ({
-          medicines: s.medicines.some((x) => x.id === m.id) ? s.medicines : [...s.medicines, m],
+          medicines: s.medicines.some((x) => x.id === m.id)
+            ? s.medicines.map((existing) => (existing.id === m.id ? m : existing))
+            : [...s.medicines, m],
         })),
       removeMedicine: (id) => set((s) => ({ medicines: s.medicines.filter((m) => m.id !== id) })),
     }),
