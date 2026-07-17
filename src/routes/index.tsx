@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  Activity,
   ArrowRight,
   Building2,
   CalendarRange,
@@ -117,12 +116,6 @@ function Calibrate() {
           <p className="mt-3 text-base leading-7 text-muted-foreground">{t("set_once_sub")}</p>
         </div>
         <div className="flex items-center gap-2 self-start">
-          <Link
-            to="/evidence"
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-primary/20 bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-          >
-            <Activity className="h-4 w-4" /> Live proof
-          </Link>
           <div className="hidden items-center gap-2 rounded-md border border-verified/20 bg-verified/8 px-3 py-2 text-xs font-medium text-verified sm:inline-flex">
             <span className="h-2 w-2 rounded-full bg-verified" /> Saved automatically
           </div>

@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
 import { Header } from "@/components/Header";
 import { WorkflowRail } from "@/components/WorkflowRail";
+import { PatientAppNav } from "@/components/PatientAppNav";
 
 function NotFoundComponent() {
   return (
@@ -65,17 +66,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "HILAL Rx — Fasting-aware medication scheduling" },
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1, viewport-fit=cover",
+      },
+      { name: "theme-color", content: "#0d5a47" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: "HILAL Rx" },
+      { title: "HILAL Rx - Fasting-aware medication scheduling" },
       {
         name: "description",
         content:
-          "HILAL Rx helps patients on medication plan their Ramadan safely, using verified SmPC data and real prayer-time windows.",
+          "HILAL Rx helps patients on medication plan their Ramadan safely, using source-linked SmPC information and real prayer-time windows.",
       },
       { property: "og:title", content: "HILAL Rx" },
       {
         property: "og:description",
-        content: "Fasting-aware medication scheduling built for hospital pharmacists.",
+        content: "A patient-first fasting-aware medication timing companion.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -89,6 +98,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/app-icon-192.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -118,10 +129,21 @@ function RootComponent() {
       <I18nProvider>
         <Header />
         <WorkflowRail />
-        <main className="mx-auto min-h-[calc(100vh-10rem)] max-w-6xl px-4 py-7 sm:px-6 md:py-10">
+        <main className="mx-auto min-h-[calc(100vh-10rem)] max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:py-10">
           <Outlet />
         </main>
+        <PatientAppNav />
+        <ServiceWorkerRegistration />
       </I18nProvider>
     </QueryClientProvider>
   );
+}
+
+function ServiceWorkerRegistration() {
+  useEffect(() => {
+    if ("serviceWorker" in navigator && import.meta.env.PROD) {
+      void navigator.serviceWorker.register("/sw.js");
+    }
+  }, []);
+  return null;
 }

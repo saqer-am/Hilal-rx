@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HILAL Rx">
+  <rect width="512" height="512" rx="96" fill="#0d5a47"/>
+  <circle cx="234" cy="238" r="132" fill="#f4f9f8"/>
+  <circle cx="292" cy="194" r="132" fill="#0d5a47"/>
+  <rect x="278" y="292" width="142" height="62" rx="31" fill="#80d9dc" transform="rotate(-28 349 323)"/>
+  <path d="M300 346l98-54" stroke="#f4f9f8" stroke-width="8" opacity=".9"/>
+</svg>

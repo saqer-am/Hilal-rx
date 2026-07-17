@@ -70,6 +70,10 @@ function ResultPage() {
         : (medicines.map((m) => m.solver_profile_id || m.id).filter(Boolean) as string[]),
     [demoIds, medicines],
   );
+  const demoMode = useMemo(
+    () => medicationIds.some((id) => id.startsWith("demo_")),
+    [medicationIds],
+  );
 
   const scanBody = useMemo<ScanBody>(
     () => ({
@@ -77,9 +81,9 @@ function ResultPage() {
       start_date,
       days,
       medication_ids: medicationIds,
-      demo_mode: true,
+      demo_mode: demoMode,
     }),
-    [calibration, days, medicationIds, start_date],
+    [calibration, days, demoMode, medicationIds, start_date],
   );
 
   const prescan = useQuery({
@@ -101,7 +105,7 @@ function ResultPage() {
   const effectiveDayIndex = selectedDayIndex ?? calendar[0]?.day_index ?? 1;
   const selectedDay = calendar.find((day) => day.day_index === effectiveDayIndex) ?? calendar[0];
   const dayCaseBody = selectedDay
-    ? caseRequest(calibration.city, selectedDay, medicationIds)
+    ? caseRequest(calibration.city, selectedDay, medicationIds, demoMode)
     : null;
 
   const dayCase = useQuery({
@@ -142,7 +146,7 @@ function ResultPage() {
     selectedDay ??
     calendar[0];
   const referralBody = referralDay
-    ? caseRequest(calibration.city, referralDay, medicationIds)
+    ? caseRequest(calibration.city, referralDay, medicationIds, demoMode)
     : null;
 
   return (
@@ -790,8 +794,8 @@ function DecisionLedger({ status, month }: { status: FitStatus; month: MonthSolv
     },
     {
       icon: BookOpenCheck,
-      title: "Evidence provenance",
-      body: "Only solver-eligible label constraints are allowed into the calculation.",
+      title: "Medicine timing rules",
+      body: "The calculation uses only source-linked timing rules available for the exact product.",
     },
     {
       icon: Calculator,
@@ -992,13 +996,18 @@ function extractSchedule(p: PrescanResponse): ScheduleDay[] {
   return [];
 }
 
-function caseRequest(city: string, day: MonthCalendarDay, medicationIds: string[]): CaseRequest {
+function caseRequest(
+  city: string,
+  day: MonthCalendarDay,
+  medicationIds: string[],
+  demoMode: boolean,
+): CaseRequest {
   return {
     city,
     iftar: day.maghrib,
     suhoor_end: day.fajr,
     medication_ids: medicationIds,
-    demo_mode: true,
+    demo_mode: demoMode,
   };
 }
 

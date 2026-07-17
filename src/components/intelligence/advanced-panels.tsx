@@ -116,11 +116,13 @@ export function LiveRescuePanel() {
       <div className="grid lg:grid-cols-[0.82fr_1.18fr]">
         <div className="min-w-0 space-y-5 border-b border-border p-5 lg:border-b-0 lg:border-e">
           <div>
-            <div className="mono text-[10px] uppercase text-muted-foreground">Live deviation</div>
-            <h2 className="mt-1 text-lg font-semibold">Repair what reality changed</h2>
+            <div className="mono text-[10px] uppercase text-muted-foreground">
+              Something changed
+            </div>
+            <h2 className="mt-1 text-lg font-semibold">Check what can still fit</h2>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              The patient describes what happened. HILAL structures the facts, pins recorded
-              administrations, and re-solves only the remaining timeline.
+              Describe what happened. HILAL structures the facts, pins recorded administrations, and
+              re-solves only the remaining timeline.
             </p>
           </div>
 
@@ -213,7 +215,7 @@ export function LiveRescuePanel() {
           {!recover.data ? (
             <Empty
               icon={RotateCcw}
-              title="No recovery calculation yet"
+              title="Nothing checked yet"
               body="Try each scenario. A recorded delay may be re-solved; missed-dose and clinical events are deliberately referred."
             />
           ) : (
@@ -338,7 +340,7 @@ export function JourneyTwinPanel() {
       <div className="grid lg:grid-cols-[0.9fr_1.1fr]">
         <div className="min-w-0 space-y-5 border-b border-border p-5 lg:border-b-0 lg:border-e">
           <div>
-            <div className="mono text-[10px] uppercase text-muted-foreground">Journey Twin</div>
+            <div className="mono text-[10px] uppercase text-muted-foreground">Travel check</div>
             <h2 className="mt-1 text-lg font-semibold">The clock moves. The interval does not.</h2>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               Structure the itinerary, confirm the local clock entries, then place both doses on one

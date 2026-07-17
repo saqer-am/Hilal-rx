@@ -1,11 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
-  AlertTriangle,
   ArrowRight,
   Check,
-  CheckCircle2,
   ExternalLink,
   FileSearch,
   FlaskConical,
@@ -15,13 +13,10 @@ import {
   Search,
   ShieldCheck,
   X,
-  XCircle,
-  type LucideIcon,
 } from "lucide-react";
-import { api, type Calibration, type MedicineSearchResult } from "@/lib/api";
+import { api, type MedicineSearchResult } from "@/lib/api";
 import { useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -72,15 +67,7 @@ function useDebounced<T>(value: T, delay = 250) {
 function Medicines() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const {
-    medicines,
-    addMedicine,
-    removeMedicine,
-    setCalibration,
-    setStartDate,
-    setDays,
-    setDemoIds,
-  } = useApp();
+  const { medicines, addMedicine, removeMedicine, setDemoIds } = useApp();
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [addTarget, setAddTarget] = useState<MedicineSearchResult | null>(null);
@@ -92,24 +79,6 @@ function Medicines() {
     enabled: debouncedQuery.trim().length >= 2,
     staleTime: 30_000,
   });
-
-  const runDemo = ({
-    ids,
-    calibration,
-    startDate,
-    demoDays,
-  }: {
-    ids: string[];
-    calibration: Calibration;
-    startDate: string;
-    demoDays: number;
-  }) => {
-    setCalibration(calibration);
-    setStartDate(startDate);
-    setDays(demoDays);
-    setDemoIds(ids);
-    navigate({ to: "/result" });
-  };
 
   return (
     <div className="page-enter space-y-8">
@@ -126,76 +95,6 @@ function Medicines() {
         </div>
       </header>
 
-      <section className="border-y border-border bg-card/70 py-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="lg:w-56 lg:shrink-0">
-            <div className="mono text-[9px] uppercase text-muted-foreground">
-              {t("demo_section_label")}
-            </div>
-            <p className="mt-1 text-sm font-semibold text-foreground">{t("demo_section_sub")}</p>
-          </div>
-          <div className="grid flex-1 gap-2 sm:grid-cols-3">
-            <DemoPreset
-              icon={CheckCircle2}
-              label={t("demo_clean")}
-              detail="29 / 29 nights"
-              tone="good"
-              onClick={() =>
-                runDemo({
-                  ids: ["metformin_500_bd", "atorvastatin_20_od"],
-                  calibration: {
-                    city: "Riyadh",
-                    method: "UmmAlQura",
-                    fajr_offset_min: 0,
-                    maghrib_offset_min: 0,
-                  },
-                  startDate: "2027-02-07",
-                  demoDays: 29,
-                })
-              }
-            />
-            <DemoPreset
-              icon={AlertTriangle}
-              label={t("demo_pharmacist")}
-              detail="Constraint binds"
-              tone="warn"
-              onClick={() =>
-                runDemo({
-                  ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
-                  calibration: {
-                    city: "Riyadh",
-                    method: "UmmAlQura",
-                    fajr_offset_min: 0,
-                    maghrib_offset_min: 0,
-                  },
-                  startDate: "2027-02-07",
-                  demoDays: 29,
-                })
-              }
-            />
-            <DemoPreset
-              icon={XCircle}
-              label={t("demo_impossible")}
-              detail="London long fast"
-              tone="bad"
-              onClick={() =>
-                runDemo({
-                  ids: ["metformin_500_bd", "cefalexin_500_q8h"],
-                  calibration: {
-                    city: "London",
-                    method: "MWL",
-                    fajr_offset_min: 0,
-                    maghrib_offset_min: 0,
-                  },
-                  startDate: "2026-07-15",
-                  demoDays: 30,
-                })
-              }
-            />
-          </div>
-        </div>
-      </section>
-
       <div className="grid items-start gap-7 lg:grid-cols-[1.35fr_0.65fr]">
         <section className="min-w-0 space-y-4">
           <div className="instrument-panel overflow-hidden rounded-lg">
@@ -206,7 +105,7 @@ function Medicines() {
               <div>
                 <h2 className="text-sm font-bold">UK medicine catalogue</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Exact products with visible evidence status
+                  Exact products with source-linked medicine information
                 </p>
               </div>
             </div>
@@ -289,7 +188,7 @@ function Medicines() {
               <FlaskConical className="mx-auto h-7 w-7 text-muted-foreground/55" />
               <p className="mt-3 text-sm font-semibold text-foreground">{t("empty_list")}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Solver-eligible products will appear here.
+                Medicines with timing support will appear here.
               </p>
             </div>
           ) : (
@@ -360,44 +259,6 @@ function Medicines() {
   );
 }
 
-function DemoPreset({
-  icon: Icon,
-  label,
-  detail,
-  tone,
-  onClick,
-}: {
-  icon: LucideIcon;
-  label: string;
-  detail: string;
-  tone: "good" | "warn" | "bad";
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex min-h-16 items-center gap-3 rounded-lg border border-border bg-card px-3 py-3 text-start shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"
-    >
-      <span
-        className={cn(
-          "flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
-          tone === "good" && "bg-verified/10 text-verified",
-          tone === "warn" && "bg-warn/10 text-warn",
-          tone === "bad" && "bg-destructive/10 text-destructive",
-        )}
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-bold text-foreground">{label}</span>
-        <span className="mono mt-0.5 block text-[9px] text-muted-foreground">{detail}</span>
-      </span>
-      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-    </button>
-  );
-}
-
 function ResultCard({
   result,
   onOpen,
@@ -408,13 +269,6 @@ function ResultCard({
   onAdd: () => void;
 }) {
   const { t } = useI18n();
-  const verified = result.verification_status === "VERIFIED";
-  const sourceReviewed = result.verification_status === "SOURCE_REVIEWED";
-  const provenanceLabel = verified
-    ? t("verified")
-    : sourceReviewed
-      ? t("source_reviewed")
-      : t("pharmacist_verify");
 
   return (
     <article className="instrument-panel group overflow-hidden rounded-lg transition-[border-color,box-shadow] hover:border-primary/20">
@@ -432,65 +286,39 @@ function ResultCard({
         <Button
           size="sm"
           variant={result.solver_eligible ? "default" : "outline"}
-          onClick={onAdd}
+          onClick={result.solver_eligible ? onAdd : onOpen}
           className="shrink-0"
-          disabled={!result.solver_eligible}
         >
-          {t("add_to_list")}
+          {result.solver_eligible ? t("add_to_list") : t("view_details")}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/25 px-4 py-3 sm:px-5">
-        <ProvenanceBadge verified={verified} sourceReviewed={sourceReviewed}>
-          {provenanceLabel}
-        </ProvenanceBadge>
+        <span className="mono inline-flex items-center gap-1 rounded-md bg-primary/8 px-2 py-1 text-[9px] uppercase text-primary">
+          <FileSearch className="h-3 w-3" /> {t("medicine_information")}
+        </span>
         <span
-          className={cn(
-            "mono inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9px] uppercase",
-            result.solver_eligible ? "bg-cyan/10 text-cyan" : "bg-muted text-muted-foreground",
-          )}
+          className={`mono inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9px] uppercase ${
+            result.solver_eligible ? "bg-cyan/10 text-cyan" : "bg-muted text-muted-foreground"
+          }`}
         >
           {result.solver_eligible ? <Check className="h-3 w-3" /> : <Info className="h-3 w-3" />}
-          {result.solver_eligible ? t("solver_ok") : t("solver_no")}
+          {result.solver_eligible ? t("timing_available") : t("information_only")}
         </span>
         <button
           type="button"
           onClick={onOpen}
           className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
         >
-          Evidence <ArrowRight className="h-3 w-3" />
+          {t("view_details")} <ArrowRight className="h-3 w-3" />
         </button>
       </div>
       {!result.solver_eligible && (
         <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground sm:px-5">
-          {t("ref_only_no_schedule")}
+          {t("timing_unavailable")}
         </p>
       )}
     </article>
-  );
-}
-
-function ProvenanceBadge({
-  verified,
-  sourceReviewed,
-  children,
-}: {
-  verified: boolean;
-  sourceReviewed: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      className={cn(
-        "mono inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9px] uppercase",
-        verified && "bg-verified/10 text-verified",
-        sourceReviewed && "bg-primary/10 text-primary",
-        !verified && !sourceReviewed && "bg-warn/10 text-warn",
-      )}
-    >
-      {verified || sourceReviewed ? <Check className="h-3 w-3" /> : <Info className="h-3 w-3" />}
-      {children}
-    </span>
   );
 }
 
@@ -558,7 +386,7 @@ function ClinicalSheet({ id, onClose }: { id: string | null; onClose: () => void
                   {t("view_source")} <ExternalLink className="h-3 w-3" />
                 </a>
                 <div className="mono mt-2 text-[9px] uppercase text-muted-foreground">
-                  {t("reviewed")}: {source.document_last_updated}
+                  {t("document_updated")}: {source.document_last_updated}
                 </div>
               </div>
             )}

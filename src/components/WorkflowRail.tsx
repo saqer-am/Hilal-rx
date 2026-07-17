@@ -21,7 +21,10 @@ export function WorkflowRail() {
   const activeIndex = pathname === "/result" ? 2 : pathname === "/medicines" ? 1 : 0;
 
   return (
-    <div className="border-b border-border/80 bg-card/88 backdrop-blur" data-print-hide>
+    <div
+      className="hidden border-b border-border/80 bg-card/88 backdrop-blur md:block"
+      data-print-hide
+    >
       <div className="mx-auto flex max-w-6xl items-stretch px-4 sm:px-6">
         <div className="mono hidden w-44 shrink-0 items-center border-e border-border/80 text-[9px] uppercase text-muted-foreground md:flex">
           Fast check workflow

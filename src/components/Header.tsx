@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   Activity,
-  BrainCircuit,
+  LifeBuoy,
   Languages,
   LogIn,
   LogOut,
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { Crescent } from "./Crescent";
 import { useAuth } from "@/auth-store";
 import { api } from "@/lib/api";
+import { PwaInstallButton } from "./PwaInstallButton";
 
 export function Header() {
   const { t, lang, setLang } = useI18n();
@@ -22,7 +23,7 @@ export function Header() {
   const navigate = useNavigate();
   const user = useAuth((state) => state.user);
   const clearAuth = useAuth((state) => state.clear);
-  const pharmacistPortal = user?.role === "PHARMACIST";
+  const pharmacistPortal = user?.role === "PHARMACIST" || user?.role === "CLINIC_ADMIN";
 
   const signOut = async () => {
     try {
@@ -75,7 +76,7 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 rounded-lg border border-border/80 bg-background/75 p-1">
+        <nav className="hidden items-center gap-1 rounded-lg border border-border/80 bg-background/75 p-1 md:flex">
           {pharmacistPortal ? (
             navLink("/pharmacist", "Pharmacist portal", ShieldCheck)
           ) : (
@@ -83,12 +84,13 @@ export function Header() {
               {navLink("/", t("nav_calibrate"), SlidersHorizontal)}
               {navLink("/medicines", t("nav_medicines"), Pill)}
               {navLink("/result", lang === "ar" ? "النتيجة" : "Result", Activity)}
-              {navLink("/intelligence", t("nav_intelligence"), BrainCircuit)}
+              {navLink("/intelligence", lang === "ar" ? "مساعدة الآن" : "Help now", LifeBuoy)}
             </>
           )}
         </nav>
 
         <div className="flex items-center gap-1">
+          {!pharmacistPortal && <PwaInstallButton />}
           <button
             onClick={() => setLang(lang === "en" ? "ar" : "en")}
             className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
