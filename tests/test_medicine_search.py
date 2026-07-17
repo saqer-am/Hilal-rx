@@ -1,5 +1,7 @@
 """The medicine catalogue is useful without becoming a solver bypass."""
 
+from datetime import date
+
 from fastapi.testclient import TestClient
 
 from api.main import app
@@ -54,10 +56,11 @@ def test_source_reviewed_cefalexin_reaches_solver_without_gate_refusal():
 
 def test_every_catalogue_entry_has_real_source_metadata():
     medicines = load_medicines()
-    assert len(medicines) >= 48
+    assert len(medicines) >= 80
     for medicine in medicines.values():
         assert medicine["sources"]
-        assert medicine["source_reviewed_at"] == "2026-07-14"
+        reviewed_at = date.fromisoformat(medicine["source_reviewed_at"])
+        assert reviewed_at <= date.today()
         assert medicine["clinical_sections"]
         assert any(
             source["document_type"] == "SmPC"
@@ -81,6 +84,38 @@ def test_new_curated_content_does_not_bypass_solver_verification():
         medicine = client.get(f"/api/medicines/{medicine_id}").json()
         assert medicine["clinical_information"]["content_status"] == "COMPLETE"
         assert medicine["clinical_information"]["available_sections"] == 8
+        assert medicine["verification_status"] == "PHARMACIST_VERIFY"
+        assert medicine["solver_profile_id"] is None
+        assert medicine["solver_eligible"] is False
+
+
+def test_latest_smpc_expansion_remains_reference_only():
+    medicine_ids = (
+        "glucophage-sr-500mg-prolonged-release-tablets",
+        "gliclazide-80mg-tablets-flamingo",
+        "doxadura-xl-4mg-prolonged-release-tablets",
+        "famotidine-40mg-film-coated-tablets-genus",
+        "loratadine-10mg-tablets-ranbaxy",
+        "histallay-120mg-film-coated-tablets",
+        "duloxetine-60mg-gastro-resistant-capsules-amarox",
+        "amitriptyline-10mg-film-coated-tablets-strides",
+        "pradaxa-150mg-hard-capsules",
+        "methotrexate-2-5mg-tablets-morningside",
+        "rybelsus-7mg-tablets",
+        "cellcept-500mg-film-coated-tablets",
+        "advagraf-1mg-prolonged-release-hard-capsules",
+        "madopar-100mg-25mg-hard-capsules",
+        "brancico-xl-300mg-prolonged-release-tablets",
+        "ferrous-sulfate-200mg-film-coated-tablets",
+        "allopurinol-100mg-tablets",
+        "azathioprine-50mg-film-coated-tablets",
+    )
+
+    for medicine_id in medicine_ids:
+        medicine = client.get(f"/api/medicines/{medicine_id}/clinical").json()
+        assert medicine["content_status"] == "COMPLETE"
+        assert medicine["available_sections"] == 8
+        assert medicine["document_match_status"] == "EXACT_PRODUCT_SOURCE_LINKED"
         assert medicine["verification_status"] == "PHARMACIST_VERIFY"
         assert medicine["solver_profile_id"] is None
         assert medicine["solver_eligible"] is False

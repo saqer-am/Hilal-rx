@@ -1,6 +1,6 @@
 # HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver and bounded intelligence workspace. **150 tests green.**
+Deterministic constraint solver and bounded intelligence workspace. **151 tests green.**
 
 ## Run
 ```bash
@@ -130,7 +130,7 @@ sequence is in `DEMO_VIDEO_SCRIPT.md`.
 
 The search API combines two deliberately separate layers:
 
-- `data/medicines.json`: 48 manually reviewed, exact-product SmPC display cards.
+- `data/medicines.json`: 80 manually reviewed, exact-product SmPC display cards.
 - `data/nhs_dmd.sqlite3`: generated NHS dm+d product-identity cache.
 - `data/sfda_medicines.json`: cached SFDA registered-product identities.
 
@@ -152,7 +152,7 @@ Otherwise it returns `NOT_EXTRACTED` or `SOURCE_MATCH_REQUIRED` with an empty
 item list and links to the official MHRA/emc search. Missing clinical content
 is never inferred from the product name.
 
-All 48 curated products currently return `COMPLETE` with all eight sections.
+All 80 curated products currently return `COMPLETE` with all eight sections.
 The NHS dm+d and SFDA identity catalogues remain separate: unmatched products
 keep the same page shape but return `SOURCE_MATCH_REQUIRED` until an exact
 product document is manually linked and reviewed.

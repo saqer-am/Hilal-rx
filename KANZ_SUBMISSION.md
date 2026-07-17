@@ -115,7 +115,7 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 - 10 solver profile records.
 - 4 `SOURCE_REVIEWED` and production-solver-eligible profiles.
 - 0 pharmacist-`VERIFIED` profiles.
-- 48 manually curated exact-product clinical cards.
+- 80 manually curated exact-product clinical cards.
 - NHS dm+d cache supports large-scale UK product identity search when the generated deployment cache is present.
 - Source review is not pharmacist verification.
 - The system is a hackathon demonstrator, not a production medical device or patient-instruction service.
