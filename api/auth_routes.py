@@ -55,6 +55,10 @@ class VerificationDecisionIn(BaseModel):
     validity_days: int = Field(default=365, ge=1, le=730)
 
 
+def demo_auth_enabled() -> bool:
+    return os.getenv("HILAL_ENABLE_DEMO_AUTH", "0").strip() == "1"
+
+
 def _session_response(user: dict, *, hours: int = 12) -> dict:
     token, expires_at = AUTH.create_session(user["id"], hours=hours)
     return {"access_token": token, "token_type": "bearer", "expires_at": expires_at, "user": user}
@@ -125,7 +129,7 @@ def login(body: LoginIn):
 
 @router.post("/auth/demo-session")
 def demo_session(body: DemoSessionIn):
-    if os.getenv("HILAL_ENABLE_DEMO_AUTH", "0").strip() != "1":
+    if not demo_auth_enabled():
         raise HTTPException(404, "demo authentication is disabled")
     try:
         user = AUTH.ensure_demo_user(body.role)
@@ -134,6 +138,15 @@ def demo_session(body: DemoSessionIn):
     response = _session_response(user, hours=8)
     response["notice"] = "Synthetic account for demonstration only; no regulator identity is claimed."
     return response
+
+
+@router.get("/auth/capabilities")
+def auth_capabilities():
+    return {
+        "demo_auth_enabled": demo_auth_enabled(),
+        "patient_account_optional": True,
+        "pharmacist_verification_required": True,
+    }
 
 
 @router.get("/auth/me")

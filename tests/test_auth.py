@@ -16,6 +16,22 @@ def _demo_headers(role: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
+def test_auth_capabilities_report_demo_availability(monkeypatch):
+    monkeypatch.setenv("HILAL_ENABLE_DEMO_AUTH", "1")
+    enabled = client.get("/api/auth/capabilities")
+    assert enabled.status_code == 200
+    assert enabled.json() == {
+        "demo_auth_enabled": True,
+        "patient_account_optional": True,
+        "pharmacist_verification_required": True,
+    }
+
+    monkeypatch.setenv("HILAL_ENABLE_DEMO_AUTH", "0")
+    disabled = client.get("/api/auth/capabilities")
+    assert disabled.status_code == 200
+    assert disabled.json()["demo_auth_enabled"] is False
+
+
 def test_patient_cannot_enter_pharmacist_portal():
     response = client.get("/api/pharmacist/dashboard", headers=_demo_headers("PATIENT"))
     assert response.status_code == 403
