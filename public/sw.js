@@ -1,4 +1,4 @@
-const CACHE_NAME = "hilal-shell-v1";
+const CACHE_NAME = "hilal-shell-v2";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

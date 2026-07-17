@@ -122,6 +122,29 @@ function Calibrate() {
         </div>
       </header>
 
+      {(cities.error || methods.error) && (
+        <section className="rounded-lg border border-destructive/20 bg-destructive/6 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold">Location settings did not load</p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Check your connection and try again.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                void cities.refetch();
+                void methods.refetch();
+              }}
+            >
+              <RefreshCw className="h-4 w-4" /> Try again
+            </Button>
+          </div>
+        </section>
+      )}
+
       <div className="grid items-start gap-7 lg:grid-cols-[0.88fr_1.12fr]">
         <section className="instrument-panel overflow-hidden rounded-lg">
           <div className="flex items-center gap-3 border-b border-border bg-secondary/55 px-5 py-4">
@@ -337,7 +360,20 @@ function Calibrate() {
               </div>
             </div>
           ) : preview.error ? (
-            <p className="p-6 text-sm text-destructive">{(preview.error as Error).message}</p>
+            <div className="p-6">
+              <p className="text-sm font-semibold text-destructive">Live preview did not load</p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Your setup is still saved. Check the connection and try again.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-4"
+                onClick={() => void preview.refetch()}
+              >
+                <RefreshCw className="h-4 w-4" /> Try again
+              </Button>
+            </div>
           ) : null}
         </section>
       </div>

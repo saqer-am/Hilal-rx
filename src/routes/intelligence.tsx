@@ -399,9 +399,9 @@ export function ClinicPanel({ notificationReady }: { notificationReady: boolean 
       <div className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mono text-[10px] uppercase text-muted-foreground">
-            Synthetic clinic list
+            Demonstration clinic
           </div>
-          <h2 className="mt-1 text-lg font-semibold">Pre-Ramadan work queue</h2>
+          <h2 className="mt-1 text-lg font-semibold">Ranked morning queue</h2>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => scan.mutate()} disabled={scan.isPending}>
@@ -410,7 +410,7 @@ export function ClinicPanel({ notificationReady }: { notificationReady: boolean 
             ) : (
               <Users className="h-4 w-4" />
             )}
-            Triage four patients
+            Run demo triage
           </Button>
           <Button
             variant="outline"
@@ -432,8 +432,8 @@ export function ClinicPanel({ notificationReady }: { notificationReady: boolean 
         <div className="p-5">
           <EmptyState
             icon={Users}
-            title="Queue not generated"
-            body="Run the synthetic clinic to rank clean, review-required, and impossible cases using the same month solver."
+            title="Demo queue not generated"
+            body="Run the four demonstration cases to rank review-required, impossible, and clean plans using the month solver."
           />
           {(scan.error || notify.error) && <ErrorStrip error={scan.error || notify.error} />}
         </div>
@@ -567,7 +567,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
   return [
     {
       case_id: "C-104",
-      label: "Synthetic case C-104",
+      label: "Demo case C-104",
       calibration: { city: "London", method: "MWL", fajr_offset_min: 0, maghrib_offset_min: 0 },
       start_date: "2026-07-15",
       days: 30,
@@ -576,7 +576,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
     },
     {
       case_id: "C-208",
-      label: "Synthetic case C-208",
+      label: "Demo case C-208",
       calibration: riyadh,
       start_date: "2027-02-07",
       days: 29,
@@ -585,7 +585,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
     },
     {
       case_id: "C-317",
-      label: "Synthetic case C-317",
+      label: "Demo case C-317",
       calibration: riyadh,
       start_date: "2027-02-07",
       days: 29,
@@ -594,7 +594,7 @@ function clinicDemoPatients(): ClinicPatientBody[] {
     },
     {
       case_id: "C-422",
-      label: "Synthetic case C-422",
+      label: "Demo case C-422",
       calibration: riyadh,
       start_date: "2027-02-07",
       days: 29,

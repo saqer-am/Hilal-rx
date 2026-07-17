@@ -15,6 +15,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { Header } from "@/components/Header";
 import { WorkflowRail } from "@/components/WorkflowRail";
 import { PatientAppNav } from "@/components/PatientAppNav";
+import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 
 function NotFoundComponent() {
   return (
@@ -128,6 +129,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <Header />
+        <ConnectivityBanner />
         <WorkflowRail />
         <main className="mx-auto min-h-[calc(100vh-10rem)] max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:py-10">
           <Outlet />

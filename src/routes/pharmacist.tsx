@@ -2,25 +2,42 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  ArrowRight,
   BadgeCheck,
+  BookOpenCheck,
   Building2,
   CalendarClock,
+  Check,
   CheckCircle2,
   Clock3,
+  Copy,
+  Database,
+  ExternalLink,
   FileSearch,
+  Inbox,
+  ListChecks,
   Loader2,
   LockKeyhole,
+  Pill,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Users,
 } from "lucide-react";
 
-import { api } from "@/lib/api";
+import { api, type MedicineSearchResult } from "@/lib/api";
 import { useAuth } from "@/auth-store";
 import { ClinicPanel } from "@/routes/intelligence";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -338,47 +355,462 @@ function VerifiedPortal() {
       </section>
 
       {dashboard.error && (
-        <p className="border-s-2 border-destructive ps-3 text-sm text-destructive">
-          {dashboard.error.message}
-        </p>
+        <div className="flex flex-col gap-3 rounded-lg border border-destructive/20 bg-destructive/6 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              The live review queue did not load
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your professional session is still active. Check the connection and try again.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0"
+            onClick={() => void dashboard.refetch()}
+          >
+            Try again
+          </Button>
+        </div>
       )}
 
-      <section className="space-y-3">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <div className="mono text-[9px] uppercase text-primary">Clinic Autopilot</div>
-            <h2 className="mt-1 text-xl font-semibold">Pre-Ramadan work queue</h2>
-          </div>
-          <div className="mono hidden text-[9px] uppercase text-muted-foreground sm:block">
-            Verified portal only
-          </div>
-        </div>
-        <ClinicPanel
-          notificationReady={
-            intelligence.data?.clinic_autopilot.notification_provider_configured ?? false
-          }
-        />
-      </section>
+      <Tabs defaultValue="queue" className="space-y-5">
+        <TabsList className="sticky top-20 z-30 grid h-auto w-full grid-cols-3 rounded-lg border border-border bg-card/95 p-1 shadow-sm backdrop-blur-xl">
+          <PortalTab value="overview" icon={ListChecks} label="Overview" />
+          <PortalTab value="queue" icon={Inbox} label="Review queue" />
+          <PortalTab value="medicines" icon={Pill} label="Medicines" />
+        </TabsList>
 
-      <section className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
-        <PortalCapability
-          icon={Users}
-          title="Assigned cases"
-          body="Only consented or queue-assigned patients appear here."
-        />
-        <PortalCapability
-          icon={ShieldAlert}
-          title="Decision authority"
-          body="Case token plus active pharmacist identity are both required."
-        />
-        <PortalCapability
-          icon={Building2}
-          title="Organisation boundary"
-          body="Queues are scoped to the pharmacist's verified workplace."
-        />
-      </section>
+        <TabsContent value="overview" className="space-y-5">
+          <PortalOverview
+            assigned={dashboard.data?.queue.length ?? 0}
+            notificationReady={
+              intelligence.data?.clinic_autopilot.notification_provider_configured ?? false
+            }
+          />
+          <section className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+            <PortalCapability
+              icon={Users}
+              title="Assigned cases"
+              body="Only consented or queue-assigned patients appear here."
+            />
+            <PortalCapability
+              icon={ShieldAlert}
+              title="Decision authority"
+              body="A case token and active professional identity are both required."
+            />
+            <PortalCapability
+              icon={Building2}
+              title="Organisation boundary"
+              body="Queues remain scoped to the pharmacist's verified workplace."
+            />
+          </section>
+        </TabsContent>
+
+        <TabsContent value="queue" className="space-y-6">
+          <LiveReviewInbox queue={dashboard.data?.queue ?? []} loading={dashboard.isPending} />
+          <section className="space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <div className="text-sm font-semibold text-primary">Demo triage</div>
+                <h2 className="mt-1 text-xl font-semibold">Pre-Ramadan clinic simulation</h2>
+              </div>
+              <div className="text-sm text-muted-foreground">No real patient data</div>
+            </div>
+            <ClinicPanel
+              notificationReady={
+                intelligence.data?.clinic_autopilot.notification_provider_configured ?? false
+              }
+            />
+          </section>
+        </TabsContent>
+
+        <TabsContent value="medicines">
+          <PharmacistMedicineDesk />
+        </TabsContent>
+      </Tabs>
     </div>
   );
+}
+
+function PortalTab({
+  value,
+  icon: Icon,
+  label,
+}: {
+  value: string;
+  icon: typeof Inbox;
+  label: string;
+}) {
+  return (
+    <TabsTrigger
+      value={value}
+      className="min-h-12 gap-2 rounded-md text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:text-sm"
+    >
+      <Icon className="h-4 w-4" />
+      <span>{label}</span>
+    </TabsTrigger>
+  );
+}
+
+function PortalOverview({
+  assigned,
+  notificationReady,
+}: {
+  assigned: number;
+  notificationReady: boolean;
+}) {
+  const items = [
+    {
+      icon: Inbox,
+      title: "Assigned reviews",
+      value: String(assigned),
+      body: assigned === 0 ? "No live cases are waiting." : "Prioritised by clinical urgency.",
+      tone: "primary",
+    },
+    {
+      icon: Database,
+      title: "Medicine evidence",
+      value: "Live",
+      body: "Exact-product catalogue and SmPC sections.",
+      tone: "cyan",
+    },
+    {
+      icon: notificationReady ? CheckCircle2 : Clock3,
+      title: "n8n dispatch",
+      value: notificationReady ? "Ready" : "Next",
+      body: notificationReady
+        ? "Queue delivery is connected."
+        : "Clinical workflow is ready to connect.",
+      tone: notificationReady ? "good" : "warn",
+    },
+  ];
+  return (
+    <section className="grid gap-3 md:grid-cols-3" aria-label="Portal readiness">
+      {items.map(({ icon: Icon, title, value, body, tone }) => (
+        <div key={title} className="instrument-panel rounded-lg p-5">
+          <div className="flex items-start justify-between gap-3">
+            <span
+              className={`flex h-10 w-10 items-center justify-center rounded-md ${tone === "good" ? "bg-verified/10 text-verified" : tone === "warn" ? "bg-warn/10 text-warn" : tone === "cyan" ? "bg-cyan/10 text-cyan" : "bg-primary/10 text-primary"}`}
+            >
+              <Icon className="h-5 w-5" />
+            </span>
+            <span className="text-xl font-bold text-foreground">{value}</span>
+          </div>
+          <h2 className="mt-4 text-base font-semibold">{title}</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{body}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function LiveReviewInbox({
+  queue,
+  loading,
+}: {
+  queue: Array<{
+    case_id: string;
+    status: string;
+    fit_status: string;
+    referral_recommended: boolean;
+    expires_at: string | null;
+    medication_count: number;
+  }>;
+  loading: boolean;
+}) {
+  return (
+    <section className="instrument-panel overflow-hidden rounded-lg">
+      <div className="flex items-center justify-between gap-4 border-b border-border bg-secondary/40 px-5 py-4 md:px-6">
+        <div>
+          <div className="text-sm font-semibold text-primary">Live inbox</div>
+          <h2 className="mt-1 text-xl font-semibold">Assigned patient reviews</h2>
+        </div>
+        <span className="flex h-9 min-w-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground">
+          {queue.length}
+        </span>
+      </div>
+      {loading ? (
+        <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading assigned reviews
+        </div>
+      ) : queue.length === 0 ? (
+        <div className="flex min-h-44 flex-col items-center justify-center px-5 text-center">
+          <CheckCircle2 className="h-8 w-8 text-verified" />
+          <h3 className="mt-3 text-base font-semibold">No assigned reviews are waiting</h3>
+          <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
+            New referrals will appear here after the patient sends a fasting-plan review.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-border">
+          {queue.map((item) => (
+            <article
+              key={item.case_id}
+              className="grid gap-4 px-5 py-4 sm:grid-cols-[1fr_auto] sm:items-center md:px-6"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-semibold">Case {item.case_id}</h3>
+                  <span className="rounded-full bg-warn/10 px-2 py-1 text-xs font-semibold text-warn">
+                    {plainPortalStatus(item.fit_status)}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {item.medication_count} {item.medication_count === 1 ? "medicine" : "medicines"}
+                  {item.expires_at ? ` · review expires ${item.expires_at.slice(0, 10)}` : ""}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                <ShieldCheck className="h-4 w-4" /> {item.status.replaceAll("_", " ")}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PharmacistMedicineDesk() {
+  const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [selected, setSelected] = useState<MedicineSearchResult | null>(null);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const search = useQuery({
+    queryKey: ["pharmacist-medicine-search", debouncedQuery],
+    queryFn: () => api.searchMedicines(debouncedQuery),
+    enabled: debouncedQuery.length >= 2,
+    retry: false,
+  });
+  const clinical = useQuery({
+    queryKey: ["pharmacist-clinical", selected?.id],
+    queryFn: () => api.clinical(selected!.id),
+    enabled: Boolean(selected),
+    retry: false,
+  });
+  const source = clinical.data?.sections.find((section) => section.source)?.source;
+
+  const copyReference = async () => {
+    if (!selected) return;
+    const text = [
+      selected.display_name,
+      selected.route,
+      selected.form,
+      selected.strengths?.join(", "),
+      source ? `${source.title} (${source.section})` : null,
+      source?.url,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+      await navigator.clipboard.writeText(text);
+      setCopyState("copied");
+      window.setTimeout(() => setCopyState("idle"), 1600);
+    } catch {
+      setCopyState("failed");
+    }
+  };
+
+  return (
+    <section className="instrument-panel overflow-hidden rounded-lg">
+      <div className="border-b border-border bg-ink px-5 py-6 text-white md:px-6">
+        <div className="flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-cyan text-ink">
+            <BookOpenCheck className="h-5 w-5" />
+          </span>
+          <div>
+            <div className="text-sm font-semibold text-cyan">Medicine evidence desk</div>
+            <h2 className="mt-1 text-2xl font-semibold">Search an exact product</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/65">
+              Open source-linked product information while reviewing a patient case.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid min-h-[32rem] lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="border-b border-border p-5 lg:border-b-0 lg:border-e md:p-6">
+          <Label htmlFor="pharmacist-medicine-search" className="text-sm font-semibold">
+            Medicine name, strength or product
+          </Label>
+          <div className="relative mt-2">
+            <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="pharmacist-medicine-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="e.g. metformin 500 mg"
+              className="h-12 ps-10 text-base"
+            />
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {search.isFetching && (
+              <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Searching the medicine catalogue
+              </div>
+            )}
+            {search.error && (
+              <div className="rounded-md border border-destructive/20 bg-destructive/6 p-3">
+                <p className="text-sm font-semibold text-foreground">
+                  Search is temporarily unavailable
+                </p>
+                <button
+                  type="button"
+                  className="mt-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                  onClick={() => void search.refetch()}
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+            {!search.isFetching &&
+              debouncedQuery.length >= 2 &&
+              search.data?.results.length === 0 && (
+                <p className="py-6 text-sm text-muted-foreground">
+                  No exact product matches found.
+                </p>
+              )}
+            {search.data?.results.map((medicine) => (
+              <button
+                key={medicine.id}
+                type="button"
+                onClick={() => setSelected(medicine)}
+                className={`w-full rounded-lg border p-4 text-start transition-colors ${selected?.id === medicine.id ? "border-primary bg-primary/6" : "border-border bg-card hover:border-primary/30 hover:bg-accent/30"}`}
+              >
+                <span className="block text-sm font-semibold leading-6">
+                  {medicine.display_name}
+                </span>
+                <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                  {[medicine.route, medicine.form, medicine.strengths?.join(" / ")]
+                    .filter(Boolean)
+                    .join(" · ") || "Exact product record"}
+                </span>
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                  Open evidence <ArrowRight className="h-3 w-3" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="min-w-0 p-5 md:p-6">
+          {!selected ? (
+            <div className="flex min-h-80 flex-col items-center justify-center text-center">
+              <FileSearch className="h-8 w-8 text-primary/45" />
+              <h3 className="mt-3 text-base font-semibold">Select an exact medicine product</h3>
+              <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
+                Its available SmPC sections and source document will appear here.
+              </p>
+            </div>
+          ) : clinical.isFetching ? (
+            <div className="flex min-h-80 items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading product evidence
+            </div>
+          ) : clinical.error ? (
+            <div className="rounded-md border border-destructive/20 bg-destructive/6 p-4">
+              <p className="text-sm font-semibold text-foreground">Product evidence did not load</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                The selected medicine is unchanged. Try loading its source information again.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => void clinical.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : clinical.data ? (
+            <div>
+              <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 className="text-xl font-semibold leading-7">{clinical.data.display_name}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {clinical.data.available_sections} of {clinical.data.total_sections} clinical
+                    sections available
+                  </p>
+                </div>
+                <div className="sm:text-end">
+                  <Button type="button" variant="outline" onClick={() => void copyReference()}>
+                    {copyState === "copied" ? <Check /> : <Copy />}
+                    {copyState === "copied" ? "Copied" : "Copy reference"}
+                  </Button>
+                  {copyState === "failed" && (
+                    <p className="mt-2 max-w-48 text-xs leading-5 text-destructive">
+                      Copy was blocked. The reference remains visible below.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <Accordion type="multiple" className="mt-2 w-full">
+                {clinical.data.sections.map((section) => (
+                  <AccordionItem key={section.id} value={section.id}>
+                    <AccordionTrigger className="text-start text-sm font-semibold">
+                      <span>
+                        {section.title}
+                        {section.smpc_section ? (
+                          <span className="ms-2 text-xs font-normal text-muted-foreground">
+                            Section {section.smpc_section}
+                          </span>
+                        ) : null}
+                      </span>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      {section.available && section.items.length > 0 ? (
+                        <ul className="space-y-2 text-sm leading-6">
+                          {section.items.map((item, index) => (
+                            <li key={index} className="border-s-2 border-cyan/40 ps-3">
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          {section.unavailable_reason ||
+                            "No source-linked text is available for this section."}
+                        </p>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+
+              {source && (
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                >
+                  <ExternalLink className="h-4 w-4" /> Open official source
+                </a>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function plainPortalStatus(value: string) {
+  if (value === "FITS") return "Times fit";
+  if (value === "TIGHT") return "Timing review";
+  if (value === "IMPOSSIBLE") return "Prescriber review";
+  return value.replaceAll("_", " ");
 }
 
 function DarkMetric({

@@ -152,11 +152,40 @@ function ResultPage() {
   if (prescan.error || month.error || !prescan.data || !month.data || !status) {
     const error = (prescan.error || month.error) as Error | null;
     return (
-      <div className="hairline rounded-md bg-card p-6">
-        <div className="mono text-xs uppercase tracking-widest text-destructive">
-          {t("result_error")}
+      <div className="instrument-panel rounded-lg p-6 md:p-8">
+        <div className="flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+            <ShieldAlert className="h-5 w-5" />
+          </span>
+          <div>
+            <h1 className="text-xl font-semibold text-foreground">{t("result_error")}</h1>
+            <p className="mt-2 max-w-xl text-base leading-7 text-muted-foreground">
+              Your medicines are still saved. Check your connection and try the fasting check again.
+            </p>
+          </div>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">{error?.message ?? ""}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            onClick={() => {
+              void prescan.refetch();
+              void month.refetch();
+            }}
+          >
+            Try again
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/medicines">Change medicines</Link>
+          </Button>
+        </div>
+        {error?.message && (
+          <details className="mt-5 text-sm text-muted-foreground">
+            <summary className="cursor-pointer font-semibold text-primary">
+              Technical details
+            </summary>
+            <p className="mt-2 break-words rounded-md bg-muted/45 p-3">{error.message}</p>
+          </details>
+        )}
       </div>
     );
   }

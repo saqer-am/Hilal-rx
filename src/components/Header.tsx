@@ -90,7 +90,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1">
-          {!pharmacistPortal && <PwaInstallButton />}
+          <PwaInstallButton />
           <button
             onClick={() => setLang(lang === "en" ? "ar" : "en")}
             className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"

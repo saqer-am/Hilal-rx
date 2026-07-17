@@ -109,6 +109,7 @@
     background-size: 32px 32px;
     background-attachment: fixed;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
   ::selection {
     background: color-mix(in oklab, var(--cyan) 28%, white);
@@ -117,6 +118,13 @@
   .mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
   }
 }
 
@@ -198,6 +206,16 @@
 }
 
 @media (max-width: 639px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
   .intelligence-workspace {
     width: calc(100vw - 2.5rem);
     max-width: calc(100vw - 2.5rem);
@@ -207,6 +225,12 @@
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
+  }
+}
+
+@media (display-mode: standalone) {
+  body {
+    padding-top: env(safe-area-inset-top);
   }
 }
 

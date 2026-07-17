@@ -89,6 +89,7 @@ function Medicines() {
     queryFn: () => api.searchMedicines(debouncedQuery),
     enabled: debouncedQuery.trim().length >= 2,
     staleTime: 30_000,
+    retry: false,
   });
 
   const runDemo = ({
@@ -194,6 +195,28 @@ function Medicines() {
         </div>
       </section>
 
+      <a
+        href="#current-regimen"
+        className="instrument-panel flex min-h-14 items-center justify-between gap-3 rounded-lg px-4 lg:hidden"
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 min-w-9 items-center justify-center rounded-md bg-primary px-2 text-sm font-bold text-primary-foreground">
+            {medicines.length}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">My prescription</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {medicines.length === 0
+                ? "No medicines saved"
+                : `${medicines.length} ${medicines.length === 1 ? "medicine" : "medicines"} saved`}
+            </span>
+          </span>
+        </span>
+        <span className="flex items-center gap-1 text-sm font-semibold text-primary">
+          Review <ArrowRight className="h-4 w-4" />
+        </span>
+      </a>
+
       <div className="grid items-start gap-7 lg:grid-cols-[1.35fr_0.65fr]">
         <section className="min-w-0 space-y-4">
           <div className="instrument-panel overflow-hidden rounded-lg">
@@ -237,6 +260,30 @@ function Medicines() {
                 <LoaderCircle className="h-4 w-4 animate-spin" /> {t("loading")}
               </div>
             )}
+            {search.error && !search.isFetching && (
+              <div className="rounded-lg border border-destructive/20 bg-destructive/6 p-5">
+                <div className="flex items-start gap-3">
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground">
+                      Medicine search did not load
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      Check your connection, then try the search again.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => void search.refetch()}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
             {debouncedQuery.length < 2 && !search.isFetching && (
               <div className="rounded-lg border border-dashed border-border bg-card/55 px-6 py-12 text-center">
                 <Search className="mx-auto h-7 w-7 text-cyan" />
@@ -267,7 +314,10 @@ function Medicines() {
           </div>
         </section>
 
-        <aside className="instrument-panel overflow-hidden rounded-lg lg:sticky lg:top-24">
+        <aside
+          id="current-regimen"
+          className="instrument-panel scroll-mt-24 overflow-hidden rounded-lg lg:sticky lg:top-24"
+        >
           <div className="flex items-center justify-between border-b border-border bg-ink px-5 py-4 text-primary-foreground">
             <div className="flex items-center gap-3">
               <Pill className="h-4 w-4 text-cyan" />
@@ -480,6 +530,35 @@ function ClinicalSheet({ id, onClose }: { id: string | null; onClose: () => void
           </SheetTitle>
           <SheetDescription className="text-xs">{t("ref_note")}</SheetDescription>
         </SheetHeader>
+
+        {clinical.isFetching && (
+          <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground">
+            <LoaderCircle className="h-4 w-4 animate-spin" /> Loading medicine information
+          </div>
+        )}
+
+        {clinical.error && (
+          <div className="mt-5 rounded-lg border border-destructive/20 bg-destructive/6 p-4">
+            <div className="flex items-start gap-3">
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+              <div>
+                <p className="text-sm font-semibold">Medicine information did not load</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Check your connection and try again.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="mt-3"
+                  onClick={() => void clinical.refetch()}
+                >
+                  Try again
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {clinical.data && (
           <div className="mt-5 space-y-4">
