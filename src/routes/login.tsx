@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -35,6 +35,14 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [legalName, setLegalName] = useState("");
   const [role, setRole] = useState<"PATIENT" | "PHARMACIST">("PATIENT");
+  const capabilities = useQuery({
+    queryKey: ["auth-capabilities"],
+    queryFn: api.authCapabilities,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const demoAvailable = capabilities.data?.demo_auth_enabled === true;
+  const checkingDemo = capabilities.isPending;
 
   const enter = (session: AuthSession) => {
     setSession(session);
@@ -57,6 +65,8 @@ function LoginPage() {
     onSuccess: enter,
   });
   const error = login.error || register.error || demo.error;
+  const scrollToAccountAccess = () =>
+    document.getElementById("account-access")?.scrollIntoView({ behavior: "smooth" });
 
   return (
     <div className="page-enter space-y-7">
@@ -93,9 +103,24 @@ function LoginPage() {
             <Button onClick={continueWithoutAccount}>
               Continue without account <ArrowRight className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" onClick={() => demo.mutate("PATIENT")}>
-              Patient account demo
-            </Button>
+            {checkingDemo ? (
+              <Button variant="ghost" disabled>
+                <Loader2 className="h-4 w-4 animate-spin" /> Checking demo
+              </Button>
+            ) : demoAvailable ? (
+              <Button
+                variant="ghost"
+                disabled={demo.isPending}
+                onClick={() => demo.mutate("PATIENT")}
+              >
+                {demo.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                Patient account demo
+              </Button>
+            ) : (
+              <Button variant="ghost" onClick={scrollToAccountAccess}>
+                Patient sign-in
+              </Button>
+            )}
           </div>
         </div>
         <div className="bg-ink p-6 text-white md:p-8">
@@ -110,16 +135,31 @@ function LoginPage() {
             Review queues, Clinic Autopilot and decision tools. The demo identity is visibly
             synthetic and carries no prescriber authority.
           </p>
-          <Button
-            className="mt-6 bg-cyan text-ink hover:bg-cyan/90"
-            onClick={() => demo.mutate("PHARMACIST")}
-          >
-            Open verified demo <ArrowRight className="h-4 w-4" />
-          </Button>
+          {checkingDemo ? (
+            <Button className="mt-6 bg-cyan text-ink" disabled>
+              <Loader2 className="h-4 w-4 animate-spin" /> Checking demo
+            </Button>
+          ) : demoAvailable ? (
+            <Button
+              className="mt-6 bg-cyan text-ink hover:bg-cyan/90"
+              disabled={demo.isPending}
+              onClick={() => demo.mutate("PHARMACIST")}
+            >
+              {demo.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              Open verified demo <ArrowRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              className="mt-6 bg-cyan text-ink hover:bg-cyan/90"
+              onClick={scrollToAccountAccess}
+            >
+              Pharmacist sign-in <ArrowRight className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-xl">
+      <section id="account-access" className="mx-auto w-full max-w-xl scroll-mt-24">
         {search.intent === "refer" && (
           <div className="mb-5 rounded-md border border-primary/20 bg-primary/7 p-4">
             <div className="text-sm font-semibold text-primary">Sign in to share this case</div>
@@ -188,12 +228,24 @@ function LoginPage() {
         </Tabs>
         {error && (
           <p className="mt-4 border-s-2 border-destructive ps-3 text-sm text-destructive">
-            {error instanceof Error ? error.message : "The request could not be completed."}
+            {accountErrorMessage(error)}
           </p>
         )}
       </section>
     </div>
   );
+}
+
+function accountErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("demo authentication is disabled")) {
+    return "Demo access is not enabled on this server. Use pharmacist sign-in instead.";
+  }
+  if (message.startsWith("401")) return "The email or password is incorrect.";
+  if (message.startsWith("422")) {
+    return "Check the account details. Passwords must contain at least 10 characters.";
+  }
+  return "Account access could not be completed. Check the connection and try again.";
 }
 
 function AccountFields({

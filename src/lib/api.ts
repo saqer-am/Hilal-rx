@@ -51,6 +51,12 @@ export interface AuthSession {
   notice?: string;
 }
 
+export interface AuthCapabilities {
+  demo_auth_enabled: boolean;
+  patient_account_optional: boolean;
+  pharmacist_verification_required: boolean;
+}
+
 export interface PharmacistDashboard {
   pharmacist: AuthUser;
   queue: Array<{
@@ -566,6 +572,7 @@ export interface JourneyResponse {
 }
 
 export const api = {
+  authCapabilities: () => j<AuthCapabilities>("/api/auth/capabilities"),
   login: (email: string, password: string) =>
     j<AuthSession>("/api/auth/login", {
       method: "POST",
