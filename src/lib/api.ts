@@ -61,6 +61,8 @@ export interface PharmacistDashboard {
   pharmacist: AuthUser;
   queue: Array<{
     case_id: string;
+    case_label?: string | null;
+    demo_story?: string | null;
     status: string;
     status_label: string;
     fit_status: string;
@@ -255,6 +257,8 @@ export interface MonthSolveResponse {
 
 export interface CaseResponse {
   case_id: string;
+  case_label?: string | null;
+  demo_story?: string | null;
   status: string;
   window?: {
     eating_window_min: number;
@@ -297,6 +301,43 @@ export interface ReferResponse {
   status: "WAITING";
   expires_at: string;
   expires_in_h: number;
+}
+
+export interface DemoPatientView {
+  calibration: Calibration;
+  start_date: string;
+  days: number;
+  medication_ids: string[];
+}
+
+export interface DemoScenario {
+  id: "patient-handoff" | "clean-agreement" | "bounded-authority";
+  case_id: string;
+  case_label: string;
+  demo_story: string;
+  fit_status: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  feasible: boolean;
+  medication_ids: string[];
+  review_url: string;
+  status_url: string;
+  expires_at: string;
+  patient_view: DemoPatientView;
+  presenter_note: string;
+}
+
+export interface DemoShowcase {
+  status: "READY";
+  reset_at: string;
+  patient_name: string;
+  pharmacist_name: string;
+  queue_id: string;
+  scenarios: DemoScenario[];
+  notice: string;
+}
+
+export interface ReminderRelease {
+  status: "CALENDAR_REMINDERS_CREATED";
+  events: Array<{ time: string; title: string }>;
 }
 
 export interface PatientReviewStatus {
@@ -699,6 +740,8 @@ export const api = {
       body: JSON.stringify(body),
     }),
   pharmacistDashboard: () => j<PharmacistDashboard>("/api/pharmacist/dashboard"),
+  resetDemoShowcase: () =>
+    j<DemoShowcase>("/api/demo/reset", { method: "POST", body: JSON.stringify({}) }),
   evidenceManifest: () => j<EvidenceManifest>("/api/evidence/manifest"),
   profiles: () => j<SolverProfileSummary[]>("/api/profiles"),
   cities: () => j<City[]>("/api/cities"),
@@ -730,6 +773,11 @@ export const api = {
     j<CaseConversation>(`/api/case/${encodeURIComponent(cid)}/conversation`),
   caseReviewResult: (cid: string) =>
     j<PatientReviewResult>(`/api/case/${encodeURIComponent(cid)}/review-result`),
+  createCaseReminders: (cid: string) =>
+    j<ReminderRelease>(`/api/case/${encodeURIComponent(cid)}/reminders`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
   sendPatientMessage: (cid: string, text: string) =>
     j<CaseConversation>(`/api/case/${encodeURIComponent(cid)}/conversation`, {
       method: "POST",

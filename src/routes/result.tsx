@@ -67,6 +67,8 @@ type FitStatus = "FITS" | "TIGHT" | "IMPOSSIBLE";
 function ResultPage() {
   const { t } = useI18n();
   const { calibration, start_date, days, medicines, demoIds } = useApp();
+  const activeReferral = useApp((state) => state.activeReferral);
+  const setActiveReferral = useApp((state) => state.setActiveReferral);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
 
   const medicationIds = useMemo(
@@ -231,6 +233,13 @@ function ResultPage() {
         month={m}
         medicineCount={demoIds?.length ? medicationIds.length : medicines.length}
       />
+
+      {activeReferral && (
+        <PatientReviewTracker
+          caseId={activeReferral.case_id}
+          onStartAgain={() => setActiveReferral(null)}
+        />
+      )}
 
       {!demoIds?.length && medicines.length > 0 && <PrescriptionSummary medicines={medicines} />}
 
@@ -1358,13 +1367,7 @@ function SendToPharmacist({
     onSuccess: (response) => setActiveReferral(response),
   });
 
-  if (activeReferral)
-    return (
-      <PatientReviewTracker
-        caseId={activeReferral.case_id}
-        onStartAgain={() => setActiveReferral(null)}
-      />
-    );
+  if (activeReferral) return null;
 
   if (!user) {
     return (
@@ -1415,6 +1418,7 @@ function PatientReviewTracker({
   onStartAgain: () => void;
 }) {
   const client = useQueryClient();
+  const reminderDate = useApp((state) => state.start_date);
   const [message, setMessage] = useState("");
   const review = useQuery({
     queryKey: ["patient-review-status", caseId],
@@ -1444,6 +1448,13 @@ function PatientReviewTracker({
     queryFn: () => api.caseReviewResult(caseId),
     enabled: state === "APPROVED",
     retry: 1,
+  });
+  const releaseReminders = useMutation({
+    mutationFn: () => api.createCaseReminders(caseId),
+    onSuccess: () => {
+      void review.refetch();
+      void reviewedResult.refetch();
+    },
   });
 
   return (
@@ -1496,6 +1507,26 @@ function PatientReviewTracker({
           {reviewedResult.data.provenance && !reviewedResult.data.provenance.clean && (
             <p className="mt-3 rounded-md bg-[color:var(--warn)]/8 px-3 py-3 text-xs leading-5 text-foreground/80">
               {reviewedResult.data.provenance.banner}
+            </p>
+          )}
+          {review.data?.can_create_reminders && (
+            <ReviewedReminderRelease
+              date={reminderDate}
+              events={
+                releaseReminders.data?.events ??
+                reviewedResult.data.schedule.map((dose) => ({
+                  time: dose.wall,
+                  title: dose.name_en,
+                }))
+              }
+              released={Boolean(releaseReminders.data)}
+              pending={releaseReminders.isPending}
+              onRelease={() => releaseReminders.mutate()}
+            />
+          )}
+          {releaseReminders.error && (
+            <p className="mt-3 text-xs text-destructive">
+              Reviewed reminders could not be released. Refresh the case and try again.
             </p>
           )}
         </div>
@@ -1590,6 +1621,97 @@ function PatientReviewTracker({
         </p>
       )}
     </section>
+  );
+}
+
+function ReviewedReminderRelease({
+  date,
+  events,
+  released,
+  pending,
+  onRelease,
+}: {
+  date: string;
+  events: Array<{ time: string; title: string }>;
+  released: boolean;
+  pending: boolean;
+  onRelease: () => void;
+}) {
+  const [alertMessage, setAlertMessage] = useState("");
+  const doses = events.map((event) => ({ medicine: event.title, time: event.time }));
+
+  const sendTestAlert = async () => {
+    if (!("Notification" in window)) {
+      setAlertMessage(
+        "This browser does not support notifications. The calendar file still works.",
+      );
+      return;
+    }
+    const permission =
+      Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (permission !== "granted") {
+      setAlertMessage("Notification permission was not granted. The calendar file still works.");
+      return;
+    }
+    const first = events[0];
+    new Notification("HILAL Rx reminder preview", {
+      body: first
+        ? `${patientMedicineName(first.title)} at ${first.time}`
+        : "Your pharmacist-reviewed medicine plan is ready.",
+      tag: `hilal-reviewed-${date}`,
+    });
+    setAlertMessage("Test reminder sent to this device.");
+  };
+
+  return (
+    <div className="mt-4 border-t border-border pt-4" data-print-hide>
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <BellRing className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h5 className="text-sm font-semibold">
+            {released ? "Reviewed reminders released" : "Release only the reviewed times"}
+          </h5>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            {released
+              ? "The calendar and notification preview now use the pharmacist-reviewed schedule."
+              : "This server gate remains locked until the pharmacist has completed the case."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!released ? (
+              <Button type="button" size="sm" onClick={onRelease} disabled={pending}>
+                {pending ? <Clock3 className="animate-spin" /> : <BellRing />}
+                Release reviewed reminders
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => downloadReminderCalendar(date, doses)}
+                >
+                  <CalendarPlus /> Add all to calendar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void sendTestAlert()}
+                >
+                  <Bell /> Send a test alert
+                </Button>
+              </>
+            )}
+          </div>
+          {alertMessage && (
+            <p className="mt-2 text-xs font-medium text-primary" role="status">
+              {alertMessage}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -6,6 +6,7 @@ import {
   LogIn,
   LogOut,
   Pill,
+  Presentation,
   ShieldCheck,
   SlidersHorizontal,
   type LucideIcon,
@@ -90,6 +91,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1">
+          {user?.demo_account && navLink("/showcase", "Live demo room", Presentation)}
           <PwaInstallButton />
           <button
             onClick={() => setLang(lang === "en" ? "ar" : "en")}

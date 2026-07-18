@@ -21,6 +21,7 @@ export function PatientAppNav() {
     professional ||
     pathname === "/login" ||
     pathname === "/evidence" ||
+    pathname === "/showcase" ||
     pathname.startsWith("/pharmacist");
 
   if (hidden) return null;

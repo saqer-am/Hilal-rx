@@ -512,6 +512,8 @@ function LiveReviewInbox({
 }: {
   queue: Array<{
     case_id: string;
+    case_label?: string | null;
+    demo_story?: string | null;
     status: string;
     status_label: string;
     fit_status: string;
@@ -557,11 +559,18 @@ function LiveReviewInbox({
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold">Case {item.case_id}</h3>
+                  <h3 className="text-base font-semibold">
+                    {item.case_label || `Case ${item.case_id}`}
+                  </h3>
                   <span className="rounded-full bg-warn/10 px-2 py-1 text-xs font-semibold text-warn">
                     {plainPortalStatus(item.fit_status)}
                   </span>
                 </div>
+                {item.demo_story && (
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/75">
+                    {item.demo_story}
+                  </p>
+                )}
                 <p className="mt-2 text-sm text-muted-foreground">
                   {item.medication_count} {item.medication_count === 1 ? "medicine" : "medicines"}
                   {item.opened_at ? " · opened by a pharmacist" : " · waiting to be opened"}

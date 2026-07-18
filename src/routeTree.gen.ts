@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ShowcaseRouteImport } from './routes/showcase'
 import { Route as ResultRouteImport } from './routes/result'
 import { Route as PharmacistRouteImport } from './routes/pharmacist'
 import { Route as MedicinesRouteImport } from './routes/medicines'
@@ -18,6 +19,11 @@ import { Route as EvidenceRouteImport } from './routes/evidence'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 
+const ShowcaseRoute = ShowcaseRouteImport.update({
+  id: '/showcase',
+  path: '/showcase',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResultRoute = ResultRouteImport.update({
   id: '/result',
   path: '/result',
@@ -67,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/medicines': typeof MedicinesRoute
   '/pharmacist': typeof PharmacistRoute
   '/result': typeof ResultRoute
+  '/showcase': typeof ShowcaseRoute
   '/review/$token': typeof ReviewTokenRoute
 }
 export interface FileRoutesByTo {
@@ -77,6 +84,7 @@ export interface FileRoutesByTo {
   '/medicines': typeof MedicinesRoute
   '/pharmacist': typeof PharmacistRoute
   '/result': typeof ResultRoute
+  '/showcase': typeof ShowcaseRoute
   '/review/$token': typeof ReviewTokenRoute
 }
 export interface FileRoutesById {
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   '/medicines': typeof MedicinesRoute
   '/pharmacist': typeof PharmacistRoute
   '/result': typeof ResultRoute
+  '/showcase': typeof ShowcaseRoute
   '/review/$token': typeof ReviewTokenRoute
 }
 export interface FileRouteTypes {
@@ -100,6 +109,7 @@ export interface FileRouteTypes {
     | '/medicines'
     | '/pharmacist'
     | '/result'
+    | '/showcase'
     | '/review/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/medicines'
     | '/pharmacist'
     | '/result'
+    | '/showcase'
     | '/review/$token'
   id:
     | '__root__'
@@ -120,6 +131,7 @@ export interface FileRouteTypes {
     | '/medicines'
     | '/pharmacist'
     | '/result'
+    | '/showcase'
     | '/review/$token'
   fileRoutesById: FileRoutesById
 }
@@ -131,11 +143,19 @@ export interface RootRouteChildren {
   MedicinesRoute: typeof MedicinesRoute
   PharmacistRoute: typeof PharmacistRoute
   ResultRoute: typeof ResultRoute
+  ShowcaseRoute: typeof ShowcaseRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/showcase': {
+      id: '/showcase'
+      path: '/showcase'
+      fullPath: '/showcase'
+      preLoaderRoute: typeof ShowcaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/result': {
       id: '/result'
       path: '/result'
@@ -203,6 +223,7 @@ const rootRouteChildren: RootRouteChildren = {
   MedicinesRoute: MedicinesRoute,
   PharmacistRoute: PharmacistRoute,
   ResultRoute: ResultRoute,
+  ShowcaseRoute: ShowcaseRoute,
   ReviewTokenRoute: ReviewTokenRoute,
 }
 export const routeTree = rootRouteImport

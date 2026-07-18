@@ -149,7 +149,9 @@ function PharmacistCaseReview() {
             <ArrowLeft /> Review queue
           </Link>
         </Button>
-        <span className="mono text-[9px] uppercase text-muted-foreground">Case {data.case_id}</span>
+        <span className="mono text-[9px] uppercase text-muted-foreground">
+          {data.case_label || `Case ${data.case_id}`}
+        </span>
       </div>
 
       <header className="overflow-hidden rounded-lg bg-ink text-white">
@@ -159,13 +161,14 @@ function PharmacistCaseReview() {
               <span className="h-px w-7 bg-cyan" /> Assigned clinical review
             </div>
             <h1 className="mt-4 text-2xl font-bold sm:text-3xl">
-              {data.feasible
-                ? "A valid timing plan is available"
-                : "No valid fasting timetable was found"}
+              {data.case_label ||
+                (data.feasible
+                  ? "A valid timing plan is available"
+                  : "No valid fasting timetable was found")}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">
-              Review the prescription facts and arithmetic, then send one clear outcome back to the
-              patient. HILAL does not change the prescribed dose or frequency.
+              {data.demo_story ||
+                "Review the prescription facts and arithmetic, then send one clear outcome back to the patient. HILAL does not change the prescribed dose or frequency."}
             </p>
           </div>
           <div className="flex min-w-48 items-center border-t border-white/10 px-6 py-5 md:border-s md:border-t-0">

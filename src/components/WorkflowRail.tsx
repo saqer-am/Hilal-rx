@@ -14,6 +14,7 @@ export function WorkflowRail() {
     pathname === "/intelligence" ||
     pathname === "/evidence" ||
     pathname === "/login" ||
+    pathname === "/showcase" ||
     pathname.startsWith("/pharmacist")
   )
     return null;
