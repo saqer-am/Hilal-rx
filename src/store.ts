@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Calibration } from "@/lib/api";
+import type { ReferResponse } from "@/lib/api";
 
 export interface MyMedicine {
   id: string;
@@ -22,12 +23,14 @@ interface State {
   days: number;
   medicines: MyMedicine[];
   demoIds: string[] | null;
+  activeReferral: ReferResponse | null;
   setCalibration: (c: Partial<Calibration>) => void;
   setStartDate: (d: string) => void;
   setDays: (n: number) => void;
   addMedicine: (m: MyMedicine) => void;
   removeMedicine: (id: string) => void;
   setDemoIds: (ids: string[] | null) => void;
+  setActiveReferral: (referral: ReferResponse | null) => void;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -45,10 +48,12 @@ export const useApp = create<State>()(
       days: 30,
       medicines: [],
       demoIds: null,
+      activeReferral: null,
       setCalibration: (c) => set((s) => ({ calibration: { ...s.calibration, ...c } })),
       setStartDate: (d) => set({ start_date: d }),
       setDays: (n) => set({ days: n }),
       setDemoIds: (ids) => set({ demoIds: ids }),
+      setActiveReferral: (activeReferral) => set({ activeReferral }),
       addMedicine: (m) =>
         set((s) => ({
           medicines: s.medicines.some((x) => x.id === m.id)

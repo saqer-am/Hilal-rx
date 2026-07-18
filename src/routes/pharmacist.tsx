@@ -317,7 +317,7 @@ function VerifiedPortal() {
               value={String(dashboard.data?.counts.review_required ?? 0)}
             />
             <DarkMetric
-              label="Impossible"
+              label="Prescription review"
               value={String(dashboard.data?.counts.impossible ?? 0)}
               danger
             />
@@ -513,10 +513,15 @@ function LiveReviewInbox({
   queue: Array<{
     case_id: string;
     status: string;
+    status_label: string;
     fit_status: string;
     referral_recommended: boolean;
+    review_url: string;
+    referred_at: string | null;
+    opened_at: string | null;
     expires_at: string | null;
     medication_count: number;
+    message_count: number;
   }>;
   loading: boolean;
 }) {
@@ -559,11 +564,25 @@ function LiveReviewInbox({
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
                   {item.medication_count} {item.medication_count === 1 ? "medicine" : "medicines"}
-                  {item.expires_at ? ` · review expires ${item.expires_at.slice(0, 10)}` : ""}
+                  {item.opened_at ? " · opened by a pharmacist" : " · waiting to be opened"}
+                  {item.message_count
+                    ? ` · ${item.message_count} ${item.message_count === 1 ? "message" : "messages"}`
+                    : ""}
+                  {item.expires_at ? ` · expires ${item.expires_at.slice(0, 10)}` : ""}
                 </p>
               </div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-                <ShieldCheck className="h-4 w-4" /> {item.status.replaceAll("_", " ")}
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                  <ShieldCheck className="h-4 w-4 text-primary" /> {item.status_label}
+                </span>
+                <Button asChild size="sm">
+                  <Link
+                    to="/review/$token"
+                    params={{ token: item.review_url.split("/").at(-1) ?? "" }}
+                  >
+                    Open review <ArrowRight />
+                  </Link>
+                </Button>
               </div>
             </article>
           ))}
@@ -810,7 +829,7 @@ function plainPortalStatus(value: string) {
   if (value === "FITS") return "Times fit";
   if (value === "TIGHT") return "Timing review";
   if (value === "IMPOSSIBLE") return "Prescriber review";
-  return value.replaceAll("_", " ");
+  return "Review assigned";
 }
 
 function DarkMetric({

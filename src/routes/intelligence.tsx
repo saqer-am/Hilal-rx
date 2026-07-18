@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { JourneyTwinPanel, LiveRescuePanel } from "@/components/intelligence/advanced-panels";
+import { NearbyPharmacies } from "@/components/NearbyPharmacies";
 import {
   Select,
   SelectContent,
@@ -133,6 +134,7 @@ function IntelligenceWorkspace() {
           <JourneyTwinPanel />
         </TabsContent>
       </Tabs>
+      <NearbyPharmacies />
     </div>
   );
 }
@@ -433,7 +435,7 @@ export function ClinicPanel({ notificationReady }: { notificationReady: boolean 
           <EmptyState
             icon={Users}
             title="Demo queue not generated"
-            body="Run the four demonstration cases to rank review-required, impossible, and clean plans using the month solver."
+            body="Run four demonstration cases to see how HILAL brings the most urgent timing reviews to the top."
           />
           {(scan.error || notify.error) && <ErrorStrip error={scan.error || notify.error} />}
         </div>
@@ -441,9 +443,17 @@ export function ClinicPanel({ notificationReady }: { notificationReady: boolean 
         <div>
           <div className="grid grid-cols-2 gap-4 border-b border-border p-5 sm:grid-cols-4">
             <Stat label="Patients" value={String(scan.data.patients_evaluated)} />
-            <Stat label="Impossible" value={String(scan.data.counts.IMPOSSIBLE)} tone="bad" />
-            <Stat label="Review" value={String(scan.data.counts.NEEDS_PHARMACIST)} tone="warn" />
-            <Stat label="Clean" value={String(scan.data.counts.CLEAN)} tone="good" />
+            <Stat
+              label="Prescription review"
+              value={String(scan.data.counts.IMPOSSIBLE)}
+              tone="bad"
+            />
+            <Stat
+              label="Pharmacist check"
+              value={String(scan.data.counts.NEEDS_PHARMACIST)}
+              tone="warn"
+            />
+            <Stat label="No timing conflict" value={String(scan.data.counts.CLEAN)} tone="good" />
           </div>
 
           <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
@@ -463,7 +473,10 @@ export function ClinicPanel({ notificationReady }: { notificationReady: boolean 
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{item.label}</span>
                     <span className="mono mt-1 block text-[10px] text-muted-foreground">
-                      {item.feasible_days}/{item.total_days} days · score {item.priority_score}
+                      {item.feasible_days}/{item.total_days} days fit
+                      {item.first_failure_day
+                        ? ` · first conflict on day ${item.first_failure_day}`
+                        : ""}
                     </span>
                   </span>
                   <Category category={item.category} />
@@ -516,6 +529,12 @@ function ClinicBrief({ item }: { item: ClinicQueueItem }) {
 function Category({ category }: { category: ClinicQueueItem["category"] }) {
   const Icon =
     category === "CLEAN" ? CheckCircle2 : category === "IMPOSSIBLE" ? XCircle : AlertTriangle;
+  const label =
+    category === "CLEAN"
+      ? "No timing conflict"
+      : category === "IMPOSSIBLE"
+        ? "Prescription review"
+        : "Pharmacist check";
   return (
     <span
       className={cn(
@@ -525,7 +544,7 @@ function Category({ category }: { category: ClinicQueueItem["category"] }) {
         category === "NEEDS_PHARMACIST" && "bg-[color:var(--warn)]/10 text-[color:var(--warn)]",
       )}
     >
-      <Icon className="h-3 w-3" /> {category.replaceAll("_", " ")}
+      <Icon className="h-3 w-3" /> {label}
     </span>
   );
 }

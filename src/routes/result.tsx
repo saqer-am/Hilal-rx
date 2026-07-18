@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   api,
@@ -9,7 +9,6 @@ import {
   type MonthCalendarDay,
   type MonthSolveResponse,
   type PrescanResponse,
-  type ReferResponse,
   type ScanBody,
   type ScheduleDay,
   type ScheduleDose,
@@ -18,6 +17,8 @@ import { useApp, type MyMedicine } from "@/store";
 import { useAuth } from "@/auth-store";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { NearbyPharmacies } from "@/components/NearbyPharmacies";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -35,14 +36,15 @@ import {
   ClipboardCheck,
   Clock3,
   Copy,
-  ExternalLink,
   LogIn,
+  MessageSquareText,
   Moon,
   Pencil,
   Pill,
   Printer,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Sunrise,
 } from "lucide-react";
 
@@ -280,6 +282,8 @@ function ResultPage() {
         items={m.escalations?.length ? m.escalations : p.escalations}
         prominent={status !== "FITS"}
       />
+
+      {status !== "FITS" && <NearbyPharmacies />}
 
       <div
         className="flex flex-col-reverse gap-3 border-t border-foreground/10 pt-5 sm:flex-row sm:items-center sm:justify-between"
@@ -1343,34 +1347,24 @@ function SendToPharmacist({
   const { t } = useI18n();
   const navigate = useNavigate();
   const user = useAuth((state) => state.user);
-  const [refer, setRefer] = useState<ReferResponse | null>(null);
+  const activeReferral = useApp((state) => state.activeReferral);
+  const setActiveReferral = useApp((state) => state.setActiveReferral);
 
   const mutation = useMutation({
     mutationFn: async () => {
       const created = await api.createCase(body);
       return await api.refer(created.case_id);
     },
-    onSuccess: (response) => setRefer(response),
+    onSuccess: (response) => setActiveReferral(response),
   });
 
-  if (refer) {
+  if (activeReferral)
     return (
-      <div className="hairline max-w-lg rounded-md bg-card p-4">
-        <div className="mono text-[10px] uppercase tracking-widest text-muted-foreground">
-          {t("review_url_label")}
-        </div>
-        <a
-          href={refer.review_url}
-          target="_blank"
-          rel="noreferrer"
-          className="mono mt-2 inline-flex items-center gap-1.5 break-all text-sm font-medium text-primary hover:underline"
-        >
-          {refer.review_url}
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-        </a>
-      </div>
+      <PatientReviewTracker
+        caseId={activeReferral.case_id}
+        onStartAgain={() => setActiveReferral(null)}
+      />
     );
-  }
 
   if (!user) {
     return (
@@ -1409,6 +1403,224 @@ function SendToPharmacist({
       {mutation.error && (
         <p className="mono text-xs text-destructive">{(mutation.error as Error).message}</p>
       )}
+    </div>
+  );
+}
+
+function PatientReviewTracker({
+  caseId,
+  onStartAgain,
+}: {
+  caseId: string;
+  onStartAgain: () => void;
+}) {
+  const client = useQueryClient();
+  const [message, setMessage] = useState("");
+  const review = useQuery({
+    queryKey: ["patient-review-status", caseId],
+    queryFn: () => api.caseReviewStatus(caseId),
+    refetchInterval: 8_000,
+    retry: 1,
+  });
+  const conversation = useQuery({
+    queryKey: ["patient-case-conversation", caseId],
+    queryFn: () => api.caseConversation(caseId),
+    refetchInterval: 8_000,
+    retry: 1,
+  });
+  const sendMessage = useMutation({
+    mutationFn: () => api.sendPatientMessage(caseId, message.trim()),
+    onSuccess: (response) => {
+      setMessage("");
+      client.setQueryData(["patient-case-conversation", caseId], response);
+      client.setQueryData(["patient-review-status", caseId], response.status);
+    },
+  });
+  const state = review.data?.state ?? "WAITING";
+  const opened = ["OPENED", "APPROVED", "CHANGES_REQUESTED", "NOT_AGREED"].includes(state);
+  const completed = ["APPROVED", "CHANGES_REQUESTED", "NOT_AGREED"].includes(state);
+  const reviewedResult = useQuery({
+    queryKey: ["patient-reviewed-result", caseId],
+    queryFn: () => api.caseReviewResult(caseId),
+    enabled: state === "APPROVED",
+    retry: 1,
+  });
+
+  return (
+    <section className="instrument-panel max-w-2xl overflow-hidden rounded-lg bg-card">
+      <div className="border-b border-border bg-secondary/40 px-5 py-4">
+        <div className="mono text-[9px] uppercase text-primary">Pharmacy handoff</div>
+        <h3 className="mt-1 text-lg font-semibold">{review.data?.label ?? "Sent to pharmacy"}</h3>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          {review.data?.message ?? "Your timing plan is waiting in the pharmacy review queue."}
+        </p>
+      </div>
+      <div className="grid grid-cols-3 gap-px bg-border">
+        <ReviewStep done icon={Send} label="Sent" />
+        <ReviewStep done={opened} active={!opened} icon={ShieldCheck} label="Reviewed" />
+        <ReviewStep done={completed} active={opened && !completed} icon={Check} label="Decision" />
+      </div>
+      {review.data?.decision_note && (
+        <div className="border-t border-border px-5 py-4">
+          <div className="mono text-[9px] uppercase text-muted-foreground">
+            Message from pharmacy
+          </div>
+          <p className="mt-2 text-sm leading-6">{review.data.decision_note}</p>
+          {review.data.reviewer && (
+            <p className="mt-2 text-xs text-muted-foreground">Reviewed by {review.data.reviewer}</p>
+          )}
+        </div>
+      )}
+      {reviewedResult.data?.schedule?.length ? (
+        <div className="border-t border-border px-5 py-5">
+          <div className="flex items-center gap-2 text-[color:var(--verified)]">
+            <CheckCircle2 className="h-4 w-4" />
+            <h4 className="text-sm font-semibold">Pharmacist-reviewed times</h4>
+          </div>
+          <ol className="mt-3 divide-y divide-border rounded-md border border-border bg-background px-3">
+            {reviewedResult.data.schedule.map((dose, index) => (
+              <li
+                key={`${dose.profile_id}-${dose.index}-${index}`}
+                className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 py-3"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
+                  {index + 1}
+                </span>
+                <span className="text-sm font-semibold">{patientMedicineName(dose.name_en)}</span>
+                <time className="text-base font-bold text-primary" dir="ltr">
+                  {dose.wall}
+                </time>
+              </li>
+            ))}
+          </ol>
+          {reviewedResult.data.provenance && !reviewedResult.data.provenance.clean && (
+            <p className="mt-3 rounded-md bg-[color:var(--warn)]/8 px-3 py-3 text-xs leading-5 text-foreground/80">
+              {reviewedResult.data.provenance.banner}
+            </p>
+          )}
+        </div>
+      ) : null}
+      <div className="border-t border-border px-5 py-5">
+        <div className="flex items-center gap-2">
+          <MessageSquareText className="h-4 w-4 text-primary" />
+          <h4 className="text-sm font-semibold">Private case messages</h4>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          Ask a question or add practical context. Only you and the assigned pharmacist can read
+          this thread.
+        </p>
+
+        {conversation.data?.messages.length ? (
+          <div className="mt-4 max-h-64 space-y-3 overflow-y-auto pe-1" aria-live="polite">
+            {conversation.data.messages.map((item) => {
+              const mine = item.sender_role === "PATIENT";
+              return (
+                <div key={item.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`max-w-[88%] rounded-md px-3 py-2.5 text-sm leading-6 ${
+                      mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"
+                    }`}
+                  >
+                    <div
+                      className={`text-[10px] font-semibold ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+                    >
+                      {mine ? "You" : item.sender_name} · {messageTime(item.sent_at)}
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap">{item.text}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-4 rounded-md bg-muted/45 px-3 py-3 text-sm text-muted-foreground">
+            No messages yet. Your timing plan and prescription facts have already been shared.
+          </p>
+        )}
+
+        {!completed && state !== "EXPIRED" && (
+          <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <label htmlFor={`patient-case-message-${caseId}`} className="sr-only">
+                Message your pharmacist
+              </label>
+              <Textarea
+                id={`patient-case-message-${caseId}`}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                rows={2}
+                maxLength={1000}
+                placeholder="For example: I work nights and usually finish at 3:30 am."
+                className="resize-none bg-background"
+              />
+            </div>
+            <Button
+              type="button"
+              onClick={() => sendMessage.mutate()}
+              disabled={message.trim().length === 0 || sendMessage.isPending}
+              className="h-11"
+            >
+              {sendMessage.isPending ? <Clock3 className="animate-spin" /> : <Send />}
+              Send
+            </Button>
+          </div>
+        )}
+        {sendMessage.error && (
+          <p className="mt-2 text-xs text-destructive">
+            Your message was not sent. Check the connection and try again.
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+        <span className="mono text-[9px] text-muted-foreground">Case {caseId}</span>
+        <div className="flex gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => void review.refetch()}>
+            <Clock3 className="h-4 w-4" /> Refresh
+          </Button>
+          {(state === "EXPIRED" || completed) && (
+            <Button type="button" variant="outline" size="sm" onClick={onStartAgain}>
+              Start a new review
+            </Button>
+          )}
+        </div>
+      </div>
+      {review.error && (
+        <p className="border-t border-border px-5 py-3 text-xs text-destructive">
+          The review status could not be refreshed. Your submitted case is still saved.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function messageTime(value: string) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "just now";
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed);
+}
+
+function ReviewStep({
+  done,
+  active = false,
+  icon: Icon,
+  label,
+}: {
+  done: boolean;
+  active?: boolean;
+  icon: typeof Send;
+  label: string;
+}) {
+  return (
+    <div className="flex min-h-20 flex-col items-center justify-center bg-card px-2 text-center">
+      <Icon
+        className={`h-4 w-4 ${done ? "text-[color:var(--verified)]" : active ? "text-[color:var(--warn)]" : "text-muted-foreground/40"}`}
+      />
+      <span className="mt-2 text-xs font-semibold">{label}</span>
     </div>
   );
 }

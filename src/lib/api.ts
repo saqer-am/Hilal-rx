@@ -62,10 +62,15 @@ export interface PharmacistDashboard {
   queue: Array<{
     case_id: string;
     status: string;
+    status_label: string;
     fit_status: string;
     referral_recommended: boolean;
+    review_url: string;
+    referred_at: string | null;
+    opened_at: string | null;
     expires_at: string | null;
     medication_count: number;
+    message_count: number;
   }>;
   counts: { review_required: number; impossible: number; tight: number };
   authority_rule: string;
@@ -274,13 +279,104 @@ export interface CaseResponse {
     rationale: string;
   }> | null;
   notice?: string;
+  proof?: string;
+  provenance?: {
+    clean: boolean;
+    kind: "APPROVED" | "APPROVED_WITH_OVERRIDE" | "PHARMACIST_PRESCRIBED";
+    banner: string;
+    reviewer: string | null;
+    at: string | null;
+    changes: string[];
+  } | null;
 }
 
 export interface ReferResponse {
   case_id: string;
   review_url: string;
-  review_token?: string;
-  status?: string;
+  status_url: string;
+  status: "WAITING";
+  expires_at: string;
+  expires_in_h: number;
+}
+
+export interface PatientReviewStatus {
+  case_id: string;
+  state:
+    "NOT_SENT" | "WAITING" | "OPENED" | "APPROVED" | "CHANGES_REQUESTED" | "NOT_AGREED" | "EXPIRED";
+  label: string;
+  message: string;
+  referred_at: string | null;
+  opened_at: string | null;
+  decided_at: string | null;
+  reviewer: string | null;
+  decision_note: string | null;
+  expires_at: string | null;
+  can_create_reminders: boolean;
+  message_count: number;
+}
+
+export interface CaseMessage {
+  id: string;
+  sent_at: string;
+  sender_role: "PATIENT" | "PHARMACIST";
+  sender_name: string;
+  text: string;
+}
+
+export interface CaseConversation {
+  case_id: string;
+  messages: CaseMessage[];
+  status: PatientReviewStatus;
+}
+
+export interface PharmacistMedication {
+  profile_id: string;
+  name_en: string;
+  name_ar: string;
+  doses_per_day: number;
+  min_interval_min: number | null;
+  max_interval_min: number | null;
+  min_gap_after_food_min: number;
+  min_gap_before_food_min: number;
+  food_state: string;
+  forced_anchor: string | null;
+}
+
+export interface PharmacistReview extends CaseResponse {
+  medications: PharmacistMedication[];
+  pending_override_changes: string[];
+  reviewer: string;
+  review_status: PatientReviewStatus;
+  conversation: CaseMessage[];
+}
+
+export interface PatientReviewResult extends CaseResponse {
+  review_status: PatientReviewStatus;
+}
+
+export interface NearbyPharmacy {
+  id: string;
+  name: string;
+  address: string | null;
+  opening_hours: string | null;
+  phone: string | null;
+  website: string | null;
+  wheelchair: string | null;
+  distance_m: number;
+  lat: number;
+  lon: number;
+  map_url: string;
+}
+
+export interface NearbyPharmacyResponse {
+  results: NearbyPharmacy[];
+  origin: { lat: number; lon: number };
+  radius_m: number;
+  distance_type: "straight_line_approximation";
+  source: string;
+  source_url: string;
+  notice: string;
+  cached: boolean;
 }
 
 export interface ScanBody {
@@ -628,6 +724,46 @@ export const api = {
       method: "POST",
       body: JSON.stringify({}),
     }),
+  caseReviewStatus: (cid: string) =>
+    j<PatientReviewStatus>(`/api/case/${encodeURIComponent(cid)}/review-status`),
+  caseConversation: (cid: string) =>
+    j<CaseConversation>(`/api/case/${encodeURIComponent(cid)}/conversation`),
+  caseReviewResult: (cid: string) =>
+    j<PatientReviewResult>(`/api/case/${encodeURIComponent(cid)}/review-result`),
+  sendPatientMessage: (cid: string, text: string) =>
+    j<CaseConversation>(`/api/case/${encodeURIComponent(cid)}/conversation`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  reviewCase: (token: string) => j<PharmacistReview>(`/api/review/${encodeURIComponent(token)}`),
+  sendPharmacistMessage: (token: string, text: string) =>
+    j<CaseConversation>(`/api/review/${encodeURIComponent(token)}/message`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  relaxReview: (
+    token: string,
+    override: { profile_id: string; field_name: string; new_value: number; reason: string },
+  ) =>
+    j<PharmacistReview>(`/api/review/${encodeURIComponent(token)}/relax`, {
+      method: "POST",
+      body: JSON.stringify({ overrides: [override] }),
+    }),
+  prescribeReviewTimes: (token: string, reason: string, times: Record<string, number[]>) =>
+    j<PharmacistReview>(`/api/review/${encodeURIComponent(token)}/prescribe`, {
+      method: "POST",
+      body: JSON.stringify({ reason, times }),
+    }),
+  reviewDecision: (token: string, decision: "approve" | "revise" | "reject", note: string) =>
+    j<PharmacistReview>(
+      `/api/review/${encodeURIComponent(token)}/${encodeURIComponent(decision)}`,
+      { method: "POST", body: JSON.stringify({ note }) },
+    ),
+  nearbyPharmacies: (lat: number, lon: number, radiusM = 5000) =>
+    j<NearbyPharmacyResponse>(
+      `/api/pharmacies/nearby?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}` +
+        `&radius_m=${encodeURIComponent(radiusM)}&limit=8`,
+    ),
   intelligenceStatus: () => j<IntelligenceStatus>("/api/intelligence/status"),
   mirrorCompile: (text: string, source_type = "typed_text") =>
     j<MirrorManifest>("/api/intelligence/mirror/compile", {
