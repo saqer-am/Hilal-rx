@@ -247,6 +247,8 @@ def pharmacist_dashboard(user: Annotated[dict, Depends(require_verified_pharmaci
         queue.append(
             {
                 "case_id": case["case_id"],
+                "case_label": case.get("case_label"),
+                "demo_story": case.get("demo_story"),
                 "status": patient_status["state"],
                 "status_label": patient_status["label"],
                 "fit_status": result.fit_status,

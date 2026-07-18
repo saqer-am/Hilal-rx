@@ -68,11 +68,13 @@ def root():
             "/api/auth/me",
             "/api/pharmacist/dashboard",
             "/api/pharmacies/nearby",
+            "/api/demo/reset",
         ],
     }
 
 from api.auth_routes import (
     current_user,
+    demo_auth_enabled,
     enforce_demo_scope,
     pharmacist_display_name,
     require_verified_pharmacist,
@@ -155,6 +157,8 @@ def _view(cid: str, *, pharmacist: bool) -> dict:
 
     out = {
         "case_id": cid,
+        "case_label": c.get("case_label"),
+        "demo_story": c.get("demo_story"),
         "status": c["status"],
         "window": c["window"],
         "feasible": r.feasible,
@@ -282,6 +286,170 @@ def refer(
     }
 
 
+@app.post("/api/demo/reset")
+def reset_demo_showcase(actor: dict = Depends(current_user)):
+    """Build a repeatable, synthetic patient-to-pharmacist demonstration."""
+    if not demo_auth_enabled() or not actor.get("demo_account"):
+        raise HTTPException(404, "demonstration setup is not enabled")
+    if actor.get("role") != "PATIENT":
+        raise HTTPException(403, "the synthetic patient session must prepare the demonstration")
+
+    removable = {
+        case_id
+        for case_id, case in CASES.items()
+        if case.get("demo_mode")
+        and (
+            case.get("review", {}).get("patient_user_id") == actor["id"]
+            or case.get("review", {}).get("queue_id") == "demo-pharmacy"
+        )
+    }
+    for token_hash, case_id in list(TOKENS.items()):
+        if case_id in removable:
+            TOKENS.pop(token_hash, None)
+    for case_id in removable:
+        CASES.pop(case_id, None)
+
+    scenario_specs = [
+        {
+            "id": "patient-handoff",
+            "case_label": "Amina - fasting-risk timing check",
+            "demo_story": (
+                "A patient asks whether the recorded meal-linked timings are suitable. "
+                "Use this case to demonstrate private messaging and an agreed plan."
+            ),
+            "body": CaseIn(
+                city="Riyadh",
+                iftar="17:42",
+                suhoor_end="05:13",
+                medication_ids=["metformin_500_bd", "gliclazide_mr_od"],
+                demo_mode=True,
+            ),
+            "patient_message": (
+                "I usually eat iftar at sunset and suhoor around 04:45. "
+                "Please check the proposed times before Ramadan."
+            ),
+            "patient_view": {
+                "calibration": {
+                    "city": "Riyadh",
+                    "method": "UmmAlQura",
+                    "fajr_offset_min": 0,
+                    "maghrib_offset_min": 0,
+                },
+                "start_date": "2027-02-07",
+                "days": 29,
+                "medication_ids": ["metformin_500_bd", "gliclazide_mr_od"],
+            },
+            "presenter_note": (
+                "Open as the patient first, then switch to the pharmacist queue. "
+                "Reply to the patient and agree the valid timing plan."
+            ),
+        },
+        {
+            "id": "clean-agreement",
+            "case_label": "Yusuf - straightforward timing agreement",
+            "demo_story": (
+                "A valid timetable satisfies all recorded timing constraints. "
+                "Use this case to demonstrate rapid review and reminder release."
+            ),
+            "body": CaseIn(
+                city="Riyadh",
+                iftar="17:42",
+                suhoor_end="05:13",
+                medication_ids=["metformin_500_bd", "atorvastatin_20_od"],
+                demo_mode=True,
+            ),
+            "patient_message": "Please confirm that these times fit my recorded prescription.",
+            "patient_view": {
+                "calibration": {
+                    "city": "Riyadh",
+                    "method": "UmmAlQura",
+                    "fajr_offset_min": 0,
+                    "maghrib_offset_min": 0,
+                },
+                "start_date": "2027-02-07",
+                "days": 29,
+                "medication_ids": ["metformin_500_bd", "atorvastatin_20_od"],
+            },
+            "presenter_note": (
+                "Approve the unchanged timetable, return to the patient view, "
+                "and add the reviewed times to the calendar."
+            ),
+        },
+        {
+            "id": "bounded-authority",
+            "case_label": "Noor - arithmetic constraint review",
+            "demo_story": (
+                "The original illustrative constraints do not fit a nine-hour eating window. "
+                "Use this case to show that one documented change is still insufficient."
+            ),
+            "body": CaseIn(
+                city="London",
+                iftar="19:00",
+                suhoor_end="04:00",
+                medication_ids=["demo_tds_oral"],
+                demo_mode=True,
+            ),
+            "patient_message": (
+                "My eating window is only nine hours. Please show me exactly what would need "
+                "clinical review rather than guessing new times."
+            ),
+            "patient_view": {
+                "calibration": {
+                    "city": "London",
+                    "method": "MWL",
+                    "fajr_offset_min": 0,
+                    "maghrib_offset_min": 0,
+                },
+                "start_date": "2026-07-15",
+                "days": 30,
+                "medication_ids": ["demo_tds_oral"],
+            },
+            "presenter_note": (
+                "Change the minimum interval to 270 minutes first; HILAL must still refuse. "
+                "Then set the maximum interval to 960 minutes and show the re-solved provenance."
+            ),
+        },
+    ]
+
+    scenarios = []
+    for spec in scenario_specs:
+        created = create_case(spec["body"])
+        case_id = created["case_id"]
+        CASES[case_id]["case_label"] = spec["case_label"]
+        CASES[case_id]["demo_story"] = spec["demo_story"]
+        referral = refer(
+            case_id,
+            ReferIn(patient_message=spec["patient_message"]),
+            actor,
+        )
+        scenarios.append(
+            {
+                "id": spec["id"],
+                "case_id": case_id,
+                "case_label": spec["case_label"],
+                "demo_story": spec["demo_story"],
+                "fit_status": created["fit_status"],
+                "feasible": created["feasible"],
+                "medication_ids": spec["body"].medication_ids,
+                "review_url": referral["review_url"],
+                "status_url": referral["status_url"],
+                "expires_at": referral["expires_at"],
+                "patient_view": spec["patient_view"],
+                "presenter_note": spec["presenter_note"],
+            }
+        )
+
+    return {
+        "status": "READY",
+        "reset_at": datetime.now(timezone.utc).isoformat(),
+        "patient_name": actor.get("legal_name") or "Demo Patient",
+        "pharmacist_name": "Dr Mariam Al-Harbi MPharm",
+        "queue_id": "demo-pharmacy",
+        "scenarios": scenarios,
+        "notice": "Synthetic demonstration cases only. No real patient data is present.",
+    }
+
+
 def _review_status(case: dict) -> dict:
     review = case.get("review", {})
     expires_at = review.get("expires_at")
@@ -305,7 +473,12 @@ def _review_status(case: dict) -> dict:
             if state == "OPENED"
             else "Your timing plan is waiting in the pharmacy review queue."
         )
-    elif status in {"APPROVED", "APPROVED_WITH_OVERRIDE", "PHARMACIST_PRESCRIBED"}:
+    elif status in {
+        "APPROVED",
+        "APPROVED_WITH_OVERRIDE",
+        "PHARMACIST_PRESCRIBED",
+        "CALENDAR_REMINDERS_CREATED",
+    }:
         state = "APPROVED"
         label = "Timing plan agreed"
         message = "The pharmacist has completed this timing review."
@@ -552,7 +725,12 @@ def reminders(cid: str):
         raise HTTPException(404, "no such case")
     c = CASES[cid]
 
-    approvable = {"APPROVED", "APPROVED_WITH_OVERRIDE", "PHARMACIST_PRESCRIBED"}
+    approvable = {
+        "APPROVED",
+        "APPROVED_WITH_OVERRIDE",
+        "PHARMACIST_PRESCRIBED",
+        "CALENDAR_REMINDERS_CREATED",
+    }
     if c["status"] not in approvable:
         raise HTTPException(
             403,

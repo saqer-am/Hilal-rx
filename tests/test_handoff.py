@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import secrets
+
 from fastapi.testclient import TestClient
 
 from api import pharmacy_routes
@@ -256,3 +258,81 @@ def test_nearby_pharmacy_results_are_sorted_and_privacy_labelled(monkeypatch):
     assert "not added to your account or persistent database" in body["notice"]
     assert "five minutes" in body["notice"]
     assert body["source"] == "OpenStreetMap contributors"
+
+
+def test_demo_showcase_reset_seeds_named_repeatable_handoff(monkeypatch):
+    monkeypatch.setenv("HILAL_ENABLE_DEMO_AUTH", "1")
+    patient_headers = _headers("PATIENT")
+
+    first = client.post("/api/demo/reset", headers=patient_headers)
+    assert first.status_code == 200, first.text
+    first_body = first.json()
+    assert first_body["status"] == "READY"
+    assert [item["id"] for item in first_body["scenarios"]] == [
+        "patient-handoff",
+        "clean-agreement",
+        "bounded-authority",
+    ]
+    assert all(item["case_label"] for item in first_body["scenarios"])
+    old_token = first_body["scenarios"][0]["review_url"].split("/")[-1]
+
+    second = client.post("/api/demo/reset", headers=patient_headers)
+    assert second.status_code == 200, second.text
+    assert client.get(
+        f"/api/review/{old_token}", headers=_headers("PHARMACIST")
+    ).status_code == 403
+
+    dashboard = client.get(
+        "/api/pharmacist/dashboard", headers=_headers("PHARMACIST")
+    )
+    assert dashboard.status_code == 200, dashboard.text
+    queue = dashboard.json()["queue"]
+    assert len(queue) == 3
+    assert {item["case_label"] for item in queue} == {
+        "Amina - fasting-risk timing check",
+        "Yusuf - straightforward timing agreement",
+        "Noor - arithmetic constraint review",
+    }
+    assert all(item["message_count"] == 1 for item in queue)
+
+
+def test_demo_showcase_reset_rejects_non_demo_accounts(monkeypatch):
+    monkeypatch.setenv("HILAL_ENABLE_DEMO_AUTH", "1")
+    suffix = secrets.token_hex(5)
+    registered = client.post(
+        "/api/auth/register",
+        json={
+            "email": f"showcase-{suffix}@example.test",
+            "password": "Strong-pass-2027",
+            "role": "PATIENT",
+            "legal_name": "Real Account",
+        },
+    )
+    assert registered.status_code == 200, registered.text
+    headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}
+
+    denied = client.post("/api/demo/reset", headers=headers)
+
+    assert denied.status_code == 404
+
+
+def test_review_status_stays_approved_after_reminders_are_released(monkeypatch):
+    monkeypatch.setenv("HILAL_ENABLE_DEMO_AUTH", "1")
+    case = _case(["metformin_500_bd", "atorvastatin_20_od"])
+    referral = _refer(case["case_id"])
+    token = referral["review_url"].split("/")[-1]
+    approved = client.post(
+        f"/api/review/{token}/approve",
+        headers=_headers("PHARMACIST"),
+        json={"note": "The reviewed timing plan is agreed."},
+    )
+    assert approved.status_code == 200, approved.text
+
+    first = client.post(f"/api/case/{case['case_id']}/reminders")
+    second = client.post(f"/api/case/{case['case_id']}/reminders")
+    status = client.get(f"/api/case/{case['case_id']}/review-status")
+
+    assert first.status_code == 200, first.text
+    assert second.status_code == 200, second.text
+    assert status.json()["state"] == "APPROVED"
+    assert status.json()["can_create_reminders"] is True
