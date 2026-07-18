@@ -34,6 +34,18 @@ _CATEGORY_BASE = {
     "CLEAN": 1000,
 }
 
+_CATEGORY_LABELS = {
+    "IMPOSSIBLE": "Prescription review",
+    "NEEDS_PHARMACIST": "Pharmacist timing check",
+    "CLEAN": "No timing conflict",
+}
+
+_CATEGORY_LABELS_AR = {
+    "IMPOSSIBLE": "مراجعة الوصفة مطلوبة",
+    "NEEDS_PHARMACIST": "مراجعة التوقيت من الصيدلي",
+    "CLEAN": "لا يوجد تعارض في التوقيت",
+}
+
 
 def _category(
     month: MonthResult,
@@ -82,7 +94,7 @@ def _brief(
     medicine_names = [profile.name_en for profile in case.profiles]
 
     english = (
-        f"{case.label}: {category.replace('_', ' ').title()}. "
+        f"{case.label}: {_CATEGORY_LABELS[category]}. "
         f"The prescriber-authorised regimen contains {len(case.profiles)} medicine(s). "
         f"The arithmetic fits {feasible_days} of {len(month.days)} evaluated days. "
     )
@@ -95,7 +107,7 @@ def _brief(
 
     # This is a bounded template, not machine translation of clinical advice.
     arabic = (
-        f"{case.label}: التصنيف {category}. "
+        f"{case.label}: {_CATEGORY_LABELS_AR[category]}. "
         f"الجدول الموصوف يحتوي على {len(case.profiles)} دواء/أدوية. "
         f"الحساب ينجح في {feasible_days} من {len(month.days)} يوماً. "
         "هذه نتيجة حسابية للمراجعة وليست توصية علاجية."
@@ -202,8 +214,9 @@ def triage_clinic(cases: list[ClinicCase]) -> dict:
         "counts": counts,
         "queue": queue,
         "ranking_rule": (
-            "IMPOSSIBLE, then NEEDS_PHARMACIST, then CLEAN; earlier failures "
-            "rank first."
+            "Cases with no valid fasting timetable appear first, followed by "
+            "cases needing a pharmacist timing check. Cases with no timing "
+            "conflict remain available for audit."
         ),
         "notification_ready": [
             item["case_id"] for item in queue if item["category"] != "CLEAN"

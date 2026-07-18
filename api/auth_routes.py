@@ -235,17 +235,28 @@ def pharmacist_dashboard(user: Annotated[dict, Depends(require_verified_pharmaci
         review = case.get("review", {})
         if review.get("queue_id") != user.get("organisation_id"):
             continue
-        if case["status"] not in {"PHARMACIST_REVIEW_REQUIRED", "REVISED"}:
+        if case["status"] != "PHARMACIST_REVIEW_REQUIRED":
+            continue
+        patient_status = main_api._review_status(case)
+        if patient_status["state"] == "EXPIRED":
+            continue
+        review_token = review.get("review_token")
+        if not review_token:
             continue
         result = case["result"]
         queue.append(
             {
                 "case_id": case["case_id"],
-                "status": case["status"],
+                "status": patient_status["state"],
+                "status_label": patient_status["label"],
                 "fit_status": result.fit_status,
                 "referral_recommended": result.referral_recommended,
+                "review_url": f"/review/{review_token}",
+                "referred_at": review.get("referred_at"),
+                "opened_at": review.get("opened_at"),
                 "expires_at": review.get("expires_at"),
                 "medication_count": len(case["medication_ids"]),
+                "message_count": len(review.get("messages", [])),
             }
         )
     queue.sort(key=lambda item: (item["fit_status"] != "IMPOSSIBLE", item["case_id"]))

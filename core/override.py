@@ -148,6 +148,12 @@ class ManualSchedule:
             raise OverrideRefused("manual schedule has no named reviewer")
 
         known = {p.id for p in profiles}
+        missing = known.difference(self.times)
+        if missing:
+            raise OverrideRefused(
+                "manual schedule is missing medicine times for: "
+                + ", ".join(sorted(missing))
+            )
         for pid, ts in self.times.items():
             if pid not in known:
                 raise OverrideRefused(f"unknown medicine {pid!r}")
@@ -156,6 +162,13 @@ class ManualSchedule:
                 raise OverrideRefused(
                     f"{pid}: {len(ts)} times given for {expected} daily doses"
                 )
+            if any(not isinstance(t, int) or t < 0 or t >= 1440 for t in ts):
+                raise OverrideRefused(
+                    f"{pid}: every hand-set time must be an integer from 0 to 1439 "
+                    "minutes after iftar"
+                )
+            if len(set(ts)) != len(ts):
+                raise OverrideRefused(f"{pid}: hand-set dose times must be distinct")
 
 
 def provenance(

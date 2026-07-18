@@ -125,11 +125,21 @@ def relax(token: str, body: RelaxIn, actor: dict = Depends(require_verified_phar
     main_api, cid, case, profiles, window = _case_context(token)
     enforce_demo_scope(actor, demo_mode=case["demo_mode"])
 
+    merged = {
+        (item["profile_id"], item["field_name"]): item
+        for item in case["review"].get("override_specs", [])
+    }
+    for item in body.overrides:
+        if "profile_id" not in item or "field_name" not in item:
+            raise HTTPException(422, "override requires profile_id and field_name")
+        merged[(item["profile_id"], item["field_name"])] = item
+    combined = RelaxIn(overrides=list(merged.values()))
+
     try:
         result, prov, ovs = relax_and_resolve(
             profiles,
             window,
-            body,
+            combined,
             demo_mode=case["demo_mode"],
             reviewer=pharmacist_display_name(actor),
         )
@@ -137,14 +147,23 @@ def relax(token: str, body: RelaxIn, actor: dict = Depends(require_verified_phar
         raise HTTPException(422, str(e))
 
     case["result"] = result
-    case["review"]["override_provenance"] = prov
     case["review"]["override_changes"] = [o.describe() for o in ovs]
+    case["review"]["override_specs"] = list(merged.values())
     case["status"] = (
         "APPROVED_WITH_OVERRIDE" if result.feasible else "PHARMACIST_REVIEW_REQUIRED"
     )
     if result.feasible:
+        case["review"]["override_provenance"] = prov
         case["review"]["decided_at"] = case["review"]["override_provenance"]["at"]
+        case["review"]["decision_note"] = (
+            "A pharmacist re-ran the timing check after documenting "
+            f"{len(ovs)} patient-specific timing rule change(s)."
+        )
+        case["review"]["reviewer_user_id"] = actor["id"]
+        case["review"]["reviewer"] = pharmacist_display_name(actor)
         main_api.TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)
+    else:
+        case["review"].pop("override_provenance", None)
     main_api._audit(
         case,
         pharmacist_display_name(actor),
@@ -152,7 +171,11 @@ def relax(token: str, body: RelaxIn, actor: dict = Depends(require_verified_phar
         "; ".join(case["review"]["override_changes"]),
     )
 
-    return main_api._view(cid, pharmacist=True)
+    view = main_api._view(cid, pharmacist=True)
+    view["reviewer"] = pharmacist_display_name(actor)
+    view["review_status"] = main_api._review_status(case)
+    view["conversation"] = case["review"].get("messages", [])
+    return view
 
 
 @router.post("/api/review/{token}/prescribe")
@@ -210,6 +233,10 @@ def prescribe_times(
     main_api.TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)
     case["review"]["reviewer_user_id"] = actor["id"]
     case["review"]["reviewer"] = pharmacist_display_name(actor)
+    case["review"]["decision_note"] = (
+        "The pharmacist recorded a patient-specific timing plan. "
+        f"Reason: {body.reason.strip()}"
+    )
     main_api._audit(
         case,
         pharmacist_display_name(actor),
@@ -217,4 +244,8 @@ def prescribe_times(
         body.reason,
     )
 
-    return main_api._view(cid, pharmacist=True)
+    view = main_api._view(cid, pharmacist=True)
+    view["reviewer"] = pharmacist_display_name(actor)
+    view["review_status"] = main_api._review_status(case)
+    view["conversation"] = case["review"].get("messages", [])
+    return view

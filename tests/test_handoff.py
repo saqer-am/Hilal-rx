@@ -1,0 +1,258 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from api import pharmacy_routes
+from api.main import app
+
+
+client = TestClient(app)
+
+
+def _headers(role: str) -> dict[str, str]:
+    response = client.post("/api/auth/demo-session", json={"role": role})
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def _case(ids: list[str]):
+    response = client.post(
+        "/api/case",
+        json={"medication_ids": ids, "demo_mode": True},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _refer(case_id: str):
+    return _refer_as(case_id, _headers("PATIENT"))
+
+
+def _refer_as(case_id: str, headers: dict[str, str], patient_message: str = ""):
+    response = client.post(
+        f"/api/case/{case_id}/refer",
+        headers=headers,
+        json={"patient_message": patient_message},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_handoff_moves_from_patient_queue_to_opened_and_approved():
+    case = _case(["metformin_500_bd", "atorvastatin_20_od"])
+    referral = _refer(case["case_id"])
+    token = referral["review_url"].split("/")[-1]
+
+    waiting = client.get(referral["status_url"]).json()
+    dashboard = client.get("/api/pharmacist/dashboard", headers=_headers("PHARMACIST")).json()
+    queue_item = next(item for item in dashboard["queue"] if item["case_id"] == case["case_id"])
+
+    assert waiting["state"] == "WAITING"
+    assert queue_item["review_url"] == referral["review_url"]
+
+    opened = client.get(f"/api/review/{token}", headers=_headers("PHARMACIST"))
+    assert opened.status_code == 200, opened.text
+    assert client.get(referral["status_url"]).json()["state"] == "OPENED"
+
+    approved = client.post(
+        f"/api/review/{token}/approve",
+        headers=_headers("PHARMACIST"),
+        json={"note": "Timing plan reviewed with the recorded prescription."},
+    )
+    assert approved.status_code == 200, approved.text
+    patient_status = client.get(referral["status_url"]).json()
+    assert patient_status["state"] == "APPROVED"
+    assert patient_status["can_create_reminders"] is True
+
+
+def test_infeasible_case_cannot_be_approved_and_token_remains_usable():
+    case = _case(
+        [
+            "metformin_500_bd",
+            "atorvastatin_20_od",
+            "omeprazole_20_od",
+            "gliclazide_mr_od",
+            "demo_tds_oral",
+        ]
+    )
+    assert case["feasible"] is False
+    referral = _refer(case["case_id"])
+    token = referral["review_url"].split("/")[-1]
+    headers = _headers("PHARMACIST")
+
+    blocked = client.post(f"/api/review/{token}/approve", headers=headers, json={})
+
+    assert blocked.status_code == 422
+    assert "cannot be approved" in blocked.json()["detail"]
+    assert client.get(f"/api/review/{token}", headers=headers).status_code == 200
+
+
+def test_patient_facing_note_is_required_when_returning_a_case():
+    case = _case(["metformin_500_bd"])
+    referral = _refer(case["case_id"])
+    token = referral["review_url"].split("/")[-1]
+    headers = _headers("PHARMACIST")
+
+    missing = client.post(f"/api/review/{token}/revise", headers=headers, json={})
+    accepted = client.post(
+        f"/api/review/{token}/revise",
+        headers=headers,
+        json={"note": "Please ask your prescriber to review the recorded frequency."},
+    )
+
+    assert missing.status_code == 422
+    assert accepted.status_code == 200
+    status = client.get(referral["status_url"]).json()
+    assert status["state"] == "CHANGES_REQUESTED"
+    assert "prescriber" in status["decision_note"].lower()
+
+
+def test_case_conversation_is_private_and_does_not_consume_review_token():
+    patient = client.post(
+        "/api/auth/register",
+        json={
+            "email": "handoff-owner@example.test",
+            "password": "Strong-pass-2027",
+            "role": "PATIENT",
+            "legal_name": "Handoff Owner",
+        },
+    )
+    if patient.status_code == 422 and "already exists" in patient.text:
+        patient = client.post(
+            "/api/auth/login",
+            json={"email": "handoff-owner@example.test", "password": "Strong-pass-2027"},
+        )
+    assert patient.status_code == 200, patient.text
+    patient_headers = {"Authorization": f"Bearer {patient.json()['access_token']}"}
+
+    stranger = client.post(
+        "/api/auth/register",
+        json={
+            "email": "handoff-stranger@example.test",
+            "password": "Strong-pass-2027",
+            "role": "PATIENT",
+            "legal_name": "Different Patient",
+        },
+    )
+    if stranger.status_code == 422 and "already exists" in stranger.text:
+        stranger = client.post(
+            "/api/auth/login",
+            json={"email": "handoff-stranger@example.test", "password": "Strong-pass-2027"},
+        )
+    assert stranger.status_code == 200, stranger.text
+    stranger_headers = {"Authorization": f"Bearer {stranger.json()['access_token']}"}
+
+    case = _case(["metformin_500_bd", "atorvastatin_20_od"])
+    referral = _refer_as(
+        case["case_id"],
+        patient_headers,
+        "I work night shifts. Please check the proposed times.",
+    )
+    token = referral["review_url"].split("/")[-1]
+    pharmacist_headers = _headers("PHARMACIST")
+
+    initial = client.get(
+        f"/api/case/{case['case_id']}/conversation", headers=patient_headers
+    )
+    assert initial.status_code == 200, initial.text
+    assert initial.json()["messages"][0]["sender_role"] == "PATIENT"
+    assert client.get(
+        f"/api/case/{case['case_id']}/conversation", headers=stranger_headers
+    ).status_code == 403
+
+    reply = client.post(
+        f"/api/review/{token}/message",
+        headers=pharmacist_headers,
+        json={"text": "What time does your night shift normally finish?"},
+    )
+    assert reply.status_code == 200, reply.text
+    assert reply.json()["messages"][-1]["sender_role"] == "PHARMACIST"
+
+    patient_reply = client.post(
+        f"/api/case/{case['case_id']}/conversation",
+        headers=patient_headers,
+        json={"text": "Usually at 03:30."},
+    )
+    assert patient_reply.status_code == 200, patient_reply.text
+    assert patient_reply.json()["status"]["message_count"] == 3
+
+    # Sending messages never spends the single-use clinical decision token.
+    review = client.get(f"/api/review/{token}", headers=pharmacist_headers)
+    assert review.status_code == 200, review.text
+    assert len(review.json()["conversation"]) == 3
+    approved = client.post(
+        f"/api/review/{token}/approve",
+        headers=pharmacist_headers,
+        json={"note": "The recorded timing plan was reviewed with the patient."},
+    )
+    assert approved.status_code == 200, approved.text
+    reviewed_result = client.get(
+        f"/api/case/{case['case_id']}/review-result", headers=patient_headers
+    )
+    assert reviewed_result.status_code == 200, reviewed_result.text
+    assert reviewed_result.json()["review_status"]["state"] == "APPROVED"
+    assert reviewed_result.json()["schedule"]
+    assert client.get(
+        f"/api/case/{case['case_id']}/review-result", headers=stranger_headers
+    ).status_code == 403
+
+
+def test_case_conversation_rejects_blank_messages():
+    patient_headers = _headers("PATIENT")
+    case = _case(["metformin_500_bd"])
+    referral = _refer_as(case["case_id"], patient_headers)
+    token = referral["review_url"].split("/")[-1]
+
+    patient_blank = client.post(
+        f"/api/case/{case['case_id']}/conversation",
+        headers=patient_headers,
+        json={"text": "   "},
+    )
+    pharmacist_blank = client.post(
+        f"/api/review/{token}/message",
+        headers=_headers("PHARMACIST"),
+        json={"text": "   "},
+    )
+
+    assert patient_blank.status_code == 422
+    assert pharmacist_blank.status_code == 422
+
+
+def test_nearby_pharmacy_results_are_sorted_and_privacy_labelled(monkeypatch):
+    monkeypatch.setattr(
+        pharmacy_routes,
+        "_query_overpass",
+        lambda *_: {
+            "elements": [
+                {
+                    "type": "node",
+                    "id": 2,
+                    "lat": 51.53,
+                    "lon": -0.11,
+                    "tags": {"amenity": "pharmacy", "name": "Far Pharmacy"},
+                },
+                {
+                    "type": "node",
+                    "id": 1,
+                    "lat": 51.501,
+                    "lon": -0.101,
+                    "tags": {
+                        "amenity": "pharmacy",
+                        "name": "Near Pharmacy",
+                        "opening_hours": "Mo-Sa 09:00-18:00",
+                    },
+                },
+            ]
+        },
+    )
+    pharmacy_routes._CACHE.clear()
+
+    response = client.get("/api/pharmacies/nearby?lat=51.5&lon=-0.1&radius_m=5000")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [item["name"] for item in body["results"]] == ["Near Pharmacy", "Far Pharmacy"]
+    assert body["distance_type"] == "straight_line_approximation"
+    assert "not added to your account or persistent database" in body["notice"]
+    assert "five minutes" in body["notice"]
+    assert body["source"] == "OpenStreetMap contributors"

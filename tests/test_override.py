@@ -141,6 +141,24 @@ def test_manual_schedule_must_supply_the_right_number_of_doses():
         ms.validate(meds("demo_tds_oral"))
 
 
+def test_manual_schedule_rejects_out_of_range_or_duplicate_times():
+    with pytest.raises(OverrideRefused, match="0 to 1439"):
+        ManualSchedule(
+            times={"demo_tds_oral": [0, 270, 1440]}, reason="r", pharmacist=PH
+        ).validate(meds("demo_tds_oral"))
+    with pytest.raises(OverrideRefused, match="distinct"):
+        ManualSchedule(
+            times={"demo_tds_oral": [0, 270, 270]}, reason="r", pharmacist=PH
+        ).validate(meds("demo_tds_oral"))
+
+
+def test_manual_schedule_must_cover_every_medicine():
+    with pytest.raises(OverrideRefused, match="missing medicine times"):
+        ManualSchedule(
+            times={"metformin_500_bd": [0, 540]}, reason="r", pharmacist=PH
+        ).validate(meds("metformin_500_bd", "atorvastatin_20_od"))
+
+
 # ------------------------------------------------------------- API endpoints
 
 def _review_token(ids=None, *, iftar="19:00", suhoor_end="04:00", demo=True):
@@ -246,6 +264,7 @@ def test_relax_endpoint_approves_only_after_arithmetic_passes():
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["status"] == "APPROVED_WITH_OVERRIDE"
+    assert out["review_status"]["state"] == "APPROVED"
     assert out["provenance"]["clean"] is False
     assert out["provenance"]["kind"] == "APPROVED_WITH_OVERRIDE"
     assert "Dr Mariam Al-Harbi MPharm" in out["provenance"]["banner"]
@@ -272,6 +291,7 @@ def test_prescribe_endpoint_records_human_owned_schedule():
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["status"] == "PHARMACIST_PRESCRIBED"
+    assert out["review_status"]["state"] == "APPROVED"
     assert out["provenance"]["kind"] == "PHARMACIST_PRESCRIBED"
     assert out["schedule"][0]["wall"] == "19:00"
 
@@ -280,6 +300,42 @@ def test_prescribe_endpoint_records_human_owned_schedule():
 
     reused = client.get(f"/api/review/{token}")
     assert reused.status_code == 403
+
+
+def test_relaxations_accumulate_across_review_rounds():
+    cid, token = _review_token()
+    first = client.post(
+        f"/api/review/{token}/relax",
+        json={
+            "overrides": [
+                {
+                    "profile_id": "demo_tds_oral",
+                    "field_name": "min_interval_min",
+                    "new_value": 270,
+                    "reason": "patient-specific reviewed minimum",
+                }
+            ]
+        },
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()["feasible"] is False
+
+    second = client.post(
+        f"/api/review/{token}/relax",
+        json={
+            "overrides": [
+                {
+                    "profile_id": "demo_tds_oral",
+                    "field_name": "max_interval_min",
+                    "new_value": 960,
+                    "reason": "patient-specific reviewed overnight maximum",
+                }
+            ]
+        },
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["status"] == "APPROVED_WITH_OVERRIDE"
+    assert len(second.json()["provenance"]["changes"]) == 2
 
 
 def test_prescribe_endpoint_still_enforces_verification_gate():

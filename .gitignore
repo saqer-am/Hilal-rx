@@ -10,3 +10,4 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .api-*.log
+.hilal-*.log

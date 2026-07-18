@@ -22,7 +22,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -67,6 +67,7 @@ def root():
             "/api/auth/login",
             "/api/auth/me",
             "/api/pharmacist/dashboard",
+            "/api/pharmacies/nearby",
         ],
     }
 
@@ -82,6 +83,7 @@ from api.evidence_routes import router as evidence_router  # noqa: E402
 from api.intelligence_routes import router as intelligence_router  # noqa: E402
 from api.medicine_routes import router as medicine_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
+from api.pharmacy_routes import router as pharmacy_router  # noqa: E402
 from api.prescan_routes import router as prescan_router  # noqa: E402
 
 PROFILES = load_profiles()
@@ -184,6 +186,25 @@ def _view(cid: str, *, pharmacist: bool) -> dict:
             "prescriber. "
             + r.advisory
         )
+    if pharmacist:
+        out["medications"] = [
+            {
+                "profile_id": profile_id,
+                "name_en": PROFILES[profile_id].name_en,
+                "name_ar": PROFILES[profile_id].name_ar,
+                "doses_per_day": PROFILES[profile_id].doses_per_day,
+                "min_interval_min": PROFILES[profile_id].min_interval_min,
+                "max_interval_min": PROFILES[profile_id].max_interval_min,
+                "min_gap_after_food_min": PROFILES[profile_id].min_gap_after_food_min,
+                "min_gap_before_food_min": PROFILES[profile_id].min_gap_before_food_min,
+                "food_state": PROFILES[profile_id].food_state.value,
+                "forced_anchor": PROFILES[profile_id].forced_anchor,
+            }
+            for profile_id in c["medication_ids"]
+        ]
+        out["pending_override_changes"] = c.get("review", {}).get(
+            "override_changes", []
+        )
     return out
 
 
@@ -196,6 +217,7 @@ def get_case(cid: str):
 
 class ReferIn(BaseModel):
     pharmacist_queue_id: str = "demo-pharmacy"
+    patient_message: str = Field(default="", max_length=1000)
 
 
 @app.post("/api/case/{cid}/refer")
@@ -210,13 +232,38 @@ def refer(
     c = CASES[cid]
     enforce_demo_scope(actor, demo_mode=c["demo_mode"])
 
+    previous_token = c.get("review", {}).get("review_token")
+    if previous_token:
+        TOKENS.pop(hashlib.sha256(previous_token.encode()).hexdigest(), None)
+
     token = secrets.token_urlsafe(32)
     TOKENS[hashlib.sha256(token.encode()).hexdigest()] = cid
+    referred_at = datetime.now(timezone.utc).isoformat()
+    expires_at = (datetime.now(timezone.utc) + timedelta(hours=72)).isoformat()
     c["review"] = {
-        "expires_at": (datetime.now(timezone.utc) + timedelta(hours=72)).isoformat(),
+        # Kept only in ephemeral server memory so the assigned queue can open
+        # the same single-use handoff that was issued to the patient.
+        "review_token": token,
+        "referred_at": referred_at,
+        "opened_at": None,
+        "expires_at": expires_at,
         "decided_at": None,
+        "decision_note": None,
         "queue_id": body.pharmacist_queue_id,
+        "patient_user_id": actor["id"] if actor.get("role") == "PATIENT" else None,
+        "messages": [],
     }
+    patient_message = body.patient_message.strip()
+    if patient_message:
+        c["review"]["messages"].append(
+            {
+                "id": secrets.token_urlsafe(6),
+                "sent_at": referred_at,
+                "sender_role": "PATIENT",
+                "sender_name": actor.get("legal_name") or "Patient",
+                "text": patient_message,
+            }
+        )
     c["status"] = "PHARMACIST_REVIEW_REQUIRED"
     _audit(
         c,
@@ -225,7 +272,152 @@ def refer(
         f"review link issued by authenticated {actor['role'].lower()}",
     )
 
-    return {"review_url": f"/review/{token}", "expires_in_h": 72}
+    return {
+        "case_id": cid,
+        "status": "WAITING",
+        "review_url": f"/review/{token}",
+        "status_url": f"/api/case/{cid}/review-status",
+        "expires_at": expires_at,
+        "expires_in_h": 72,
+    }
+
+
+def _review_status(case: dict) -> dict:
+    review = case.get("review", {})
+    expires_at = review.get("expires_at")
+    expired = False
+    if expires_at and not review.get("decided_at"):
+        try:
+            expired = datetime.now(timezone.utc) > datetime.fromisoformat(expires_at)
+        except ValueError:
+            expired = True
+
+    status = case["status"]
+    if expired:
+        state = "EXPIRED"
+        label = "Review link expired"
+        message = "Send the plan again to create a new pharmacist review."
+    elif status == "PHARMACIST_REVIEW_REQUIRED":
+        state = "OPENED" if review.get("opened_at") else "WAITING"
+        label = "Pharmacist reviewing" if state == "OPENED" else "Sent to pharmacy"
+        message = (
+            "A pharmacist has opened your timing plan."
+            if state == "OPENED"
+            else "Your timing plan is waiting in the pharmacy review queue."
+        )
+    elif status in {"APPROVED", "APPROVED_WITH_OVERRIDE", "PHARMACIST_PRESCRIBED"}:
+        state = "APPROVED"
+        label = "Timing plan agreed"
+        message = "The pharmacist has completed this timing review."
+    elif status == "REVISED":
+        state = "CHANGES_REQUESTED"
+        label = "Prescription review requested"
+        message = "The pharmacist needs the prescription or treatment plan to be reviewed."
+    elif status == "REJECTED":
+        state = "NOT_AGREED"
+        label = "No fasting timetable agreed"
+        message = "The pharmacist could not agree a safe fasting timetable for this regimen."
+    else:
+        state = "NOT_SENT"
+        label = "Not sent"
+        message = "This plan has not been sent to a pharmacy."
+
+    return {
+        "case_id": case["case_id"],
+        "state": state,
+        "label": label,
+        "message": message,
+        "referred_at": review.get("referred_at"),
+        "opened_at": review.get("opened_at"),
+        "decided_at": review.get("decided_at"),
+        "reviewer": review.get("reviewer"),
+        "decision_note": review.get("decision_note"),
+        "expires_at": expires_at,
+        "can_create_reminders": status in {
+            "APPROVED",
+            "APPROVED_WITH_OVERRIDE",
+            "PHARMACIST_PRESCRIBED",
+            "CALENDAR_REMINDERS_CREATED",
+        },
+        "message_count": len(review.get("messages", [])),
+    }
+
+
+@app.get("/api/case/{cid}/review-status")
+def case_review_status(cid: str):
+    """Privacy-limited patient status; never returns medicines or dose times."""
+    if cid not in CASES:
+        raise HTTPException(404, "no such case")
+    return _review_status(CASES[cid])
+
+
+class CaseMessageIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+
+def _message_text(body: CaseMessageIn) -> str:
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(422, "A message cannot be empty")
+    return text
+
+
+def _conversation(case: dict) -> dict:
+    return {
+        "case_id": case["case_id"],
+        "messages": case.get("review", {}).get("messages", []),
+        "status": _review_status(case),
+    }
+
+
+def _require_patient_case(case: dict, actor: dict) -> None:
+    if actor.get("role") != "PATIENT":
+        raise HTTPException(403, "patient account required")
+    if case.get("review", {}).get("patient_user_id") != actor.get("id"):
+        raise HTTPException(403, "this case belongs to a different patient account")
+
+
+@app.get("/api/case/{cid}/conversation")
+def patient_conversation(cid: str, actor: dict = Depends(current_user)):
+    if cid not in CASES:
+        raise HTTPException(404, "no such case")
+    case = CASES[cid]
+    _require_patient_case(case, actor)
+    return _conversation(case)
+
+
+@app.post("/api/case/{cid}/conversation")
+def patient_message(cid: str, body: CaseMessageIn, actor: dict = Depends(current_user)):
+    if cid not in CASES:
+        raise HTTPException(404, "no such case")
+    case = CASES[cid]
+    _require_patient_case(case, actor)
+    text = _message_text(body)
+    message = {
+        "id": secrets.token_urlsafe(6),
+        "sent_at": datetime.now(timezone.utc).isoformat(),
+        "sender_role": "PATIENT",
+        "sender_name": actor.get("legal_name") or "Patient",
+        "text": text,
+    }
+    case["review"].setdefault("messages", []).append(message)
+    _audit(case, actor.get("email", actor["id"]), "PATIENT_MESSAGE", message["text"])
+    return _conversation(case)
+
+
+@app.get("/api/case/{cid}/review-result")
+def patient_review_result(cid: str, actor: dict = Depends(current_user)):
+    """Owner-only reviewed outcome, including agreed times and provenance."""
+    if cid not in CASES:
+        raise HTTPException(404, "no such case")
+    case = CASES[cid]
+    _require_patient_case(case, actor)
+    status = _review_status(case)
+    if status["state"] not in {"APPROVED", "CHANGES_REQUESTED", "NOT_AGREED"}:
+        raise HTTPException(409, "the pharmacist review is not complete")
+    view = _view(cid, pharmacist=False)
+    view["review_status"] = status
+    return view
 
 
 def _case_for_token(token: str) -> tuple[str, dict]:
@@ -254,8 +446,13 @@ def _case_for_token(token: str) -> tuple[str, dict]:
 def review_view(token: str, actor: dict = Depends(require_verified_pharmacist)):
     cid, case = _case_for_token(token)
     enforce_demo_scope(actor, demo_mode=case["demo_mode"])
+    if not case["review"].get("opened_at"):
+        case["review"]["opened_at"] = datetime.now(timezone.utc).isoformat()
+        _audit(case, pharmacist_display_name(actor), "REVIEW_OPENED", "")
     view = _view(cid, pharmacist=True)
     view["reviewer"] = pharmacist_display_name(actor)
+    view["review_status"] = _review_status(case)
+    view["conversation"] = case["review"].get("messages", [])
     return view
 
 
@@ -266,6 +463,29 @@ class Decision(BaseModel):
 
 # Mount specific pharmacist-authority routes before the generic decision route.
 app.include_router(override_router)
+
+
+@app.post("/api/review/{token}/message")
+def pharmacist_message(
+    token: str,
+    body: CaseMessageIn,
+    actor: dict = Depends(require_verified_pharmacist),
+):
+    cid, case = _case_for_token(token)
+    enforce_demo_scope(actor, demo_mode=case["demo_mode"])
+    if not case["review"].get("opened_at"):
+        case["review"]["opened_at"] = datetime.now(timezone.utc).isoformat()
+    text = _message_text(body)
+    message = {
+        "id": secrets.token_urlsafe(6),
+        "sent_at": datetime.now(timezone.utc).isoformat(),
+        "sender_role": "PHARMACIST",
+        "sender_name": pharmacist_display_name(actor),
+        "text": text,
+    }
+    case["review"].setdefault("messages", []).append(message)
+    _audit(case, pharmacist_display_name(actor), "PHARMACIST_MESSAGE", message["text"])
+    return _conversation(case)
 
 
 @app.post("/api/review/{token}/{decision}")
@@ -295,6 +515,16 @@ def decide(
         _audit(c, pharmacist_display_name(actor), "RESCUE_SELECTED", body.rescue_id)
         return _view(cid, pharmacist=True)
 
+    note = body.note.strip()
+    if decision == "approve" and not c["result"].feasible:
+        raise HTTPException(
+            422,
+            "This plan has no constraint-satisfying timetable and cannot be approved. "
+            "Request a prescription review or record that no fasting timetable was agreed.",
+        )
+    if decision in {"revise", "reject"} and len(note) < 3:
+        raise HTTPException(422, "A short patient-facing note is required for this decision")
+
     c["status"] = {"approve": "APPROVED",
                    "revise": "REVISED",
                    "reject": "REJECTED"}[decision]
@@ -303,11 +533,16 @@ def decide(
 
         c["review"]["override_provenance"] = provenance([], None)
     c["review"]["decided_at"] = datetime.now(timezone.utc).isoformat()
+    c["review"]["decision_note"] = note or None
     c["review"]["reviewer_user_id"] = actor["id"]
     c["review"]["reviewer"] = pharmacist_display_name(actor)
     TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)   # single use
-    _audit(c, pharmacist_display_name(actor), c["status"], body.note)
-    return _view(cid, pharmacist=True)
+    _audit(c, pharmacist_display_name(actor), c["status"], note)
+    view = _view(cid, pharmacist=True)
+    view["reviewer"] = pharmacist_display_name(actor)
+    view["review_status"] = _review_status(c)
+    view["conversation"] = c["review"].get("messages", [])
+    return view
 
 
 @app.post("/api/case/{cid}/reminders")
@@ -538,3 +773,4 @@ app.include_router(evidence_router)
 app.include_router(prescan_router)
 app.include_router(medicine_router)
 app.include_router(intelligence_router)
+app.include_router(pharmacy_router)
