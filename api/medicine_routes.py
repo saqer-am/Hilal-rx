@@ -234,8 +234,9 @@ def catalogue_status():
         "nhs": NHS_CACHE.status(),
         "sfda": SFDA_CACHE.status(),
         "solver_rule": (
-            "Only independently VERIFIED constraint profiles may solve. "
-            "NHS/SFDA catalogue inclusion does not bypass this gate."
+            "Only exact-product SOURCE_REVIEWED label constraints or independently "
+            "VERIFIED profiles may solve. NHS/SFDA catalogue inclusion does not bypass "
+            "this gate."
         ),
     }
 

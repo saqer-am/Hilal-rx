@@ -267,7 +267,7 @@ def test_relax_endpoint_approves_only_after_arithmetic_passes():
     assert out["review_status"]["state"] == "APPROVED"
     assert out["provenance"]["clean"] is False
     assert out["provenance"]["kind"] == "APPROVED_WITH_OVERRIDE"
-    assert "Dr Mariam Al-Harbi MPharm" in out["provenance"]["banner"]
+    assert "Dr Rayan Al-Anezi" in out["provenance"]["banner"]
     assert PH not in out["provenance"]["banner"]
     assert out["schedule"] is not None
 

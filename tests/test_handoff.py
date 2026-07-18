@@ -30,6 +30,12 @@ def _refer(case_id: str):
     return _refer_as(case_id, _headers("PATIENT"))
 
 
+def test_demo_pharmacist_uses_presenter_name():
+    response = client.post("/api/auth/demo-session", json={"role": "PHARMACIST"})
+    assert response.status_code == 200, response.text
+    assert response.json()["user"]["legal_name"] == "Dr Rayan Al-Anezi"
+
+
 def _refer_as(case_id: str, headers: dict[str, str], patient_message: str = ""):
     response = client.post(
         f"/api/case/{case_id}/refer",

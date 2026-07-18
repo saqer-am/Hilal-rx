@@ -173,4 +173,4 @@ def test_prescan_accept_uses_authenticated_pharmacist_not_body_name():
         },
     )
     assert r.status_code == 200
-    assert r.json()["reviewer"] == "Dr Mariam Al-Harbi MPharm"
+    assert r.json()["reviewer"] == "Dr Rayan Al-Anezi"

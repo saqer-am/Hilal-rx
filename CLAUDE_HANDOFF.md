@@ -1,217 +1,532 @@
-# HILAL Rx - Complete Current-State Handoff for Claude
+# HILAL Rx - Complete Claude Handoff
 
-**Snapshot date:** 17 July 2026
-**Local project:** `C:\Users\Saqer\OneDrive\Kanz_Project_Hilal`
-**Repository state:** this handoff documents the 80-product curated clinical-information implementation in the current source tree.
-**Important deployment state:** the generated NHS SQLite cache is deliberately excluded from Git. Replit must pull the commit containing this handoff to receive the 80-product source code, while retaining or rebuilding its environment-specific NHS cache.
+**Current as of:** 18 July 2026
 
-## 1. Product Definition
+**Backend repository:** `saqer-am/Hilal-rx`
 
-HILAL Rx is a safety-gated, deterministic Ramadan medication-timing backend. It calculates the eating window from Maghrib/iftar to Fajr/suhoor, checks whether a prescribed frequency and set of timing constraints can fit, produces a proposed schedule when mathematically feasible, and produces a minimal blocking set plus arithmetic proof when infeasible. It schedules **times only**. It never diagnoses, selects a medicine, invents a dose, or silently changes a prescription.
+**Frontend repository:** `saqer-am/hilal-fast-aid`
 
-It is currently a FastAPI backend/demonstrator, not a finished patient-facing application. Swagger is available at `/docs`.
+**Status:** live, working hackathon demonstrator; n8n delivery is the remaining integration stage.
 
-## 2. Deterministic Solver
+This document is the current source of truth. It replaces older handoffs that described an unfinished backend, no frontend, no authentication, or fewer curated medicines.
 
-- `core/window.py`: represents all times as minutes from iftar, so crossing midnight is safe and arithmetic remains simple.
-- `core/profiles.py`: typed medicine timing profiles and the mandatory server-side verification gate.
-- `core/solve.py`: OR-Tools CP-SAT model for dose placement, feasibility, soft preferences and schedule construction.
-- `core/proof.py`: human-readable arithmetic explanations for infeasibility.
-- Constraints supported: doses per day, minimum and maximum interval, with-food/empty-stomach/any food state, minimum gap before or after food, forced iftar/suhoor anchor, preferred early/late window, pairwise spacing conflicts, fasting hazards and narrow-therapeutic-index escalation.
-- Infeasible solves use assumption literals and deletion-based minimisation to return a minimal blocking constraint set rather than a generic failure.
-- Solver results are always `DRAFT`; the solver itself never returns `APPROVED`.
+## 1. What HILAL Rx Is
 
-## 3. Verification Status and Non-Negotiable Gate
+HILAL Rx is a fasting-aware medication timing system for patients and pharmacists. It answers a narrower and more defensible question than a general medication adviser:
 
-Profile statuses are `VERIFIED`, `SOURCE_REVIEWED`, `PHARMACIST_VERIFY`, and `DEMO_SYNTHETIC`.
+> Can the patient's existing prescriber-authorised regimen fit between iftar and the suhoor cutoff on every night of the fast while satisfying the recorded label-derived timing constraints?
 
-- Production mode accepts `SOURCE_REVIEWED` label constraints and higher-tier `VERIFIED` profiles. `SOURCE_REVIEWED` means exact-product SmPC facts were reviewed, not that a pharmacist countersigned them.
-- Demo mode additionally accepts `DEMO_SYNTHETIC` and stamps every output: `DEMONSTRATION ONLY - synthetic constraint values, not clinically verified. Not for patient use.`
-- `PHARMACIST_VERIFY` never solves, even in demo mode.
-- Current profile database: 10 profiles total; 4 `SOURCE_REVIEWED`, 4 `DEMO_SYNTHETIC`, 2 `PHARMACIST_VERIFY`, and **0 pharmacist-`VERIFIED`**.
-- The four source-reviewed profiles are `atorvastatin_20_od`, `cefalexin_500_q8h`, `gliclazide_mr_od`, and `metformin_500_bd`. They are eligible because their label-derived constraints have exact-product provenance, but they remain visibly not pharmacist-countersigned.
-- The synthetic profiles are `demo_od_rescue`, `demo_tds_oral`, `demo_tds_tight`, and `omeprazole_20_od`. `amlodipine_5_od_source_candidate` and `unverified_example` remain blocked as `PHARMACIST_VERIFY`.
-- This is an honest hackathon safety model, not authority to issue unsupervised patient instructions. Independent pharmacist verification remains the next governance tier.
+HILAL calculates the changing fasting window, solves the timing problem, shows a readable month forecast, and escalates only when a human decision is needed. It does not select a treatment, diagnose, create a dose, alter a prescribed frequency, or silently overrule a prescription.
 
-## 4. Case and Pharmacist Review Workflow
+The product has two connected experiences:
 
-1. `POST /api/case` receives city, iftar, suhoor end, solver profile IDs and demo mode.
-2. The solver runs only after the profile gate. Unknown or unverified profiles are refused.
-3. The patient receives feasibility, blockers, proof and escalation information, but `schedule` is hidden while unapproved.
-4. `POST /api/case/{cid}/refer` creates a cryptographically random review token, stores only its SHA-256 hash, sets a 72-hour expiry and changes status to `PHARMACIST_REVIEW_REQUIRED`.
-5. `GET /api/review/{token}` lets the reviewer see the complete proposed schedule.
-6. `POST /api/review/{token}/{decision}` supports `approve`, `revise`, `reject`, and `select-rescue`.
-7. Expiry is checked before any decision is applied. Invalid, malformed, expired and consumed tokens return 403. Decision tokens are single-use.
-8. Rescue substitution is restricted to the pre-approved `RESCUES` mapping; nothing is generated dynamically.
-9. Every action is appended to the case audit trail with timestamp, actor, action and detail.
-10. There is no auto-approval path. n8n is expected only to deliver the review link, but n8n is not configured yet.
+- **Patient workspace:** no account is required to calculate, search medicines, enter prescription instructions, or inspect a result. Sign-in is optional until the patient shares a case, messages a pharmacist, or prepares an external pharmacy handoff.
+- **Pharmacist portal:** sign-in and active professional verification are server-enforced. Pharmacists receive patient cases, communicate with the patient, inspect evidence, agree or return a plan, and make bounded documented decisions.
 
-Current limitation: `CASES` and `TOKENS` are in-memory dictionaries. Restarting the API deletes cases, review links and audit records. Pharmacist identity is currently a submitted name plus possession of the review token; full authentication and roles are not implemented.
+## 2. The Core Product Story
 
-## 5. Pharmacist Authority / Overrides
+1. The patient calibrates city, prayer calculation method, start date, length of fast, and optional mosque offsets.
+2. HILAL calculates every iftar-to-suhoor eating window offline.
+3. The patient searches the UK medicine catalogue or opens one of 80 curated exact-product information pages.
+4. The patient records the prescription regimen. HILAL trusts that regimen as prescriber-authorised input; it does not infer a new frequency.
+5. The month engine solves each night independently.
+6. A clean fit appears immediately with readable times and a standing pharmacist advisory.
+7. A tight case shows the exact minimum arithmetic requirement and offers pharmacist review.
+8. An impossible case shows a minimal blocking proof and does not fabricate a timetable.
+9. A signed-in patient can send the case into the HILAL pharmacist queue and exchange private messages.
+10. If the pharmacy does not use HILAL, Pharmacy Connect prepares a standalone, privacy-minimal review email that the patient can inspect, copy, or open in their email app.
+11. A pharmacist can agree an unchanged fit, return it for prescription review, reject fasting timing, relax only whitelisted premises and re-solve, or manually prescribe times while explicitly owning the decision.
+12. Reviewed schedules can release reminders and calendar events. Unreviewed clinical changes cannot.
 
-Implemented in `core/override.py` and `api/override_routes.py`.
+## 3. Constraint Engine and Arithmetic Proof
 
-- `RELAX`: changes a whitelisted premise for one patient and re-runs the solver. A relaxation cannot force approval; if another constraint still binds, the case remains infeasible and returns the new blocker.
-- `SUBSTITUTE`: selects a pre-approved alternative and re-runs the solver through the generic review decision endpoint.
-- `PRESCRIBE`: the pharmacist hand-sets times, states a reason and takes responsibility; the solver does not claim those times satisfy the original constraints.
-- Relaxable fields only: `min_interval_min`, `max_interval_min`, `min_gap_after_food_min`, `min_gap_before_food_min`, `food_state`, `forced_anchor`.
-- `doses_per_day` and all non-whitelisted fields cannot be relaxed.
-- Every override requires a named pharmacist and reason, records old value, new value and timestamp, and never mutates the verified profile on disk.
-- Overrides cannot bypass the profile verification gate and cannot create a dose.
-- Provenance statuses: `APPROVED` (`clean: true`), `APPROVED_WITH_OVERRIDE` (`clean: false`), and `PHARMACIST_PRESCRIBED` (`clean: false`). Every non-clean schedule carries a permanent banner and change list.
+The backend uses Python, FastAPI, OR-Tools CP-SAT, and an offline adhan engine.
 
-## 6. Reminder Boundary and New Prescription Decision
+- Times are normalised across midnight into one continuous eating-window coordinate system.
+- Constraints cover route, food state, minimum/maximum interval, meal gaps, anchors, pairwise spacing, fasting hazards, and narrow-therapeutic-index escalation.
+- The objective prefers practical placements without weakening hard constraints.
+- Infeasible cases use assumption literals and deletion-based minimisation to identify a small blocking set.
+- The solver reports arithmetic rather than a vague warning.
+- The solver never returns clinical approval. Its result begins as a computation, and authority remains separate.
+- Every response includes: `Always confirm timing changes with your pharmacist.`
 
-Current code releases reminder-event JSON only when a case status is `APPROVED`, `APPROVED_WITH_OVERRIDE`, or `PHARMACIST_PRESCRIBED`. It then sets `CALENDAR_REMINDERS_CREATED`. It does not yet insert events into Apple/Google Calendar.
+The whole-fast prescan distinguishes:
 
-Product decision made after the current implementation: there must be a second safe route called conceptually `PRESCRIPTION_MIRRORED`. If a valid existing prescription already states the medicine, dose, frequency and exact times, HILAL may reproduce those instructions as reminders without a second pharmacist approval because it performs no optimisation or retiming. Any HILAL-generated Ramadan timing, spacing, formulation or premise change still requires review. This prescription-mirroring workflow is **not implemented yet**; do not claim that it is.
+- **First failure:** the first night on which the regimen stops fitting.
+- **Tightest night:** the night with the smallest eating window and usually the binding requirement.
+- **Minimum concession:** the smallest permitted input change that would make every night fit. Tests subtract one minute and prove the month fails, so the number is genuinely minimal.
 
-## 7. Offline Adhan and Month Engine
+## 4. Verification and Provenance Model
 
-- `core/adhan.py` uses `adhanpy`; no live prayer-time service is required during the demo.
-- 22 bundled cities: Riyadh, Makkah, Madinah, Jeddah, Dammam, Dubai, Abu Dhabi, Doha, Kuwait City, Manama, Muscat, Cairo, Amman, Istanbul, London, Birmingham, Manchester, Leicester, Paris, Stockholm, New York and Kuala Lumpur.
-- 10 calculation methods: UmmAlQura, MWL, Egyptian, Karachi, ISNA, Dubai, Qatar, Kuwait, MoonSighting and UOIF.
-- Supports per-user Fajr and Maghrib offsets, generally constrained to -60 to +60 minutes, plus custom latitude/longitude/timezone where exposed by the request model.
-- Rejects implausible windows.
-- Computes one-day prayer/eating windows and 1-40-day calendars.
-- Solves every day independently so drift can reveal the first day a regimen stops fitting.
-- Both the original `/api/adhan/*` and newer calendar-router endpoint families remain mounted.
+There are four profile statuses:
 
-## 8. Pre-Ramadan Consultation / Prescan
+- `SOURCE_REVIEWED`: exact-product label facts were reviewed against a named SmPC. These label-derived constraints may solve.
+- `VERIFIED`: a higher future tier for genuine named pharmacist countersignature. There are currently zero profiles at this tier.
+- `PHARMACIST_VERIFY`: incomplete or unsourced constraint placeholder. It is solver-blocked.
+- `DEMO_SYNTHETIC`: illustrative arithmetic-only profile. It solves only in demo mode and always carries a demonstration warning.
 
-Implemented in `core/prescan.py` and `api/prescan_routes.py`.
+Current profile count: **10**.
 
-- `POST /api/prescan` solves the complete fast.
-- Reports feasible-day count, first failure day/date, tightest day/window, blocking fields, and whether the problem is resolvable by permitted relaxations.
-- Binary-searches the minimum relaxation required for each blocking field to make **every** day feasible.
-- The binding day is the tightest day, not necessarily the first failure.
-- The reported value is tested for minimality by subtracting one minute and asserting the month fails.
-- Output explicitly states that arithmetic requirements are not clinical recommendations.
-- `POST /api/prescan/accept` requires pharmacist name and reason, applies the minimum requirements once, re-solves the month and returns permanent override provenance plus a per-day calendar.
+- 4 `SOURCE_REVIEWED`: `atorvastatin_20_od`, `cefalexin_500_q8h`, `gliclazide_mr_od`, `metformin_500_bd`.
+- 4 `DEMO_SYNTHETIC`: `demo_od_rescue`, `demo_tds_oral`, `demo_tds_tight`, `omeprazole_20_od`.
+- 2 `PHARMACIST_VERIFY`: `amlodipine_5_od_source_candidate`, `unverified_example`.
+- 0 `VERIFIED`.
 
-## 9. Medicine Search Architecture
+Important distinction:
 
-There are deliberately separate data layers:
+- Prescription frequency is the patient's prescriber-authorised input.
+- Route, spacing, and food facts are label-derived constraints with source provenance.
+- National catalogue inclusion never grants solver eligibility.
+- Frontend medicine cards avoid presenting technical verification badges as patient-facing authority, while the backend keeps full provenance and hard gates.
 
-1. NHS dm+d: broad product identity/search.
-2. SFDA registered-product cache: Saudi product identity/search when credentials become available.
-3. Curated exact-product SmPC cards: reviewed display content.
-4. Solver profiles: small, independent, pharmacist-verified timing rules.
+## 5. Offline Fasting Calendar
 
-Being present in NHS dm+d, SFDA or the curated catalogue never makes a product solver-eligible. Eligibility comes only from a separately encoded timing profile whose status is `SOURCE_REVIEWED` or `VERIFIED`; unsourced and catalogue-only products remain blocked.
+The adhan/calendar engine runs without a live prayer API.
 
-`GET /api/medicines/search?q=...&catalogue=all|curated|nhs|sfda&limit=...` searches curated first and then available national caches. Search supports generic names, display names, aliases and brands. Every result visibly exposes source, verification state, solver-profile state and `solver_eligible`.
+- 22 bundled cities across Saudi Arabia, the Gulf, UK, Europe, North America, and Asia.
+- 10 calculation methods including UmmAlQura, MWL, Egyptian, Karachi, ISNA, Dubai, Qatar, Kuwait, MoonSighting, and UOIF.
+- Optional Fajr and Maghrib mosque offsets.
+- One-day preview and 1-40-day month solve.
+- High-latitude and implausible-window handling.
+- Live frontend preview updates when city, method, date, days, or offsets change.
+- Month drift reveals where a plan stops fitting before Ramadan begins.
 
-`GET /api/medicines/{id}` returns the display card and embeds its clinical page. `GET /api/medicines/{id}/clinical` returns one stable frontend schema. `GET /api/medicines/catalogue/status` reports curated/NHS/SFDA readiness and counts.
+## 6. Patient Application
 
-## 10. Curated Exact-Product Clinical Pages
+The React/TypeScript frontend is built with TanStack Start/Router, React Query, Zustand, Tailwind, Radix primitives, and Lucide icons.
 
-Local `data/medicines.json` contains 80 manually reviewed exact products. Every card has an exact direct eMC SmPC URL, review date, document update date, route, form, strength, aliases/brands, administration text, label context, food/fasting guidance, warnings and five explicit clinical content groups.
+### Calibration
 
-The frontend page always exposes eight sections: Uses (SmPC 4.1), How to take it (4.2), Food and fasting (4.2), Do not take if (4.3), Warnings (4.4), Interactions (4.5), Pregnancy and breast-feeding (4.6), and Possible side effects (4.8), plus Official Documents and MHRA/eMC lookup links.
+- Responsive city and calculation-method selectors.
+- Start date and number of fasting days.
+- Optional mosque offset controls.
+- Live first-night, tightest-night, and month-drift preview.
+- Saved local state so a crash or refresh does not discard the patient's setup.
 
-All 80 curated products currently return `COMPLETE`, 8/8 `SOURCE_BACKED_SUMMARY`, and `EXACT_PRODUCT_SOURCE_LINKED`. Missing national-catalogue matches return the same page shape with empty content, `SOURCE_MATCH_REQUIRED`, and official search links. HILAL never fills missing sections by inference or LLM generation.
+### Medicine search and prescription list
 
-The 80 products are:
+- Search across the curated catalogue and, when deployed, the NHS dm+d cache.
+- Exact-product clinical pages with consistent source-backed sections.
+- Any search result can be added to the patient's list.
+- Patients can record frequency and exact prescription times for catalogue products that do not have a solver profile.
+- Solver-eligible medicines use reviewed timing constraints; prescription-only products retain the entered regimen and reminders without pretending a missing timing rule exists.
+- Three one-click demo regimens: clean fit, pharmacist review, and impossible arithmetic case.
 
-1. Cefalexin 500 mg capsules; 2. Amoxicillin 500 mg capsules; 3. Flucloxacillin 500 mg capsules; 4. Metformin 500 mg tablets; 5. Gliclazide MR 30 mg tablets; 6. Atorvastatin 20 mg tablets; 7. Omeprazole 20 mg capsules; 8. Levothyroxine 100 microgram tablets; 9. Alendronic acid 70 mg tablets; 10. Warfarin 5 mg tablets.
-11. Paracetamol 500 mg tablets; 12. Ibuprofen 200 mg tablets; 13. Amlodipine 5 mg tablets; 14. Ramipril 5 mg capsules; 15. Aspirin 75 mg gastro-resistant tablets; 16. Apixaban 5 mg tablets; 17. Sertraline 50 mg tablets; 18. Doxycycline 100 mg capsules; 19. Co-amoxiclav 500/125 mg tablets; 20. Azithromycin 250 mg tablets.
-21. Lansoprazole 30 mg capsules; 22. Simvastatin 20 mg tablets; 23. Clopidogrel 75 mg tablets; 24. Bisoprolol 5 mg tablets; 25. Rivaroxaban 20 mg tablets; 26. Losartan 50 mg tablets; 27. Citalopram 20 mg tablets; 28. Prednisolone 5 mg tablets; 29. Nitrofurantoin 100 mg prolonged-release capsules; 30. Clarithromycin 500 mg tablets.
-31. Metronidazole 400 mg tablets; 32. Ciprofloxacin 500 mg tablets; 33. Furosemide 40 mg tablets; 34. Natrilix SR/indapamide 1.5 mg tablets; 35. Dapagliflozin 10 mg tablets; 36. Empagliflozin 10 mg tablets; 37. Sitagliptin 100 mg tablets; 38. Fluoxetine 20 mg capsules; 39. Mirtazapine 15 mg tablets; 40. Venlafaxine XL 75 mg capsules.
-41. Naproxen 500 mg tablets; 42. Codeine phosphate 30 mg tablets; 43. Tramadol 50 mg capsules; 44. Gabapentin 300 mg capsules; 45. Pregabalin 75 mg capsules; 46. Ventolin Evohaler 100 micrograms; 47. Montelukast 10 mg tablets; 48. Qvar MDI 100 micrograms.
-49. Lisinopril 10 mg tablets; 50. Aldactone/spironolactone 25 mg tablets; 51. Candesartan cilexetil 8 mg tablets; 52. Lixiana/edoxaban 60 mg tablets; 53. Phenoxymethylpenicillin 250 mg tablets; 54. Clindamycin 150 mg capsules; 55. Pantoprazole 40 mg gastro-resistant tablets; 56. Escitalopram 10 mg tablets; 57. Lamictal/lamotrigine 100 mg tablets; 58. Tegretol/carbamazepine 200 mg tablets; 59. Epilim Chrono 500 mg controlled-release tablets; 60. Cetirizine 10 mg tablets; 61. Propranolol 40 mg tablets; 62. Keppra/levetiracetam 500 mg tablets.
-63. Glucophage SR/metformin 500 mg prolonged-release tablets; 64. Gliclazide 80 mg conventional-release tablets; 65. Doxadura XL/doxazosin 4 mg prolonged-release tablets; 66. Famotidine 40 mg film-coated tablets; 67. Loratadine 10 mg tablets; 68. Histallay/fexofenadine 120 mg film-coated tablets; 69. Duloxetine 60 mg gastro-resistant capsules; 70. Amitriptyline 10 mg film-coated tablets; 71. Pradaxa/dabigatran 150 mg hard capsules.
-72. Methotrexate 2.5 mg tablets; 73. Rybelsus/semaglutide 7 mg tablets; 74. CellCept/mycophenolate mofetil 500 mg film-coated tablets; 75. Advagraf/tacrolimus 1 mg prolonged-release capsules; 76. Madopar/levodopa-benserazide 100 mg/25 mg hard capsules; 77. Brancico XL/quetiapine 300 mg prolonged-release tablets; 78. Ferrous sulfate 200 mg film-coated tablets; 79. Allopurinol 100 mg tablets; 80. Azathioprine 50 mg film-coated tablets.
+### Result workspace
 
-These are reference summaries, not personal recommendations and not pharmacist-signed solver rules.
+- Clear outcome language for fit, pharmacist review, or no valid timetable.
+- Month grid covering every night.
+- Selectable day inspector.
+- Iftar, eating-window, and suhoor-cutoff timeline.
+- Large, readable numbered dose rows designed for older users and mobile screens.
+- Nearest feasible reference schedule for an infeasible selected night, clearly labelled as reference rather than a valid plan.
+- Minimum-concession explanation in plain language.
+- Minimal arithmetic proof for impossible cases.
+- Advisory, escalation, prescription provenance, and arithmetic ledger.
+- Printable layout.
 
-## 11. NHS dm+d Catalogue
+### Reminders
 
-- `scripts/import_nhs_dmd.py` downloads the latest NHSBSA dm+d TRUD item 24 release using `TRUD_API_KEY`, or accepts a manually downloaded official ZIP via `--archive`.
-- It creates `data/nhs_dmd.sqlite3`, an indexed offline cache intentionally excluded from Git because it is large.
-- The Replit import previously processed 418,471 records and produced 418,466 unique searchable records (approximately 245 MB), spanning VTM, VMP, VMPP, AMP and AMPP concepts.
-- dm+d provides identity, codes, product hierarchy, supplier/pack data and related metadata. It does **not** provide HILAL-ready dose, food, warning, indication, side-effect or timing rules.
-- The local PC currently reports NHS cache `ready: false, count: 0`; the 418,466-record cache exists only in the Replit environment if that generated file has been retained.
-- The generated database is not pushed by Git, so every new deployment must run the importer once.
+- Local browser test notification.
+- Calendar `.ics` export.
+- Patient-entered prescription-time reminders.
+- Backend release of pharmacist-reviewed reminder events.
+- Reminder release is idempotent and does not accidentally reset an approved review state.
+- No doubling, adding, or removing doses.
 
-## 12. SFDA Catalogue
+### Patient-pharmacist communication
 
-- `scripts/import_sfda_medicines.py` and `core/sfda_catalog.py` are implemented.
-- Secrets expected: `SFDA_DRUGS_URL`, `SFDA_TOKEN_URL`, `SFDA_CONSUMER_KEY`, `SFDA_CONSUMER_SECRET`.
-- Secrets must stay in Replit Secrets and never be committed.
-- The current SFDA cache is empty (`ready: false, count: 0`) because subscribed endpoint access has not been obtained/configured.
-- As with NHS dm+d, SFDA registration identity would not create clinical content or solver eligibility.
+- Signed-in patient can send a case to a pharmacy queue.
+- Live status tracker: sent, opened, reviewed, decision.
+- Private patient/pharmacist conversation attached to the case.
+- Patient can see the decision note and named reviewer.
+- Reviewed times return to the patient workspace.
+- Patient can release reminders after the authority gate is satisfied.
 
-## 13. Demo Fixtures
+### Nearby pharmacies
 
-- Fixtures are offline JSON in `data/fixtures`; the demo never depends on a prayer API.
-- Patient 1: feasible metformin + atorvastatin + omeprazole case.
-- Patient 2: feasible but clinically sensitive case adding gliclazide MR; hypoglycaemia hazard escalates to pharmacist review.
-- Patient 3: provably infeasible case adding `demo_tds_oral`; minimal blocker and arithmetic proof, then pharmacist-selected once-daily rescue makes it feasible.
-- Patient 4: Riyadh Ramadan 2027 drift case with `demo_tds_tight`; feasible days 1-14 and first failure on day 15 as the window changes.
-- `long_fast_stress` is a London fixture with a 15-hour fast and 9-hour eating window.
-- Important weakness: Patient 3 is still wired to a synthetic TDS medicine on the Riyadh fixture. It has not been rebuilt around a real pharmacist-verified TDS antibiotic and London window. Do not describe the money-shot medicine as clinically verified.
-- `/demo/patient-N` convenience endpoints were discussed earlier but are not present in the current API.
+- Consent-triggered browser geolocation.
+- OpenStreetMap/Overpass pharmacy lookup with distance, address, hours, phone, website, and map link where available.
+- Radius choices of 2, 5, and 10 km.
+- Location is not written to the patient account or persistent database.
+- Results are cached only by rounded search area for five minutes.
+- Listings clearly warn that data may be incomplete and the patient should call before travelling.
 
-## 14. Complete API Surface
+### Pharmacy Connect - new external handoff
 
-- Health/docs: `GET /`, `GET /docs`, `GET /openapi.json`.
-- Cases: `POST /api/case`, `GET /api/case/{cid}`, `POST /api/case/{cid}/refer`, `POST /api/case/{cid}/reminders`, `GET /api/case/{cid}/audit`.
-- Review: `GET /api/review/{token}`, `POST /api/review/{token}/{decision}`, `POST /api/review/{token}/relax`, `POST /api/review/{token}/prescribe`.
-- Profiles/authority: `GET /api/profiles`, `GET /api/relaxable`.
-- Adhan/month original endpoints: `GET /api/adhan/cities`, `GET /api/adhan/methods`, `POST /api/adhan/day`, `POST /api/month`.
-- Calendar router: `GET /api/cities`, `GET /api/methods`, `POST /api/calibration/preview`, `POST /api/month/solve`.
-- Prescan: `POST /api/prescan`, `POST /api/prescan/accept`.
-- Medicine catalogue: `GET /api/medicines/search`, `GET /api/medicines/catalogue/status`, `GET /api/medicines/{id}`, `GET /api/medicines/{id}/clinical`.
+This solves the case where the patient's pharmacy has never adopted HILAL.
 
-## 15. Tests and Runtime
+- A nearby pharmacy can be selected with **Prepare handoff**, or the patient can enter their usual pharmacy manually.
+- Patient enters pharmacy name/email, optional reply details, and optional context.
+- Explicit consent is required before a draft is compiled.
+- Backend creates a new solver case and a standalone professional email.
+- Email includes only the patient display name, recorded medicine names, fasting window, arithmetic result, optional patient context, and any valid times for review.
+- Email excludes diagnosis, full medical record, password, and HILAL review token.
+- The draft says exactly what HILAL did not do: no diagnosis, dose creation, frequency change, or clinical recommendation.
+- The patient can edit details, copy the email, or open it in their default mail app.
+- The endpoint never sends automatically.
+- An audit event `PHARMACY_OUTREACH_DRAFTED` is recorded.
+- The response exposes a stable payload for a later n8n confirmation-and-delivery workflow.
+- `generative_ai_used` is explicitly `false`. This is a deterministic bounded communication compiler because clinical facts must not be embellished or hallucinated.
 
-- Local full suite: **151 passed**, one non-failing Starlette `httpx` deprecation warning.
-- Test modules: solver, server-side gates, adhan/month drift, pharmacist overrides, prescan/minimality, medicine search, exact clinical page shape, NHS cache/import behavior and SFDA cache/import behavior.
-- When the local API is running at `http://127.0.0.1:8000`, `/api/medicines/catalogue/status` reports 80 curated products.
-- `.replit` correctly runs `uvicorn api.main:app --host 0.0.0.0 --port 8000`; deployment uses the same command.
-- Requirements include OR-Tools, FastAPI, Uvicorn, Pydantic 2, pytest, httpx and adhanpy.
+## 7. Pharmacist Portal
 
-## 16. Repository Contents for This Release
+The pharmacist portal is not a cosmetic alternate screen. Access and decisions are enforced on the server.
 
-The 80-product clinical-information release includes the curated catalogue, exact-product clinical pages, catalogue/search endpoints, validation tests and this handoff.
+### Identity and roles
 
-The generated `data/nhs_dmd.sqlite3` database must remain uncommitted. It is ignored because it is a large, environment-specific, reproducible weekly data artefact.
+- Roles: `PATIENT`, `PHARMACIST`, `CLINIC_ADMIN`.
+- Pharmacist application captures legal name, jurisdiction, registration number, workplace email, and organisation.
+- Supported regulator paths: GPhC, PSNI, and SCFHS.
+- Admin decision requires legal-name match, profession match, active registration, workplace-email check, evidence note, and expiry.
+- Protected routes require an active verified pharmacist record.
+- Demo authentication is disabled unless `HILAL_ENABLE_DEMO_AUTH=1`.
+- Synthetic demo professional: **Dr Rayan Al-Anezi**.
+- The synthetic record is visibly marked as demonstration-only, has no prescriber authority, and cannot act on non-demo cases.
 
-## 17. Not Implemented / Do Not Overclaim
+### Portal workspace
 
-- No polished Lovable frontend or patient/pharmacist user interface.
-- No persistent database for cases, tokens, approvals, overrides or audit history.
-- No real authentication, role-based access, prescriber verification or pharmacist identity verification.
-- No n8n email workflow yet; refer only returns the review URL.
-- No real calendar-provider insertion; reminders endpoint returns JSON events only.
-- No prescription upload, OCR, NHS prescription integration or `PRESCRIPTION_MIRRORED` route.
-- No eMC/Datapharm bulk API access. Clinical coverage beyond 80 products remains manual unless access/licensing is obtained.
-- No populated SFDA catalogue.
-- No production-ready `VERIFIED` solver profiles and therefore no real patient schedule generation.
-- No production persistence, encryption/key management, monitoring, rate limiting, consent flow, privacy implementation or clinical governance deployment package.
-- No automatic mapping from 418,466 NHS identities to exact SmPCs or solver profiles.
+- Professional identity header and authority boundary.
+- Overview of assigned reviews and operational state.
+- Live inbox for authenticated patient referrals.
+- Queue items show patient-friendly case labels and demo story context.
+- Exact-product medicine search and clinical information desk inside the pharmacist portal.
+- Review workspace exposes source profiles, constraints, schedule, blockers, proof, patient message, and audit provenance.
+- Two-way patient messaging.
 
-## 18. Recommended Immediate Order
+### Pharmacist decisions
 
-1. Pull the latest `main` in Replit, run the full test suite there, and confirm `/api/medicines/catalogue/status` reports 80 curated products without committing the generated NHS SQLite cache.
-2. Build the Lovable UI against the stable API schemas, clearly separating NHS identity results, curated clinical pages and solver eligibility.
-3. Implement persistent storage and real pharmacist authentication before presenting the token workflow as production-ready.
-4. Implement `PRESCRIPTION_MIRRORED` as a separate no-optimisation reminder path with source/audit provenance; never use it to bypass review for Ramadan retiming.
-5. Obtain pharmacist sign-off for real timing profiles. Until at least one profile is genuinely `VERIFIED`, keep every solver output demo-only.
-6. Replace the synthetic Patient 3 story only after a real TDS product constraint has been sourced and pharmacist-verified; use arithmetic, not a contested clinical assumption, as the infeasibility proof.
-7. Connect n8n email and an actual calendar provider after persistence and authority paths are correct.
+- **Agree:** accepts an already valid unchanged timing plan.
+- **Return for prescription review:** sends a required patient-facing explanation.
+- **Do not agree:** records that no fasting timetable was agreed.
+- **RELAX:** changes only a whitelisted premise for this case and re-runs the solver.
+- **SUBSTITUTE:** uses only a pre-approved alternative mapping and re-runs.
+- **PRESCRIBE:** manually records times with named responsibility; the solver does not claim original constraints were satisfied.
 
-## 19. Core Safety Invariants Claude Must Preserve
+Only these fields are relaxable: minimum/maximum interval, food gaps, food state, and anchors. `doses_per_day` is not relaxable. Every override requires a reason and named reviewer, never mutates the source profile, and permanently marks the result as non-clean.
 
-1. Do not allow catalogue content to enter the solver automatically.
-2. Do not mark a profile `VERIFIED` without named human sign-off and source provenance.
-3. Never expose HILAL-generated actionable times to a patient before the applicable authority path is satisfied.
-4. Never invent or modify a dose.
-5. Never claim an override beat the arithmetic; it changed a premise or records a human-prescribed exception.
-6. Never fill missing clinical sections by guessing, scraping without permission, or LLM generation.
-7. Never merge information from different strengths, formulations, manufacturers or exact products.
-8. Never let n8n or any automation approve a clinical schedule.
-9. Keep token expiry checks before decisions and keep decision tokens single-use.
-10. Preserve explicit provenance and `clean: false` forever for overridden or hand-prescribed schedules.
+The strongest demo is the two-round override:
+
+1. Relax minimum interval from 360 to 270 minutes: still infeasible; a different constraint binds.
+2. Relax maximum interval from 600 to 960 minutes: feasible.
+
+This proves the pharmacist changes premises and the arithmetic re-runs honestly. No authority button can make 12 hours fit into 9 without changing and recording an input.
+
+## 8. HILAL Intelligence
+
+The intelligence workspace contains bounded specialist tools. Deterministic safety decisions remain outside generative AI.
+
+### Rx Mirror
+
+- Typed prescription/regimen compiler works now.
+- Parses lines into medicine, strength, form, route, prescribed frequency, food instruction, confidence, and source locator.
+- Matches exact catalogue candidates.
+- Requires explicit user confirmation before any solver profile is used.
+- Cannot invent a dose or frequency.
+- Photograph extraction is available only when `HILAL_AI_EXTRACT_URL` is configured; otherwise the UI honestly directs the user to typed input.
+
+### Live Rescue
+
+- Parses events such as a late or already-taken dose.
+- Records actual administrations as immutable facts.
+- Re-solves only the remaining doses.
+- Reports `RECOVERED` when a valid remaining timeline exists.
+- Reports `NO_VALID_RECOVERY` when it cannot satisfy original reviewed constraints.
+- Never doubles a dose or manufactures a recovery.
+
+### Journey Clock Audit
+
+- Compares origin and destination local clocks against actual UTC elapsed time.
+- Detects daylight-saving/time-zone clock illusions.
+- Reports too soon, too late, valid interval, or information-only when no reviewed interval exists.
+- Does not generate a treatment change.
+
+### Clinic Autopilot
+
+- Batch-scans synthetic patient regimens over the whole fast.
+- Ranks prescription-review cases and pharmacist-check cases ahead of clean arithmetic.
+- Produces concise English and Arabic pharmacist briefs.
+- Clean cases remain available but do not dominate the work queue.
+- Existing n8n webhook adapter can dispatch the queue only when configured.
+- It is deterministic triage, not an autonomous clinical decision-maker.
+
+Resilience Twin and Teach Back were intentionally removed. They are not part of the final product claim.
+
+## 9. Evidence Room and Live Demo Room
+
+### `/evidence`
+
+- Runs the actual backend rather than a static diagram.
+- Shows parser output, source/provenance gate, moving window, prescan, month result, timing, and proof.
+- Includes an architecture ledger and explicit claim boundaries.
+- Gives judges a direct way to distinguish real engines from unconfigured adapters.
+
+### `/showcase`
+
+- One-click reset creates three synthetic backend cases.
+- Two role sessions: patient and pharmacist.
+- Zero real patient records.
+- Three stories:
+  1. **Amina:** patient message, pharmacist conversation, and agreed plan.
+  2. **Yusuf:** straightforward valid timetable, approval, and reminder release.
+  3. **Noor:** bounded authority with one insufficient relaxation and a second binding change.
+- Cases appear in the real pharmacist dashboard.
+- The presenter can switch roles and demonstrate the complete handoff live.
+- Demo professional name is Dr Rayan Al-Anezi.
+
+## 10. Medicine Data Architecture
+
+The data layers are intentionally separate:
+
+1. **NHS dm+d identity catalogue:** broad searchable UK product/concept identity.
+2. **SFDA registered-product catalogue:** Saudi identity layer when API access is configured.
+3. **Curated exact-product SmPC pages:** manually reviewed display information.
+4. **Solver profiles:** small source-controlled set of timing constraints.
+
+### Curated exact-product content
+
+- 80 exact products in `data/medicines.json`.
+- Each has a direct eMC SmPC link, route, form, strength, source dates, administration summary, food/fasting context, warnings, and structured sections.
+- Standard page sections: uses, how to take, food/fasting, contraindications, warnings, interactions, pregnancy/breastfeeding, side effects, and official documents.
+- Missing content is never filled by inference or an LLM.
+- These pages are information references, not personal recommendations and not solver authority.
+
+### NHS dm+d
+
+- Importer: `scripts/import_nhs_dmd.py`.
+- Uses private `TRUD_API_KEY` or a manually downloaded official archive.
+- Previously imported in Replit: 418,471 processed, 418,466 unique searchable records, about 245 MB.
+- The generated `data/nhs_dmd.sqlite3` is intentionally ignored by Git.
+- Current local PC cache: not loaded (`ready: false`, count 0).
+- A new deployment must import the cache if broad NHS search is required.
+- dm+d gives identity/codes/hierarchy, not complete clinical guidance or solver rules.
+
+### SFDA
+
+- Importer and cache are implemented.
+- Current cache is empty because subscribed endpoint access is not configured.
+- Required secrets can include `SFDA_DRUGS_URL`, `SFDA_TOKEN_URL`, consumer credentials or bearer token.
+- SFDA registration would still not create clinical or solver eligibility.
+
+## 11. Security and Safety Invariants
+
+1. HILAL never invents a medicine, dose, or prescribed frequency.
+2. Catalogue inclusion never bypasses the profile gate.
+3. `PHARMACIST_VERIFY` profiles never solve.
+4. Synthetic profiles never solve outside demo mode.
+5. Demo accounts cannot act on non-demo cases.
+6. Pharmacist routes require server-side role and active-verification checks.
+7. Review tokens are random, stored by SHA-256 hash for lookup, expire after 72 hours, and are single-use for decisions.
+8. Expiry is checked before a decision is applied.
+9. n8n cannot approve, relax, prescribe, or otherwise make a clinical decision.
+10. Overrides change and record premises; they never override arithmetic.
+11. Manual pharmacist times remain permanently marked as human-prescribed.
+12. Recorded Live Rescue administrations are immutable.
+13. External pharmacy outreach requires patient authentication and explicit sharing consent.
+14. Preparing an outreach draft does not send it.
+15. Location search is explicit and non-persistent.
+16. No missing clinical content is generated.
+
+## 12. API Surface
+
+### Health and evidence
+
+- `GET /`, `/docs`, `/openapi.json`
+- `GET /api/evidence/manifest`
+
+### Cases and communication
+
+- `POST /api/case`
+- `GET /api/case/{cid}`
+- `POST /api/case/{cid}/refer`
+- `GET /api/case/{cid}/review-status`
+- `GET|POST /api/case/{cid}/conversation`
+- `GET /api/case/{cid}/review-result`
+- `POST /api/case/{cid}/reminders`
+- `GET /api/case/{cid}/audit`
+- `POST /api/pharmacy-outreach/draft`
+
+### Pharmacist review and authority
+
+- `GET /api/review/{token}`
+- `POST /api/review/{token}/message`
+- `POST /api/review/{token}/{approve|revise|reject|select-rescue}`
+- `GET /api/relaxable`
+- `POST /api/review/{token}/relax`
+- `POST /api/review/{token}/prescribe`
+
+### Identity
+
+- `POST /api/auth/register`, `/login`, `/logout`, `/demo-session`
+- `GET /api/auth/capabilities`, `/me`
+- `POST /api/pharmacist/verification/apply`
+- `GET /api/pharmacist/verification`, `/dashboard`
+- `GET /api/admin/pharmacists/pending`
+- `POST /api/admin/pharmacists/{user_id}/decision`
+
+### Calendar and month
+
+- `GET /api/cities`, `/api/methods`
+- `POST /api/calibration/preview`, `/api/month/solve`
+- Legacy-compatible `/api/adhan/*` and `/api/month`
+- `POST /api/prescan`, `/api/prescan/accept`
+
+### Medicines and pharmacies
+
+- `GET /api/medicines/search`
+- `GET /api/medicines/catalogue/status`
+- `GET /api/medicines/{medicine_id}`
+- `GET /api/medicines/{medicine_id}/clinical`
+- `GET /api/profiles`
+- `GET /api/pharmacies/nearby`
+
+### Intelligence
+
+- `GET /api/intelligence/status`
+- Rx Mirror compile, image compile, manifest read, and confirm routes
+- Live Rescue parse/recover routes
+- Journey parse/audit routes
+- Clinic scan/notify routes
+
+### Demo
+
+- `POST /api/demo/reset`
+
+## 13. Frontend Routes
+
+- `/` fasting calendar calibration
+- `/medicines` search, exact product information, prescription list, demo regimens
+- `/result` month result, day schedules, proof, reminders, pharmacy communication
+- `/login` optional patient account and required pharmacist identity gateway
+- `/pharmacist` verified professional portal
+- `/review/:token` protected pharmacist case workspace
+- `/intelligence` Rx Mirror, Live Rescue, Journey Audit, Clinic Autopilot
+- `/evidence` live technical evidence room
+- `/showcase` repeatable presenter demo room
+
+The patient experience is responsive and installable as a PWA with manifest, icons, service worker, and mobile bottom navigation. The pharmacist portal is also responsive, although a desktop/tablet viewport is best for complex review work.
+
+## 14. Persistence and Runtime Reality
+
+- Authentication, users, verification applications, sessions, and identity audit are stored in SQLite.
+- Solver cases, review tokens, conversation messages, review decisions, and outreach drafts are currently in memory and disappear on backend restart.
+- Patient setup, medicine list, demo selection, and active referral references are persisted in browser storage.
+- CORS is open (`*`) for the hackathon browser client with credentials disabled; production must restrict origins.
+- No secret is committed. Replit secrets supply private credentials and provider URLs.
+- NHS and SFDA generated caches are environment data and remain out of Git.
+
+## 15. Tests and Build Evidence
+
+Current verified state after Pharmacy Connect and the Rayan Al-Anezi rename:
+
+- Backend: **169 passed**, one non-failing Starlette `httpx` deprecation warning.
+- Frontend production build: passed for client, SSR, and Cloudflare/Nitro output.
+- Frontend lint: 0 errors, 7 pre-existing Fast Refresh warnings in shared UI utility files.
+- CORS, profile gates, token expiry, role enforcement, conversation ownership, reminder release, override provenance, prescan minimality, medicine catalogues, intelligence tools, demo reset, nearby pharmacy parsing, and external outreach are covered by tests.
+
+## 16. Deployment
+
+### Backend / Replit
+
+Run command:
+
+```bash
+uvicorn api.main:app --host 0.0.0.0 --port 8000
+```
+
+`.replit` enables demo authentication for the synthetic showcase. A permanent public deployment must be updated to the latest backend commit, then restarted.
+
+Useful backend environment variables:
+
+- `HILAL_ENABLE_DEMO_AUTH=1` for the synthetic presenter flow only.
+- `HILAL_AUTH_DB` optional auth SQLite path.
+- `HILAL_AI_EXTRACT_URL`, `HILAL_AI_EXTRACT_KEY` for a governed vision provider.
+- `HILAL_N8N_CLINIC_WEBHOOK_URL`, `HILAL_N8N_WEBHOOK_KEY` for Clinic Autopilot dispatch.
+- `HILAL_N8N_PHARMACY_OUTREACH_WEBHOOK_URL` reserved for patient-confirmed external pharmacy delivery.
+- `TRUD_API_KEY` for NHS dm+d import.
+- SFDA endpoint and credential variables for the Saudi catalogue.
+
+### Frontend
+
+- Set `VITE_API_BASE` to the permanent public backend URL.
+- Build with `npm run build`.
+- The frontend repository is connected to Lovable/GitHub and generates Cloudflare/Nitro deployment output.
+- Verify public backend CORS and the root health response before recording.
+
+## 17. n8n - The Remaining Stage
+
+The system is intentionally complete enough to demo before n8n. n8n should add delivery and orchestration, not authority.
+
+Recommended workflows:
+
+1. **HILAL pharmacy queue notification:** receive Clinic Autopilot payload, send a pharmacy inbox email/Teams/Slack notification, and return delivery status.
+2. **Patient referral delivery:** when a patient sends an in-app case, deliver the existing expiring review link to the assigned pharmacy. Do not open or decide the case.
+3. **External Pharmacy Connect:** receive the bounded draft only after a second explicit patient confirmation, send it to the chosen address, record provider message ID/time, and update handoff delivery status.
+4. **Reviewed reminder delivery:** after backend approval/reminder gate, send calendar/reminder events through the selected channel.
+5. **Follow-up/status notification:** tell the patient when the pharmacist opens or completes a review, without exposing clinical details in a notification preview.
+
+n8n must never:
+
+- approve or reject;
+- alter constraints;
+- create or change doses/frequencies;
+- mark a professional verified;
+- bypass token expiry or role checks;
+- send an external pharmacy email without patient confirmation.
+
+## 18. Honest Limitations / Do Not Overclaim
+
+- This is a hackathon demonstrator, not a regulated medical device or production clinical service.
+- There are zero independently pharmacist-`VERIFIED` solver profiles today.
+- `SOURCE_REVIEWED` means exact-product label facts were reviewed, not pharmacist countersignature.
+- The synthetic Dr Rayan Al-Anezi identity is a demo role, not a claimed real registration.
+- Cases and reviews are in memory and need a production database.
+- The broad NHS cache is not currently loaded on the local PC and is not stored in Git.
+- SFDA catalogue access is not configured.
+- Photo extraction is not live unless the external vision provider is configured.
+- Clinic n8n dispatch is not live unless its webhook is configured.
+- Pharmacy Connect currently prepares/copies/opens email; it does not silently send.
+- Nearby pharmacy data depends on OpenStreetMap completeness.
+- Real deployment still needs clinical governance, privacy impact assessment, restricted CORS, rate limiting, monitoring, encryption/key management, retention policy, and independent pharmacist signoff.
+
+## 19. Suggested Judge Demo
+
+1. Open `/showcase` and create the three live synthetic cases.
+2. Show patient Amina sending context and the live pharmacy status tracker.
+3. Switch to Dr Rayan Al-Anezi in the pharmacist portal, open Amina, message back, and agree the plan.
+4. Return to the patient and release reviewed reminders/calendar.
+5. Show Noor's first relaxation still failing, then the second premise making the arithmetic feasible with permanent provenance.
+6. Open a tight/impossible patient result, use nearby pharmacy search, select **Prepare handoff**, and generate the bounded external email. Emphasise that no AI invented clinical text and no email was sent without the patient.
+7. Show Live Rescue with one recoverable and one unrecoverable event.
+8. End in `/evidence` with the live engine ledger and safety boundaries.
+
+## 20. One-Line Pitch
+
+Other apps remind patients when to take medicine. HILAL proves whether the existing regimen can fit across every night of the fast, connects difficult cases to a pharmacist, and records exactly what a human changes when the original arithmetic cannot fit.
+
+## 21. Core Files
+
+Backend:
+
+- `core/solve.py` constraint engine
+- `core/prescan.py` whole-fast minimum requirement analysis
+- `core/adhan.py`, `core/calendar.py`, `core/drift.py` fasting windows
+- `core/profiles.py` provenance and solver gate
+- `core/override.py` pharmacist authority
+- `core/auth.py` identity and verification store
+- `core/rx_mirror.py`, `core/rescue.py`, `core/journey.py`, `core/clinic.py` intelligence engines
+- `api/main.py` core case/review state machine
+- `api/auth_routes.py`, `api/override_routes.py`, `api/intelligence_routes.py`
+- `api/medicine_routes.py`, `api/pharmacy_routes.py`, `api/outreach_routes.py`
+- `data/medicines.json`, `data/profiles/`, `data/fixtures/`
+
+Frontend:
+
+- `src/routes/index.tsx`, `medicines.tsx`, `result.tsx`
+- `src/routes/login.tsx`, `pharmacist.tsx`, `review.$token.tsx`
+- `src/routes/intelligence.tsx`, `evidence.tsx`, `showcase.tsx`
+- `src/components/NearbyPharmacies.tsx`, `PharmacyHandoff.tsx`
+- `src/components/intelligence/advanced-panels.tsx`
+- `src/lib/api.ts`, `src/store.ts`, `src/auth-store.ts`
+
+This is the version Claude should reason from. Preserve the safety invariants before extending features.

@@ -71,6 +71,7 @@ def _parse(payload: dict, origin_lat: float, origin_lon: float, limit: int) -> l
                 "address": _address(tags),
                 "opening_hours": tags.get("opening_hours"),
                 "phone": tags.get("contact:phone") or tags.get("phone"),
+                "email": tags.get("contact:email") or tags.get("email"),
                 "website": tags.get("contact:website") or tags.get("website"),
                 "wheelchair": tags.get("wheelchair"),
                 "distance_m": distance,

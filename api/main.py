@@ -68,6 +68,7 @@ def root():
             "/api/auth/me",
             "/api/pharmacist/dashboard",
             "/api/pharmacies/nearby",
+            "/api/pharmacy-outreach/draft",
             "/api/demo/reset",
         ],
     }
@@ -85,6 +86,7 @@ from api.evidence_routes import router as evidence_router  # noqa: E402
 from api.intelligence_routes import router as intelligence_router  # noqa: E402
 from api.medicine_routes import router as medicine_router  # noqa: E402
 from api.override_routes import router as override_router  # noqa: E402
+from api.outreach_routes import router as outreach_router  # noqa: E402
 from api.pharmacy_routes import router as pharmacy_router  # noqa: E402
 from api.prescan_routes import router as prescan_router  # noqa: E402
 
@@ -443,7 +445,7 @@ def reset_demo_showcase(actor: dict = Depends(current_user)):
         "status": "READY",
         "reset_at": datetime.now(timezone.utc).isoformat(),
         "patient_name": actor.get("legal_name") or "Demo Patient",
-        "pharmacist_name": "Dr Mariam Al-Harbi MPharm",
+        "pharmacist_name": "Dr Rayan Al-Anezi",
         "queue_id": "demo-pharmacy",
         "scenarios": scenarios,
         "notice": "Synthetic demonstration cases only. No real patient data is present.",
@@ -952,3 +954,4 @@ app.include_router(prescan_router)
 app.include_router(medicine_router)
 app.include_router(intelligence_router)
 app.include_router(pharmacy_router)
+app.include_router(outreach_router)

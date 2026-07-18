@@ -1,6 +1,6 @@
 # HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver and bounded intelligence workspace. **151 tests green.**
+Deterministic constraint solver and bounded intelligence workspace. **169 tests green.**
 
 ## Run
 ```bash
@@ -28,6 +28,8 @@ uvicorn api.main:app --reload  # the API
 7. Demonstration pharmacists cannot act on non-demonstration cases.
 8. Referring a case requires an authenticated sender; running the calculation does not.
 9. Every action is audited.
+10. External pharmacy email drafts require patient authentication and explicit
+    consent; preparing a draft never sends it.
 
 ## Patient and pharmacist portals
 
@@ -71,6 +73,20 @@ HILAL_ENABLE_DEMO_AUTH=1
 
 Never enable that flag for production patient data. Demo identities are also
 hard-blocked from every case where `demo_mode` is false.
+
+The current synthetic pharmacist presenter is **Dr Rayan Al-Anezi**. This is a
+labelled demonstration record with no claimed real registration or prescriber
+authority.
+
+## Pharmacy Connect
+
+Patients can use consent-triggered OpenStreetMap discovery to locate nearby
+pharmacies. If a pharmacy does not use HILAL, `POST /api/pharmacy-outreach/draft`
+compiles a standalone review email from the
+recorded medicine names, fasting window and real solver result. It uses a
+bounded deterministic template, excludes diagnosis and review credentials,
+records an audit event, and leaves sending under patient control. The same
+payload is ready for a later patient-confirmed n8n delivery workflow.
 
 ## Provenance tiers
 

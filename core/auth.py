@@ -380,7 +380,7 @@ class AuthStore:
             "PATIENT": ("patient@demo.hilal.local", "Demo Patient", None),
             "PHARMACIST": (
                 "pharmacist@demo.hilal.local",
-                "Dr Mariam Al-Harbi MPharm",
+                "Dr Rayan Al-Anezi",
                 "demo-pharmacy",
             ),
             "CLINIC_ADMIN": ("admin@demo.hilal.local", "HILAL Demo Administrator", "demo-pharmacy"),
@@ -391,6 +391,15 @@ class AuthStore:
         with self._lock, self._db:
             row = self._db.execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
             if row:
+                self._db.execute(
+                    "UPDATE users SET legal_name=?, organisation_id=? WHERE id=?",
+                    (legal_name, organisation_id, row["id"]),
+                )
+                if role == "PHARMACIST":
+                    self._db.execute(
+                        "UPDATE pharmacist_verifications SET workplace_email=? WHERE user_id=?",
+                        ("rayan@demo-pharmacy.hilal.local", row["id"]),
+                    )
                 return self.get_user(row["id"])
             user_id = secrets.token_urlsafe(12)
             self._db.execute(
@@ -412,7 +421,7 @@ class AuthStore:
                         "GB",
                         "GPhC",
                         "DEMO-2072027",
-                        "mariam@demo-pharmacy.hilal.local",
+                        "rayan@demo-pharmacy.hilal.local",
                         _iso(),
                         _iso(_now() + timedelta(days=3650)),
                         "Synthetic registration used only to demonstrate role enforcement.",
