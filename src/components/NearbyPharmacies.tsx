@@ -5,6 +5,7 @@ import {
   ExternalLink,
   LocateFixed,
   Loader2,
+  MailPlus,
   MapPin,
   Navigation,
   Phone,
@@ -13,10 +14,17 @@ import {
 
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import type { NearbyPharmacy } from "@/lib/api";
 
 type Coordinates = { lat: number; lon: number };
 
-export function NearbyPharmacies() {
+export function NearbyPharmacies({
+  onPrepareHandoff,
+  selectedId,
+}: {
+  onPrepareHandoff?: (pharmacy: NearbyPharmacy) => void;
+  selectedId?: string | null;
+} = {}) {
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [radius, setRadius] = useState(5000);
   const [locating, setLocating] = useState(false);
@@ -158,6 +166,17 @@ export function NearbyPharmacies() {
                 )}
               </div>
               <div className="flex flex-wrap gap-2 sm:justify-end">
+                {onPrepareHandoff && (
+                  <Button
+                    type="button"
+                    variant={selectedId === pharmacy.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => onPrepareHandoff(pharmacy)}
+                  >
+                    <MailPlus />
+                    {selectedId === pharmacy.id ? "Selected" : "Prepare handoff"}
+                  </Button>
+                )}
                 {pharmacy.phone && (
                   <Button asChild variant="outline" size="sm">
                     <a href={`tel:${pharmacy.phone}`}>

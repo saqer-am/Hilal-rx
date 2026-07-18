@@ -401,6 +401,7 @@ export interface NearbyPharmacy {
   address: string | null;
   opening_hours: string | null;
   phone: string | null;
+  email: string | null;
   website: string | null;
   wheelchair: string | null;
   distance_m: number;
@@ -486,6 +487,39 @@ export interface CaseRequest {
   suhoor_end: string;
   medication_ids: string[];
   demo_mode: boolean;
+}
+
+export interface PharmacyOutreachRequest extends CaseRequest {
+  pharmacy_name: string;
+  pharmacy_email: string;
+  callback_detail: string;
+  patient_note: string;
+  consent_to_share: boolean;
+}
+
+export interface PharmacyOutreachResponse {
+  status: "DRAFT_READY";
+  handoff_id: string;
+  case_id: string;
+  created_at: string;
+  recipient: string;
+  pharmacy_name: string;
+  subject: string;
+  body: string;
+  fit_status: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  compiler: {
+    mode: "BOUNDED_TEMPLATE";
+    generative_ai_used: false;
+    notice: string;
+  };
+  privacy: { included: string[]; omitted: string[] };
+  automation: {
+    n8n_provider_configured: boolean;
+    mode: "PATIENT_CONTROLLED_DRAFT";
+    sent: false;
+    notice: string;
+  };
+  notice: string;
 }
 
 export interface IntelligenceStatus {
@@ -812,6 +846,11 @@ export const api = {
       `/api/pharmacies/nearby?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}` +
         `&radius_m=${encodeURIComponent(radiusM)}&limit=8`,
     ),
+  pharmacyOutreachDraft: (body: PharmacyOutreachRequest) =>
+    j<PharmacyOutreachResponse>("/api/pharmacy-outreach/draft", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   intelligenceStatus: () => j<IntelligenceStatus>("/api/intelligence/status"),
   mirrorCompile: (text: string, source_type = "typed_text") =>
     j<MirrorManifest>("/api/intelligence/mirror/compile", {

@@ -8,6 +8,7 @@ import {
   type CaseResponse,
   type MonthCalendarDay,
   type MonthSolveResponse,
+  type NearbyPharmacy,
   type PrescanResponse,
   type ScanBody,
   type ScheduleDay,
@@ -19,6 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { NearbyPharmacies } from "@/components/NearbyPharmacies";
+import { PharmacyHandoff } from "@/components/PharmacyHandoff";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -70,6 +72,7 @@ function ResultPage() {
   const activeReferral = useApp((state) => state.activeReferral);
   const setActiveReferral = useApp((state) => state.setActiveReferral);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
+  const [handoffPharmacy, setHandoffPharmacy] = useState<NearbyPharmacy | null>(null);
 
   const medicationIds = useMemo(
     () =>
@@ -292,7 +295,24 @@ function ResultPage() {
         prominent={status !== "FITS"}
       />
 
-      {status !== "FITS" && <NearbyPharmacies />}
+      {status !== "FITS" && referralBody && (
+        <>
+          <NearbyPharmacies
+            selectedId={handoffPharmacy?.id}
+            onPrepareHandoff={(pharmacy) => {
+              setHandoffPharmacy(pharmacy);
+              window.setTimeout(
+                () =>
+                  document
+                    .getElementById("pharmacy-connect")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                0,
+              );
+            }}
+          />
+          <PharmacyHandoff body={referralBody} selectedPharmacy={handoffPharmacy} />
+        </>
+      )}
 
       <div
         className="flex flex-col-reverse gap-3 border-t border-foreground/10 pt-5 sm:flex-row sm:items-center sm:justify-between"
