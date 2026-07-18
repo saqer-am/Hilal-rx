@@ -381,6 +381,8 @@ export interface PharmacistMedication {
   min_gap_before_food_min: number;
   food_state: string;
   forced_anchor: string | null;
+  constraint_status: string;
+  provenance_note: string;
 }
 
 export interface PharmacistReview extends CaseResponse {
@@ -426,7 +428,19 @@ export interface ScanBody {
   start_date: string;
   days: number;
   medication_ids: string[];
+  prescription_rules?: PrescriptionRule[];
   demo_mode: boolean;
+}
+
+export interface PrescriptionRule {
+  catalogue_id: string;
+  base_profile_id?: string | null;
+  display_name: string;
+  route: string;
+  doses_per_day: number;
+  minimum_spacing_min?: number | null;
+  food_timing: "none" | "with_food" | "iftar" | "suhoor";
+  confirmed_from_current_prescription: true;
 }
 
 export interface SolverProfileSummary {
@@ -486,6 +500,7 @@ export interface CaseRequest {
   iftar: string;
   suhoor_end: string;
   medication_ids: string[];
+  prescription_rules?: PrescriptionRule[];
   demo_mode: boolean;
 }
 

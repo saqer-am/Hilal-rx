@@ -20,9 +20,11 @@ import {
 import { api, type Calibration, type MedicineSearchResult } from "@/lib/api";
 import { useApp, type MyMedicine } from "@/store";
 import { useI18n } from "@/lib/i18n";
+import { medicineHasSolverRule, prescriptionTimingSummary } from "@/lib/prescription";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Sheet,
   SheetContent,
@@ -360,6 +362,16 @@ function Medicines() {
                         : ""}
                       {medicine.instructions ? `. ${medicine.instructions}` : ""}
                     </div>
+                    {prescriptionTimingSummary(medicine).map((line) => (
+                      <div key={line} className="mt-1 text-xs font-medium leading-5 text-primary">
+                        {line}
+                      </div>
+                    ))}
+                    <div className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                      {medicineHasSolverRule(medicine)
+                        ? "Included in the fasting check"
+                        : "Saved for prescription reminders"}
+                    </div>
                   </div>
                   <button
                     onClick={() => setAddTarget(medicine)}
@@ -627,12 +639,20 @@ function AddDialog({
     times_per_day: number;
     instructions: string;
     prescribed_times: string[];
+    prescription_minimum_spacing_min: number | null;
+    prescription_food_timing: "none" | "with_food" | "iftar" | "suhoor";
+    prescription_constraints_confirmed: boolean;
   }) => void;
 }) {
   const { t } = useI18n();
   const [times, setTimes] = useState(1);
   const [instructions, setInstructions] = useState("");
   const [prescribedTimes, setPrescribedTimes] = useState<string[]>([""]);
+  const [spacingEnabled, setSpacingEnabled] = useState(false);
+  const [spacingHours, setSpacingHours] = useState(5);
+  const [spacingMinutes, setSpacingMinutes] = useState(0);
+  const [foodTiming, setFoodTiming] = useState<"none" | "with_food" | "iftar" | "suhoor">("none");
+  const [confirmed, setConfirmed] = useState(false);
 
   useEffect(() => {
     if (target) {
@@ -646,6 +666,21 @@ function AddDialog({
       setPrescribedTimes(
         Array.from({ length: savedTimes }, (_, index) => savedPrescriptionTimes[index] ?? ""),
       );
+      const savedSpacing =
+        "prescription_minimum_spacing_min" in target
+          ? target.prescription_minimum_spacing_min
+          : null;
+      setSpacingEnabled(savedSpacing != null);
+      setSpacingHours(Math.floor((savedSpacing ?? 300) / 60));
+      setSpacingMinutes((savedSpacing ?? 300) % 60);
+      setFoodTiming(
+        "prescription_food_timing" in target ? (target.prescription_food_timing ?? "none") : "none",
+      );
+      setConfirmed(
+        "prescription_constraints_confirmed" in target
+          ? Boolean(target.prescription_constraints_confirmed)
+          : false,
+      );
     }
   }, [target]);
 
@@ -654,10 +689,12 @@ function AddDialog({
       current.map((time, timeIndex) => (timeIndex === index ? value : time)),
     );
   };
+  const minimumSpacing = spacingEnabled ? spacingHours * 60 + spacingMinutes : null;
+  const invalidSpacing = spacingEnabled && (minimumSpacing == null || minimumSpacing < 15);
 
   return (
     <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("add_dialog_title")}</DialogTitle>
           <DialogDescription>{t("add_dialog_sub")}</DialogDescription>
@@ -725,6 +762,94 @@ function AddDialog({
               className="h-12 text-base"
             />
           </div>
+          <section className="rounded-lg border border-primary/20 bg-primary/[0.035] p-4 sm:p-5">
+            <div>
+              <h3 className="text-base font-semibold text-foreground">
+                Timing written on your prescription
+              </h3>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Use these boxes only when the current prescription or dispensing label says so.
+                HILAL uses the structured fields below, never the free-text notes box, for its fast
+                check.
+              </p>
+            </div>
+
+            <label className="mt-4 flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-3 py-2.5">
+              <Checkbox
+                checked={spacingEnabled}
+                onCheckedChange={(checked) => setSpacingEnabled(checked === true)}
+              />
+              <span className="text-sm font-semibold">A minimum gap is written between doses</span>
+            </label>
+
+            {spacingEnabled && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="spacing-hours">Hours</Label>
+                  <Input
+                    id="spacing-hours"
+                    type="number"
+                    min={0}
+                    max={23}
+                    value={spacingHours}
+                    onChange={(event) =>
+                      setSpacingHours(Math.max(0, Math.min(23, Number(event.target.value) || 0)))
+                    }
+                    className="h-12 text-base"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="spacing-minutes">Minutes</Label>
+                  <Input
+                    id="spacing-minutes"
+                    type="number"
+                    min={0}
+                    max={59}
+                    value={spacingMinutes}
+                    onChange={(event) =>
+                      setSpacingMinutes(Math.max(0, Math.min(59, Number(event.target.value) || 0)))
+                    }
+                    className="h-12 text-base"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4 space-y-1.5">
+              <Label htmlFor="prescription-food-timing">Meal instruction</Label>
+              <select
+                id="prescription-food-timing"
+                value={foodTiming}
+                onChange={(event) =>
+                  setFoodTiming(event.target.value as "none" | "with_food" | "iftar" | "suhoor")
+                }
+                className="h-12 w-full rounded-md border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+              >
+                <option value="none">No meal instruction is written</option>
+                <option value="with_food">Take with food</option>
+                <option value="iftar">Take with the iftar meal</option>
+                <option value="suhoor">Take with the suhoor meal</option>
+              </select>
+            </div>
+
+            <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-md border border-border bg-card px-3 py-3">
+              <Checkbox
+                className="mt-0.5"
+                checked={confirmed}
+                onCheckedChange={(checked) => setConfirmed(checked === true)}
+              />
+              <span className="text-sm leading-6 text-foreground/80">
+                I copied the frequency and timing above from my current prescription or dispensing
+                label.
+              </span>
+            </label>
+            {confirmed && !target?.solver_eligible && !spacingEnabled && foodTiming === "none" && (
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                This medicine can still be saved and reminded. To include it in the mathematical
+                fast check, record a minimum gap or meal instruction only if one is written.
+              </p>
+            )}
+          </section>
         </div>
 
         <DialogFooter>
@@ -732,11 +857,15 @@ function AddDialog({
             {t("cancel")}
           </Button>
           <Button
+            disabled={invalidSpacing}
             onClick={() =>
               onSave({
                 times_per_day: times,
                 instructions,
                 prescribed_times: prescribedTimes.filter(Boolean),
+                prescription_minimum_spacing_min: minimumSpacing,
+                prescription_food_timing: foodTiming,
+                prescription_constraints_confirmed: confirmed,
               })
             }
           >

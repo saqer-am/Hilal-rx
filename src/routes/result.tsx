@@ -17,6 +17,11 @@ import {
 import { useApp, type MyMedicine } from "@/store";
 import { useAuth } from "@/auth-store";
 import { useI18n } from "@/lib/i18n";
+import {
+  medicineHasSolverRule,
+  prescriptionRuleForMedicine,
+  prescriptionTimingSummary,
+} from "@/lib/prescription";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { NearbyPharmacies } from "@/components/NearbyPharmacies";
@@ -74,20 +79,26 @@ function ResultPage() {
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
   const [handoffPharmacy, setHandoffPharmacy] = useState<NearbyPharmacy | null>(null);
 
-  const medicationIds = useMemo(
+  const prescriptionRules = useMemo(
     () =>
-      demoIds && demoIds.length > 0
-        ? demoIds
-        : (medicines
-            .filter((medicine) => medicine.solver_eligible)
-            .map((medicine) => medicine.solver_profile_id || medicine.id)
-            .filter(Boolean) as string[]),
+      demoIds?.length
+        ? []
+        : medicines.map(prescriptionRuleForMedicine).filter((rule) => rule !== null),
     [demoIds, medicines],
   );
+  const medicationIds = useMemo(() => {
+    if (demoIds && demoIds.length > 0) return demoIds;
+    const customCatalogueIds = new Set(prescriptionRules.map((rule) => rule.catalogue_id));
+    return medicines
+      .filter((medicine) => medicine.solver_eligible && !customCatalogueIds.has(medicine.id))
+      .map((medicine) => medicine.solver_profile_id || medicine.id)
+      .filter(Boolean) as string[];
+  }, [demoIds, medicines, prescriptionRules]);
   const prescriptionOnlyMedicines = useMemo(
-    () => (demoIds?.length ? [] : medicines.filter((medicine) => !medicine.solver_eligible)),
+    () => (demoIds?.length ? [] : medicines.filter((medicine) => !medicineHasSolverRule(medicine))),
     [demoIds, medicines],
   );
+  const solverInputCount = medicationIds.length + prescriptionRules.length;
   const demoMode = useMemo(
     () => medicationIds.some((id) => id.startsWith("demo_")),
     [medicationIds],
@@ -99,22 +110,23 @@ function ResultPage() {
       start_date,
       days,
       medication_ids: medicationIds,
+      prescription_rules: prescriptionRules,
       demo_mode: demoMode,
     }),
-    [calibration, days, demoMode, medicationIds, start_date],
+    [calibration, days, demoMode, medicationIds, prescriptionRules, start_date],
   );
 
   const prescan = useQuery({
     queryKey: ["prescan", scanBody],
     queryFn: () => api.prescan(scanBody),
-    enabled: medicationIds.length > 0,
+    enabled: solverInputCount > 0,
     retry: false,
   });
 
   const month = useQuery({
     queryKey: ["month-solve", scanBody],
     queryFn: () => api.monthSolve(scanBody),
-    enabled: medicationIds.length > 0,
+    enabled: solverInputCount > 0,
     retry: false,
   });
 
@@ -126,7 +138,7 @@ function ResultPage() {
     ? selectedDay
     : nearestFeasibleDay(calendar, effectiveDayIndex);
   const dayCaseBody = referenceDay
-    ? caseRequest(calibration.city, referenceDay, medicationIds, demoMode)
+    ? caseRequest(calibration.city, referenceDay, medicationIds, prescriptionRules, demoMode)
     : null;
 
   const dayCase = useQuery({
@@ -137,7 +149,7 @@ function ResultPage() {
     retry: false,
   });
 
-  if (!demoIds?.length && medicines.length > 0 && medicationIds.length === 0) {
+  if (!demoIds?.length && medicines.length > 0 && solverInputCount === 0) {
     return (
       <PrescriptionOnlyResult
         medicines={medicines}
@@ -148,7 +160,7 @@ function ResultPage() {
     );
   }
 
-  if (medicationIds.length === 0) {
+  if (solverInputCount === 0) {
     return <EmptyState message={t("result_empty")} />;
   }
 
@@ -219,7 +231,7 @@ function ResultPage() {
     selectedDay ??
     calendar[0];
   const referralBody = referralDay
-    ? caseRequest(calibration.city, referralDay, medicationIds, demoMode)
+    ? caseRequest(calibration.city, referralDay, medicationIds, prescriptionRules, demoMode)
     : null;
 
   return (
@@ -492,6 +504,17 @@ function PrescriptionSummary({ medicines }: { medicines: MyMedicine[] }) {
                   : ""}
                 {medicine.instructions ? ` ${medicine.instructions}` : ""}
               </p>
+              {prescriptionTimingSummary(medicine).map((line) => (
+                <p key={line} className="mt-1 text-sm font-medium leading-6 text-primary">
+                  {line}
+                </p>
+              ))}
+              {medicine.prescription_constraints_confirmed && (
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Copied from the current prescription or dispensing label. HILAL did not infer this
+                  instruction.
+                </p>
+              )}
             </div>
           </li>
         ))}
@@ -1782,6 +1805,7 @@ function caseRequest(
   city: string,
   day: MonthCalendarDay,
   medicationIds: string[],
+  prescriptionRules: ScanBody["prescription_rules"],
   demoMode: boolean,
 ): CaseRequest {
   return {
@@ -1789,6 +1813,7 @@ function caseRequest(
     iftar: day.maghrib,
     suhoor_end: day.fajr,
     medication_ids: medicationIds,
+    prescription_rules: prescriptionRules,
     demo_mode: demoMode,
   };
 }

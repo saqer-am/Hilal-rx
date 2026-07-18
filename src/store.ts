@@ -13,6 +13,9 @@ export interface MyMedicine {
   times_per_day: number;
   instructions: string;
   prescribed_times?: string[];
+  prescription_minimum_spacing_min?: number | null;
+  prescription_food_timing?: "none" | "with_food" | "iftar" | "suhoor";
+  prescription_constraints_confirmed?: boolean;
   verification_status: string;
   solver_eligible: boolean;
 }

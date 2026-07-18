@@ -204,8 +204,13 @@ function PharmacistCaseReview() {
                   </span>
                   <div>
                     <p className="font-semibold">{medicine.name_en}</p>
-                    <p className="mono mt-1 text-[9px] text-muted-foreground">
-                      {medicine.profile_id}
+                    <p className="mt-1 text-xs font-medium text-primary">
+                      {medicine.constraint_status === "PRESCRIPTION_RECORDED"
+                        ? "Timing copied from the current prescription"
+                        : "Timing facts linked to the reviewed medicine profile"}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {medicine.provenance_note}
                     </p>
                   </div>
                 </div>
@@ -530,6 +535,7 @@ function ClinicalAuthorityTools({
   const selectedProfile =
     data.medications.find((medicine) => medicine.profile_id === profileId) ?? initialProfile;
   const currentValue = selectedProfile ? numericConstraint(selectedProfile, fieldName) : null;
+  const canRelaxSelected = selectedProfile?.constraint_status !== "PRESCRIPTION_RECORDED";
 
   useEffect(() => {
     if (newValue !== "" || currentValue == null) return;
@@ -649,6 +655,7 @@ function ClinicalAuthorityTools({
               <select
                 value={fieldName}
                 onChange={(event) => selectField(event.target.value as NumericRelaxField)}
+                disabled={!canRelaxSelected}
                 className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
               >
                 {relaxFields.map((field) => (
@@ -671,6 +678,7 @@ function ClinicalAuthorityTools({
                 step={1}
                 value={newValue}
                 onChange={(event) => setNewValue(event.target.value)}
+                disabled={!canRelaxSelected}
               />
             </AuthorityField>
           </div>
@@ -683,9 +691,17 @@ function ClinicalAuthorityTools({
                 maxLength={1000}
                 placeholder="State why this label-derived timing rule is being treated differently for this patient."
                 className="resize-none"
+                disabled={!canRelaxSelected}
               />
             </AuthorityField>
           </div>
+          {!canRelaxSelected && (
+            <div className="mt-4 rounded-md border border-[color:var(--warn)]/35 bg-[color:var(--warn)]/8 px-4 py-3 text-sm leading-6 text-foreground/80">
+              This timing rule was recorded from the prescription. It cannot be weakened with RELAX.
+              Return the case for prescription review, or record pharmacist-set times with clear
+              ownership below.
+            </div>
+          )}
           <Button
             type="button"
             className="mt-4 w-full"
@@ -693,6 +709,7 @@ function ClinicalAuthorityTools({
             disabled={
               relax.isPending ||
               !profileId ||
+              !canRelaxSelected ||
               newValue === "" ||
               !Number.isFinite(Number(newValue)) ||
               relaxReason.trim().length < 3
