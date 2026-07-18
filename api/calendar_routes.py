@@ -29,6 +29,7 @@ from core.adhan import CITIES, METHODS, Calibration, WindowImplausible, drift
 from core.month import solve_month
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.solve import STANDING_ADVISORY
+from api.prescription_support import PrescriptionRuleIn, resolve_profiles
 
 router = APIRouter(tags=["calendar"])
 PROFILES = load_profiles()
@@ -61,7 +62,8 @@ class MonthIn(BaseModel):
     calibration: CalibrationIn = CalibrationIn()
     start_date: Date
     days: int = Field(30, ge=1, le=40)
-    medication_ids: list[str]
+    medication_ids: list[str] = Field(default_factory=list)
+    prescription_rules: list[PrescriptionRuleIn] = Field(default_factory=list, max_length=20)
     demo_mode: bool = True
 
 
@@ -98,7 +100,7 @@ def preview(body: CalibrationIn, start_date: Date, days: int = 30):
     """
     try:
         d = drift(body.to_calibration(), start_date, days)
-    except (KeyError, WindowImplausible) as e:
+    except WindowImplausible as e:
         raise HTTPException(422, str(e))
 
     def row(dw):
@@ -137,13 +139,10 @@ def month(body: MonthIn):
     Returns first_failure - the day the regimen breaks. That single field is
     the most valuable output in the product, and no reminder app can produce it.
     """
-    missing = [m for m in body.medication_ids if m not in PROFILES]
-    if missing:
-        raise HTTPException(404, f"unknown medication profiles: {missing}")
-
-    profiles = [PROFILES[m] for m in body.medication_ids]
-
     try:
+        profiles = resolve_profiles(
+            body.medication_ids, body.prescription_rules, PROFILES
+        )
         m = solve_month(
             profiles,
             body.calibration.to_calibration(),
@@ -151,9 +150,11 @@ def month(body: MonthIn):
             body.days,
             demo_mode=body.demo_mode,
         )
-    except UnverifiedProfileError as e:
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except (ValueError, UnverifiedProfileError) as e:
         raise HTTPException(422, str(e))          # THE GATE
-    except (KeyError, WindowImplausible) as e:
+    except WindowImplausible as e:
         raise HTTPException(422, str(e))
 
     if not m.days:
@@ -209,9 +210,20 @@ def month(body: MonthIn):
         "demo_warning": m.days[0].result.demo_warning,
         "notice": (
             "This is a feasibility forecast for the prescriber-authorised "
-            "regimen. HILAL has not generated or changed a dose. "
+            "regimen. Timing facts may come from an eligible label profile or "
+            "an explicitly confirmed prescription entry. HILAL has not "
+            "generated or changed a dose. "
             + STANDING_ADVISORY
         ),
+        "constraint_sources": [
+            {
+                "profile_id": profile.id,
+                "medicine": profile.name_en,
+                "status": profile.status.value,
+                "provenance_note": profile.provenance_note,
+            }
+            for profile in profiles
+        ],
         "calendar": [
             {
                 "day_index": d.day_index,

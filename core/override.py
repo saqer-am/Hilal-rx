@@ -46,7 +46,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
-from .profiles import Profile
+from .profiles import Profile, Status
 
 # Only these fields may be relaxed. Everything else is off limits.
 RELAXABLE = {
@@ -114,6 +114,11 @@ def apply_overrides(
             raise OverrideRefused(f"unknown medicine {o.profile_id!r}")
 
         current = out[o.profile_id]
+        if current.status is Status.PRESCRIPTION_RECORDED:
+            raise OverrideRefused(
+                "A pharmacist cannot relax a timing instruction recorded from "
+                "the prescription. Return the case for prescription review instead."
+            )
         o.original_value = getattr(current, o.field_name)
         out[o.profile_id] = replace(current, **{o.field_name: o.new_value})
 

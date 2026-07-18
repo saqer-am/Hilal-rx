@@ -108,7 +108,7 @@ def _case_context(token: str):
     from api import main as main_api
 
     cid, case = main_api._case_for_token(token)
-    profiles = [main_api.PROFILES[i] for i in case["medication_ids"]]
+    profiles = main_api._case_profiles(case)
     window = build_window(case["window"]["iftar"], case["window"]["suhoor_end"])
     return main_api, cid, case, profiles, window
 

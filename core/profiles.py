@@ -12,6 +12,8 @@ Statuses
 VERIFIED         A pharmacist has signed off the rule against a named source.
 SOURCE_REVIEWED  Label facts were checked against an exact-product SmPC.
                  These may solve, but are not pharmacist-countersigned.
+PRESCRIPTION_RECORDED  Structured timing facts were explicitly copied from a
+                 current prescription or dispensing label and patient-confirmed.
 PHARMACIST_VERIFY  Unsourced or incomplete placeholders. MUST NOT SOLVE.
 DEMO_SYNTHETIC   Illustrative values for the hackathon demo. Solves ONLY in
                  demo mode, and every output is stamped as unverified.
@@ -33,6 +35,7 @@ PROFILE_DIR = Path(__file__).resolve().parent.parent / "data" / "profiles"
 class Status(str, Enum):
     VERIFIED = "VERIFIED"
     SOURCE_REVIEWED = "SOURCE_REVIEWED"
+    PRESCRIPTION_RECORDED = "PRESCRIPTION_RECORDED"
     PHARMACIST_VERIFY = "PHARMACIST_VERIFY"
     DEMO_SYNTHETIC = "DEMO_SYNTHETIC"
 
@@ -89,6 +92,8 @@ class Profile:
     source_review_note: str = ""
     verified_by: str | None = None
     verified_at: str | None = None
+    prescription_recorded_by: str | None = None
+    prescription_recorded_at: str | None = None
 
     def __post_init__(self) -> None:
         signed = bool(self.verified_by and self.verified_at)
@@ -118,6 +123,17 @@ class Profile:
                 raise ValueError(
                     f"{self.id}: SOURCE_REVIEWED provenance cannot contain TODO"
                 )
+        if self.status is Status.PRESCRIPTION_RECORDED:
+            provenance = (
+                self.source_document,
+                self.prescription_recorded_by,
+                self.prescription_recorded_at,
+            )
+            if not all(value and str(value).strip() for value in provenance):
+                raise ValueError(
+                    f"{self.id}: PRESCRIPTION_RECORDED requires a source, "
+                    "recorder, and recorded date"
+                )
 
     @property
     def is_oral(self) -> bool:
@@ -129,7 +145,11 @@ class Profile:
 
     @property
     def solver_eligible(self) -> bool:
-        return self.status in {Status.VERIFIED, Status.SOURCE_REVIEWED}
+        return self.status in {
+            Status.VERIFIED,
+            Status.SOURCE_REVIEWED,
+            Status.PRESCRIPTION_RECORDED,
+        }
 
     @property
     def provenance_note(self) -> str:
@@ -147,6 +167,22 @@ class Profile:
                 "Label-derived timing constraints were source-reviewed "
                 "against the named exact-product SmPC; they are not "
                 "pharmacist-countersigned. "
+                + regimen
+            )
+        if self.status is Status.PRESCRIPTION_RECORDED:
+            inherited = (
+                " Remaining exact-product timing constraints retain their "
+                "named source-review provenance."
+                if self.source_reviewed_by
+                else ""
+            )
+            return (
+                "The frequency and any entered timing constraints were copied "
+                "from the current prescription or dispensing label and "
+                "confirmed by the patient. HILAL did not infer them and has "
+                "not independently verified the patient entry."
+                + inherited
+                + " "
                 + regimen
             )
         if self.status is Status.DEMO_SYNTHETIC:
@@ -176,11 +212,16 @@ def gate(profiles: list[Profile], *, demo_mode: bool = False) -> None:
     """
     THE GATE. Enforced server-side, before any solve.
 
-    Production: VERIFIED and SOURCE_REVIEWED profiles may solve.
+    Production: VERIFIED, SOURCE_REVIEWED, and explicitly patient-confirmed
+                PRESCRIPTION_RECORDED profiles may solve.
     Demo mode:  DEMO_SYNTHETIC additionally permitted, output must be stamped.
     PHARMACIST_VERIFY never solves, in any mode.
     """
-    allowed = {Status.VERIFIED, Status.SOURCE_REVIEWED}
+    allowed = {
+        Status.VERIFIED,
+        Status.SOURCE_REVIEWED,
+        Status.PRESCRIPTION_RECORDED,
+    }
     if demo_mode:
         allowed.add(Status.DEMO_SYNTHETIC)
 

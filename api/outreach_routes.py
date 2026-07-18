@@ -9,9 +9,10 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from api.auth_routes import current_user, enforce_demo_scope
+from api.prescription_support import PrescriptionRuleIn
 
 
 router = APIRouter(prefix="/api/pharmacy-outreach", tags=["pharmacy outreach"])
@@ -21,7 +22,8 @@ class PharmacyOutreachIn(BaseModel):
     city: str = "Riyadh"
     iftar: str = "18:12"
     suhoor_end: str = "05:04"
-    medication_ids: list[str] = Field(min_length=1, max_length=20)
+    medication_ids: list[str] = Field(default_factory=list, max_length=20)
+    prescription_rules: list[PrescriptionRuleIn] = Field(default_factory=list, max_length=20)
     demo_mode: bool = True
     pharmacy_name: str = Field(min_length=2, max_length=120)
     pharmacy_email: str = Field(min_length=5, max_length=254)
@@ -41,6 +43,12 @@ class PharmacyOutreachIn(BaseModel):
     @classmethod
     def trim_text(cls, value: str) -> str:
         return value.strip()
+
+    @model_validator(mode="after")
+    def require_medicine(self):
+        if not self.medication_ids and not self.prescription_rules:
+            raise ValueError("add at least one medicine timing rule")
+        return self
 
 
 def _format_minutes(total: int) -> str:
@@ -140,11 +148,12 @@ def draft_pharmacy_outreach(
             iftar=body.iftar,
             suhoor_end=body.suhoor_end,
             medication_ids=body.medication_ids,
+            prescription_rules=body.prescription_rules,
             demo_mode=body.demo_mode,
         )
     )
     case = main_api.CASES[case_view["case_id"]]
-    medicine_names = [main_api.PROFILES[item].name_en for item in body.medication_ids]
+    medicine_names = [profile.name_en for profile in main_api._case_profiles(case)]
     created_at = datetime.now(timezone.utc).isoformat()
     handoff_id = secrets.token_urlsafe(8)
     subject = f"Pharmacist timing review request - HILAL {case_view['case_id']}"

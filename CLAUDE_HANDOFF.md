@@ -58,10 +58,11 @@ The whole-fast prescan distinguishes:
 
 ## 4. Verification and Provenance Model
 
-There are four profile statuses:
+There are five profile statuses:
 
 - `SOURCE_REVIEWED`: exact-product label facts were reviewed against a named SmPC. These label-derived constraints may solve.
 - `VERIFIED`: a higher future tier for genuine named pharmacist countersignature. There are currently zero profiles at this tier.
+- `PRESCRIPTION_RECORDED`: case-scoped structured timing facts explicitly copied from a current prescription or dispensing label and confirmed by the patient. These may solve, but free text and catalogue identity never create them.
 - `PHARMACIST_VERIFY`: incomplete or unsourced constraint placeholder. It is solver-blocked.
 - `DEMO_SYNTHETIC`: illustrative arithmetic-only profile. It solves only in demo mode and always carries a demonstration warning.
 
@@ -75,8 +76,10 @@ Current profile count: **10**.
 Important distinction:
 
 - Prescription frequency is the patient's prescriber-authorised input.
-- Route, spacing, and food facts are label-derived constraints with source provenance.
-- National catalogue inclusion never grants solver eligibility.
+- Route, spacing, and food facts may be source-reviewed exact-product constraints or explicit prescription-recorded facts; their provenance stays visible.
+- National catalogue inclusion alone never grants solver eligibility.
+- Any catalogue product can become solver-eligible for that case when the patient explicitly records structured prescribed frequency plus at least one timing instruction such as a minimum gap or meal anchor, then confirms its prescription/label source.
+- HILAL never parses notes into clinical constraints, invents missing instructions, or lets a pharmacist silently relax a recorded prescriber instruction.
 - Frontend medicine cards avoid presenting technical verification badges as patient-facing authority, while the backend keeps full provenance and hard gates.
 
 ## 5. Offline Fasting Calendar
@@ -108,8 +111,9 @@ The React/TypeScript frontend is built with TanStack Start/Router, React Query, 
 - Search across the curated catalogue and, when deployed, the NHS dm+d cache.
 - Exact-product clinical pages with consistent source-backed sections.
 - Any search result can be added to the patient's list.
-- Patients can record frequency and exact prescription times for catalogue products that do not have a solver profile.
-- Solver-eligible medicines use reviewed timing constraints; prescription-only products retain the entered regimen and reminders without pretending a missing timing rule exists.
+- Patients can record frequency, exact prescription times, minimum spacing, and meal timing for catalogue products that do not have a maintained solver profile.
+- Confirmed structured prescription timing creates a case-scoped `PRESCRIPTION_RECORDED` rule. Exact clock times remain reminder facts; HILAL does not silently move them.
+- Solver-eligible medicines use reviewed timing constraints and/or explicit prescription-recorded constraints. Catalogue products without a structured timing instruction retain the entered regimen and reminders without pretending a missing rule exists.
 - Three one-click demo regimens: clean fit, pharmacist review, and impossible arithmetic case.
 
 ### Result workspace
@@ -479,6 +483,7 @@ n8n must never:
 - This is a hackathon demonstrator, not a regulated medical device or production clinical service.
 - There are zero independently pharmacist-`VERIFIED` solver profiles today.
 - `SOURCE_REVIEWED` means exact-product label facts were reviewed, not pharmacist countersignature.
+- `PRESCRIPTION_RECORDED` means structured timing facts were copied from a current prescription or dispensing label and patient-confirmed; it is not an independent clinical verification.
 - The synthetic Dr Rayan Al-Anezi identity is a demo role, not a claimed real registration.
 - Cases and reviews are in memory and need a production database.
 - The broad NHS cache is not currently loaded on the local PC and is not stored in Git.

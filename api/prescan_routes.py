@@ -30,6 +30,7 @@ from core.override import OverrideRefused, apply_overrides, provenance
 from core.prescan import prescan
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.solve import STANDING_ADVISORY
+from api.prescription_support import PrescriptionRuleIn, resolve_profiles
 from api.auth_routes import enforce_demo_scope, pharmacist_display_name, require_verified_pharmacist
 
 router = APIRouter(tags=["prescan"])
@@ -54,7 +55,8 @@ class PreScanIn(BaseModel):
     calibration: CalIn = CalIn()
     start_date: Date
     days: int = Field(30, ge=1, le=40)
-    medication_ids: list[str]
+    medication_ids: list[str] = Field(default_factory=list)
+    prescription_rules: list[PrescriptionRuleIn] = Field(default_factory=list, max_length=20)
     demo_mode: bool = True
 
 
@@ -63,11 +65,13 @@ class AcceptIn(PreScanIn):
     reason: str
 
 
-def _meds(ids):
-    missing = [m for m in ids if m not in PROFILES]
-    if missing:
-        raise HTTPException(404, f"unknown medication profiles: {missing}")
-    return [PROFILES[m] for m in ids]
+def _meds(ids, prescription_rules=None):
+    try:
+        return resolve_profiles(ids, prescription_rules or [], PROFILES)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
 
 
 @router.post("/api/prescan")
@@ -79,7 +83,8 @@ def scan(body: PreScanIn):
     Returns what the arithmetic REQUIRES. Not a recommendation.
     """
     try:
-        s = prescan(_meds(body.medication_ids), body.calibration.build(),
+        meds = _meds(body.medication_ids, body.prescription_rules)
+        s = prescan(meds, body.calibration.build(),
                     body.start_date, body.days, demo_mode=body.demo_mode)
     except UnverifiedProfileError as e:
         raise HTTPException(422, str(e))          # THE GATE
@@ -121,6 +126,15 @@ def scan(body: PreScanIn):
             "HILAL does not judge whether the relaxation is clinically "
             "acceptable. A pharmacist decides."
         ),
+        "constraint_sources": [
+            {
+                "profile_id": profile.id,
+                "medicine": profile.name_en,
+                "status": profile.status.value,
+                "provenance_note": profile.provenance_note,
+            }
+            for profile in meds
+        ],
     }
 
 
@@ -137,7 +151,7 @@ def accept(body: AcceptIn, actor: dict = Depends(require_verified_pharmacist)):
 
     reviewer = pharmacist_display_name(actor)
 
-    meds = _meds(body.medication_ids)
+    meds = _meds(body.medication_ids, body.prescription_rules)
     cal = body.calibration.build()
 
     try:

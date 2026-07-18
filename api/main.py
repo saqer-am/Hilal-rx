@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.solve import solve
 from core.window import build_window
+from api.prescription_support import PrescriptionRuleIn, resolve_profiles
 
 app = FastAPI(title="HILAL Rx", version="0.1.0")
 
@@ -112,21 +113,23 @@ class CaseIn(BaseModel):
     city: str = "Riyadh"
     iftar: str = "18:12"
     suhoor_end: str = "05:04"
-    medication_ids: list[str]
+    medication_ids: list[str] = Field(default_factory=list)
+    prescription_rules: list[PrescriptionRuleIn] = Field(default_factory=list, max_length=20)
     demo_mode: bool = True
 
 
 @app.post("/api/case")
 def create_case(body: CaseIn):
-    missing = [m for m in body.medication_ids if m not in PROFILES]
-    if missing:
-        raise HTTPException(404, f"unknown medication profiles: {missing}")
-
     w = build_window(body.iftar, body.suhoor_end)
-    profiles = [PROFILES[m] for m in body.medication_ids]
-
     try:
+        profiles = resolve_profiles(
+            body.medication_ids, body.prescription_rules, PROFILES
+        )
         result = solve(profiles, w, demo_mode=body.demo_mode)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
     except UnverifiedProfileError as e:
         # THE GATE. Unverified rules never produce an actionable timetable.
         raise HTTPException(422, str(e))
@@ -136,7 +139,8 @@ def create_case(body: CaseIn):
         "case_id": cid,
         "status": result.status,
         "window": w.as_dict(),
-        "medication_ids": body.medication_ids,
+        "medication_ids": [profile.id for profile in profiles],
+        "profiles": {profile.id: profile for profile in profiles},
         "demo_mode": body.demo_mode,
         "result": result,
         "review": {},
@@ -145,6 +149,13 @@ def create_case(body: CaseIn):
     _audit(CASES[cid], "system", "SOLVED",
            "feasible" if result.feasible else "UNSAT")
     return _view(cid, pharmacist=False)
+
+
+def _case_profiles(case: dict):
+    stored = case.get("profiles")
+    if stored:
+        return [stored[profile_id] for profile_id in case["medication_ids"]]
+    return [PROFILES[profile_id] for profile_id in case["medication_ids"]]
 
 
 def _view(cid: str, *, pharmacist: bool) -> dict:
@@ -180,8 +191,10 @@ def _view(cid: str, *, pharmacist: bool) -> dict:
         out["schedule"] = [d.__dict__ for d in r.schedule]
         if not approved and not pharmacist:
             out["notice"] = (
-                "This timetable satisfies the recorded label-derived timing "
-                "constraints for the prescriber-authorised regimen. "
+                "This timetable satisfies the recorded timing constraints for "
+                "the prescriber-authorised regimen. The case provenance shows "
+                "whether each constraint came from a reviewed product label or "
+                "a patient-confirmed prescription entry. "
                 + r.advisory
             )
     else:
@@ -193,20 +206,23 @@ def _view(cid: str, *, pharmacist: bool) -> dict:
             + r.advisory
         )
     if pharmacist:
+        case_profiles = _case_profiles(c)
         out["medications"] = [
             {
-                "profile_id": profile_id,
-                "name_en": PROFILES[profile_id].name_en,
-                "name_ar": PROFILES[profile_id].name_ar,
-                "doses_per_day": PROFILES[profile_id].doses_per_day,
-                "min_interval_min": PROFILES[profile_id].min_interval_min,
-                "max_interval_min": PROFILES[profile_id].max_interval_min,
-                "min_gap_after_food_min": PROFILES[profile_id].min_gap_after_food_min,
-                "min_gap_before_food_min": PROFILES[profile_id].min_gap_before_food_min,
-                "food_state": PROFILES[profile_id].food_state.value,
-                "forced_anchor": PROFILES[profile_id].forced_anchor,
+                "profile_id": profile.id,
+                "name_en": profile.name_en,
+                "name_ar": profile.name_ar,
+                "doses_per_day": profile.doses_per_day,
+                "min_interval_min": profile.min_interval_min,
+                "max_interval_min": profile.max_interval_min,
+                "min_gap_after_food_min": profile.min_gap_after_food_min,
+                "min_gap_before_food_min": profile.min_gap_before_food_min,
+                "food_state": profile.food_state.value,
+                "forced_anchor": profile.forced_anchor,
+                "constraint_status": profile.status.value,
+                "provenance_note": profile.provenance_note,
             }
-            for profile_id in c["medication_ids"]
+            for profile in case_profiles
         ]
         out["pending_override_changes"] = c.get("review", {}).get(
             "override_changes", []
@@ -680,12 +696,12 @@ def decide(
         if body.rescue_id not in RESCUES:
             raise HTTPException(422, "rescue option is not in the approved database")
 
-        ids = [i for i in c["medication_ids"] if i != "demo_tds_oral"]
-        ids.append(body.rescue_id)
+        profiles = [p for p in _case_profiles(c) if p.id != "demo_tds_oral"]
+        profiles.append(PROFILES[body.rescue_id])
         w = build_window(c["window"]["iftar"], c["window"]["suhoor_end"])
-        c["result"] = solve([PROFILES[i] for i in ids], w,
-                            demo_mode=c["demo_mode"])
-        c["medication_ids"] = ids
+        c["result"] = solve(profiles, w, demo_mode=c["demo_mode"])
+        c["medication_ids"] = [profile.id for profile in profiles]
+        c["profiles"] = {profile.id: profile for profile in profiles}
         c["status"] = "REVISED"
         _audit(c, pharmacist_display_name(actor), "RESCUE_SELECTED", body.rescue_id)
         return _view(cid, pharmacist=True)
@@ -864,7 +880,10 @@ def adhan_day(body: DayIn):
 class MonthIn(CalibrationIn):
     start_date: _Date
     days: int = 30
-    medication_ids: list[str]
+    medication_ids: list[str] = Field(default_factory=list)
+    prescription_rules: list[PrescriptionRuleIn] = Field(
+        default_factory=list, max_length=20
+    )
     demo_mode: bool = True
 
 
@@ -877,18 +896,18 @@ def month(body: MonthIn):
     the month progresses, so a regimen that fits on day 1 can be provably
     impossible by day 15. HILAL names the day BEFORE the fast begins.
     """
-    missing = [m for m in body.medication_ids if m not in PROFILES]
-    if missing:
-        raise HTTPException(404, f"unknown medication profiles: {missing}")
-
     cal = body.to_cal()
-    profs = [PROFILES[m] for m in body.medication_ids]
 
     try:
+        profs = resolve_profiles(
+            body.medication_ids, body.prescription_rules, PROFILES
+        )
         d = drift(cal, body.start_date, body.days)
         m = solve_month(profs, cal, body.start_date, body.days,
                         demo_mode=body.demo_mode)
-    except (KeyError, WindowImplausible) as e:
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except (ValueError, WindowImplausible) as e:
         raise HTTPException(422, str(e))
     except UnverifiedProfileError as e:
         raise HTTPException(422, str(e))          # THE GATE still applies
@@ -942,6 +961,15 @@ def month(body: MonthIn):
             "regimen. Always confirm timing changes with your pharmacist."
         ),
         "advisory": "Always confirm timing changes with your pharmacist.",
+        "constraint_sources": [
+            {
+                "profile_id": profile.id,
+                "medicine": profile.name_en,
+                "status": profile.status.value,
+                "provenance_note": profile.provenance_note,
+            }
+            for profile in profs
+        ],
         "referral_recommended": referral_recommended,
     }
 

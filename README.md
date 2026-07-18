@@ -1,6 +1,6 @@
 # HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver and bounded intelligence workspace. **169 tests green.**
+Deterministic constraint solver and bounded intelligence workspace. **177 tests green.**
 
 ## Run
 ```bash
@@ -93,12 +93,17 @@ payload is ready for a later patient-confirmed n8n delivery workflow.
 - `VERIFIED`: independently pharmacist-signed label constraints.
 - `SOURCE_REVIEWED`: exact-product label facts reviewed against a named SmPC;
   solver-eligible but explicitly not pharmacist-countersigned.
+- `PRESCRIPTION_RECORDED`: structured frequency, spacing, or meal-timing facts
+  explicitly copied from a current prescription or dispensing label and
+  confirmed by the patient. These rules are case-scoped and solver-eligible;
+  HILAL never infers them from medicine identity or free text.
 - `PHARMACIST_VERIFY`: incomplete or unsourced, always solver-blocked.
 - `DEMO_SYNTHETIC`: allowed only with `demo_mode=True` and visibly stamped.
 
 The prescribed regimen belongs to the patient and prescriber. HILAL never
-invents or changes `doses_per_day`; it applies only eligible label-derived
-timing constraints.
+invents or changes `doses_per_day`. It can combine eligible label-derived
+constraints with explicit patient-confirmed prescription timing facts, while
+recording the provenance of both.
 
 ## Intelligence workspace
 
@@ -150,9 +155,11 @@ The search API combines two deliberately separate layers:
 - `data/nhs_dmd.sqlite3`: generated NHS dm+d product-identity cache.
 - `data/sfda_medicines.json`: cached SFDA registered-product identities.
 
-Neither layer creates a solver rule. Only a separately maintained
-`SOURCE_REVIEWED` or pharmacist-signed `VERIFIED` profile in `data/profiles/`
-may produce a schedule.
+Catalogue identity alone never creates a solver rule. A schedule may use a
+separately maintained `SOURCE_REVIEWED` or pharmacist-signed `VERIFIED`
+profile in `data/profiles/`, or a case-scoped `PRESCRIPTION_RECORDED` rule when
+the patient explicitly records structured timing instructions from a current
+prescription or dispensing label. Free text is never converted into a rule.
 
 Every search result exposes a consistent, Lovable-ready clinical page:
 
@@ -171,7 +178,9 @@ is never inferred from the product name.
 All 80 curated products currently return `COMPLETE` with all eight sections.
 The NHS dm+d and SFDA identity catalogues remain separate: unmatched products
 keep the same page shape but return `SOURCE_MATCH_REQUIRED` until an exact
-product document is manually linked and reviewed.
+product document is manually linked and reviewed. They may still be added to
+a regimen and checked when the patient records explicit structured frequency,
+spacing, or meal-timing instructions from their current prescription.
 
 Every clinical page also includes an `official_documents` section. It reports
 `EXACT_PRODUCT_SOURCE_LINKED` only when the selected product has a reviewed
