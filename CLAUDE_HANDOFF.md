@@ -1,12 +1,12 @@
 # HILAL Rx - Complete Claude Handoff
 
-**Current as of:** 18 July 2026
+**Current as of:** 19 July 2026
 
 **Backend repository:** `saqer-am/Hilal-rx`
 
 **Frontend repository:** `saqer-am/hilal-fast-aid`
 
-**Status:** live, working hackathon demonstrator with an importable, bounded n8n delivery layer; provider credentials and production webhook URLs must still be connected in the presenter's n8n account.
+**Status:** live, working hackathon demonstrator with a published, authenticated n8n demo-delivery gateway. The judged-demo outbox is live; a real external email/SMS provider credential is intentionally not configured.
 
 This document is the current source of truth. It replaces older handoffs that described an unfinished backend, no frontend, no authentication, or fewer curated medicines.
 
@@ -463,7 +463,18 @@ Useful backend environment variables:
 
 ## 17. n8n Delivery Layer
 
-Three importable workflows are included in `n8n/`. They add delivery and orchestration, not authority. The workflow JSON, setup instructions, required Replit Secrets, and judged demo sequence are documented in `n8n/README.md`.
+The published `HILAL Rx - Automation gateway` is live in n8n Cloud, and its
+sanitized source plus three optional SMTP templates are included in `n8n/`.
+They add delivery and orchestration, not authority. The workflow source, live
+URL, required Replit Secrets and judged demo sequence are documented in
+`n8n/README.md`.
+
+The live gateway accepts all five bounded event types through one production
+webhook. It authenticates the request, validates the authority envelope,
+rejects unknown or incomplete events, requires explicit patient confirmation
+for external-pharmacy drafts, and upserts demo receipts by idempotency key into
+the `HILAL Demo Notification Outbox` Data Table. Repeated demo events therefore
+update one receipt rather than spamming duplicate messages.
 
 Included workflows:
 
@@ -495,7 +506,7 @@ n8n must never:
 - The broad NHS cache is not currently loaded on the local PC and is not stored in Git.
 - SFDA catalogue access is not configured.
 - Photo extraction is not live unless the external vision provider is configured.
-- n8n delivery is not live until the imported workflows are activated, email credentials are attached, and their production webhook URLs are configured.
+- n8n judged-demo delivery is live through the published Data Table outbox. Non-demo email/SMS delivery deliberately returns HTTP 503 until a real provider credential is attached; HILAL does not manufacture a send receipt.
 - Pharmacy Connect never sends silently. It requires consent to draft and a separate confirmation to send.
 - Nearby pharmacy data depends on OpenStreetMap completeness.
 - Real deployment still needs clinical governance, privacy impact assessment, restricted CORS, rate limiting, monitoring, encryption/key management, retention policy, and independent pharmacist signoff.

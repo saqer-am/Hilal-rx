@@ -126,17 +126,20 @@ never the clinical decision boundary.
 
 ## n8n automation
 
-Three importable workflows live in [`n8n/`](n8n/):
+The published `HILAL Rx - Automation gateway` and four importable workflow
+sources live in [`n8n/`](n8n/). The cloud gateway currently provides:
 
-- referral, review-complete and reviewed-reminder notifications;
-- non-clean Clinic Autopilot queue delivery;
-- exact-draft external-pharmacy delivery after a second patient confirmation.
+- authenticated referral, review-complete and reviewed-reminder events;
+- non-clean Clinic Autopilot queue composition;
+- exact-draft external-pharmacy handling after a second patient confirmation;
+- idempotent judged-demo delivery to a visible n8n Data Table outbox;
+- a hard `503` gate for non-demo delivery until a real provider is connected.
 
 `GET /api/automation/status` reports which providers are configured without
 exposing URLs or keys. Automation is notification-only: it cannot approve,
 reject, prescribe, relax a constraint, verify a pharmacist, or change the
-reviewed message. See [`n8n/README.md`](n8n/README.md) for import and Replit
-Secrets setup.
+reviewed message. See [`n8n/README.md`](n8n/README.md) for the published URL,
+test evidence and Replit Secrets setup.
 
 Key endpoints:
 

@@ -1,0 +1,363 @@
+{
+    "name":  "HILAL Rx - Automation gateway",
+    "nodes":  [
+                  {
+                      "id":  "0f586ae8-44ca-46c2-b1d4-239580207f63",
+                      "name":  "Receive bounded HILAL event",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       120,
+                                       300
+                                   ],
+                      "parameters":  {
+                                         "path":  "hilal-automation",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+                                                         "allowedOrigins":  ""
+                                                     },
+                                         "authentication":  "none",
+                                         "httpMethod":  "POST"
+                                     },
+                      "webhookId":  "a6590e6c-7678-4e65-8cae-29e176646739"
+                  },
+                  {
+                      "id":  "e46bca44-a1f8-44ea-9dc1-d3d907a3a1b3",
+                      "name":  "Verify envelope and compose",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       380,
+                                       300
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "const expected = \u0027Bearer REPLACE_WITH_HILAL_N8N_WEBHOOK_KEY\u0027;\nconst supplied = $json.headers?.authorization || \u0027\u0027;\nif (supplied !== expected) throw new Error(\u0027Unauthorized HILAL automation webhook\u0027);\nconst envelope = $json.body || {};\nif (envelope.schema !== \u0027hilal.automation.v1\u0027) throw new Error(\u0027Unsupported HILAL event schema\u0027);\nconst allowedEvents = new Set([\u0027HILAL_PATIENT_REFERRAL_CREATED\u0027, \u0027HILAL_PHARMACIST_REVIEW_COMPLETED\u0027, \u0027HILAL_REVIEWED_REMINDERS_READY\u0027, \u0027HILAL_CLINIC_QUEUE_READY\u0027, \u0027HILAL_EXTERNAL_PHARMACY_SEND_CONFIRMED\u0027]);\nif (!allowedEvents.has(envelope.event)) throw new Error(\u0027Unsupported HILAL automation event\u0027);\nif (!envelope.event_id || !envelope.idempotency_key || !envelope.occurred_at) throw new Error(\u0027Event identity is incomplete\u0027);\nconst authority = envelope.authority || {};\nconst authorityOk = authority.notification_only === true \u0026\u0026 authority.can_make_clinical_decision === false \u0026\u0026 authority.can_change_prescription === false;\nif (!authorityOk) throw new Error(\u0027Clinical authority boundary missing\u0027);\nconst payload = envelope.payload || {};\nconst caseId = payload.case_id || payload.handoff_id || \u0027not-supplied\u0027;\nlet recipient = \u0027demo-patient@hilal.invalid\u0027;\nlet subject = \u0027HILAL Rx update\u0027;\nlet message = \u0027\u0027;\nif (envelope.event === \u0027HILAL_PATIENT_REFERRAL_CREATED\u0027) {\n  recipient = \u0027demo-pharmacist@hilal.invalid\u0027;\n  subject = \u0027HILAL Rx review requested: \u0027 + (payload.patient?.display_name || \u0027demo patient\u0027);\n  message = [\u0027A patient requested a fasting-plan timing review.\u0027, \u0027Case: \u0027 + caseId, \u0027Fit status: \u0027 + (payload.fit_status || \u0027review required\u0027), \u0027Medicines: \u0027 + ((payload.medicine_names || []).join(\u0027, \u0027) || \u0027See case\u0027), \u0027Secure review: \u0027 + (payload.review?.url || \u0027Open the HILAL pharmacist portal\u0027), \u0027\u0027, \u0027Arithmetic summary only. A pharmacist makes every clinical decision.\u0027].join(\u0027\\\\n\u0027);\n} else if (envelope.event === \u0027HILAL_PHARMACIST_REVIEW_COMPLETED\u0027) {\n  subject = payload.notification?.subject || \u0027Your HILAL Rx review was updated\u0027;\n  message = [payload.notification?.summary || \u0027A pharmacist completed your fasting-plan review.\u0027, \u0027Case: \u0027 + caseId, \u0027Review state: \u0027 + (payload.review?.state || \u0027Open HILAL for details\u0027), payload.review?.patient_portal_url ? \u0027Open your result: \u0027 + payload.review.patient_portal_url : \u0027\u0027, \u0027\u0027, \u0027Always confirm timing changes with your pharmacist.\u0027].filter(Boolean).join(\u0027\\\\n\u0027);\n} else if (envelope.event === \u0027HILAL_REVIEWED_REMINDERS_READY\u0027) {\n  subject = \u0027Your reviewed HILAL Rx reminders are ready\u0027;\n  message = [\u0027Your reviewed timing plan is ready for reminders.\u0027, \u0027Case: \u0027 + caseId, \u0027Reminder count: \u0027 + ((payload.events || []).length), \u0027\u0027, \u0027Reminders reproduce the reviewed plan; they do not create or change a prescription.\u0027].join(\u0027\\\\n\u0027);\n} else if (envelope.event === \u0027HILAL_CLINIC_QUEUE_READY\u0027) {\n  recipient = \u0027demo-pharmacist@hilal.invalid\u0027;\n  const reviewCases = (payload.cases || []).filter((item) =\u003e item.category !== \u0027CLEAN\u0027);\n  subject = \u0027HILAL Rx morning queue: \u0027 + reviewCases.length + \u0027 case\u0027 + (reviewCases.length === 1 ? \u0027\u0027 : \u0027s\u0027) + \u0027 need review\u0027;\n  const lines = reviewCases.map((item, index) =\u003e (index + 1) + \u0027. \u0027 + (item.patient_id || item.handoff_id || \u0027Case\u0027) + \u0027 | \u0027 + (item.category || \u0027REVIEW\u0027) + \u0027 | \u0027 + (item.brief?.summary_en || item.reason || \u0027Review required\u0027));\n  message = [\u0027HILAL Clinic Autopilot ranked non-clean cases only.\u0027, \u0027\u0027, ...(lines.length ? lines : [\u0027No non-clean cases require notification.\u0027]), \u0027\u0027, \u0027This workflow cannot approve, reject, relax, prescribe, verify identity or change a dose.\u0027].join(\u0027\\\\n\u0027);\n} else if (envelope.event === \u0027HILAL_EXTERNAL_PHARMACY_SEND_CONFIRMED\u0027) {\n  if (payload.confirmed_by_patient !== true || !payload.recipient_email || !payload.subject || !payload.body) throw new Error(\u0027Patient confirmation or reviewed message fields are missing\u0027);\n  recipient = \u0027demo-pharmacy@hilal.invalid\u0027;\n  subject = payload.subject;\n  message = payload.body;\n}\nconst isDemo = envelope.demo_mode === true;\nreturn { json: { event_id: envelope.event_id, idempotency_key: envelope.idempotency_key, event: envelope.event, case_id: caseId, channel: \u0027DEMO_OUTBOX\u0027, status: isDemo ? \u0027DELIVERED_DEMO_OUTBOX\u0027 : \u0027PROVIDER_REQUIRED\u0027, occurred_at: envelope.occurred_at, processed_at: new Date().toISOString(), authority_ok: true, execution_id: $execution.id, recipient, subject, message, provider: isDemo ? \u0027N8N_DEMO_OUTBOX\u0027 : \u0027NONE\u0027, delivery_mode: isDemo ? \u0027DEMO_OUTBOX\u0027 : \u0027PROVIDER_REQUIRED\u0027 } };",
+                                         "language":  "javaScript",
+                                         "mode":  "runOnceForEachItem"
+                                     }
+                  },
+                  {
+                      "id":  "56a25c54-2a48-43fc-8c5d-719f6b8767a0",
+                      "name":  "Allow demo outbox only",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       640,
+                                       300
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "operator":  {
+                                                                                                    "operation":  "equals",
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                                   "rightValue":  "DEMO_OUTBOX",
+                                                                                   "leftValue":  "={{ $json.delivery_mode }}"
+                                                                               }
+                                                                           ],
+                                                            "options":  {
+                                                                            "version":  2,
+                                                                            "typeValidation":  "strict",
+                                                                            "leftValue":  "",
+                                                                            "caseSensitive":  true
+                                                                        },
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "9084f708-625f-4baa-b11c-4db2f9f84a25",
+                      "name":  "Upsert demo notification receipt",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       900,
+                                       180
+                                   ],
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "cachedResultName":  "HILAL Demo Notification Outbox",
+                                                             "__rl":  true,
+                                                             "value":  "DDZGp9ZuUmMOFUuc",
+                                                             "mode":  "id"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "matchingColumns":  [
+                                                                                 "idempotency_key"
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "event_id",
+                                                                            "displayName":  "event_id",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "idempotency_key",
+                                                                            "displayName":  "idempotency_key",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "event",
+                                                                            "displayName":  "event",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "case_id",
+                                                                            "displayName":  "case_id",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "channel",
+                                                                            "displayName":  "channel",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "status",
+                                                                            "displayName":  "status",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "occurred_at",
+                                                                            "displayName":  "occurred_at",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "date",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "processed_at",
+                                                                            "displayName":  "processed_at",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "date",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "authority_ok",
+                                                                            "displayName":  "authority_ok",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "boolean",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "execution_id",
+                                                                            "displayName":  "execution_id",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "recipient",
+                                                                            "displayName":  "recipient",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "subject",
+                                                                            "displayName":  "subject",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "message",
+                                                                            "displayName":  "message",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "provider",
+                                                                            "displayName":  "provider",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false
+                                                                        }
+                                                                    ],
+                                                         "value":  {
+                                                                       "event_id":  "={{ $json.event_id }}",
+                                                                       "idempotency_key":  "={{ $json.idempotency_key }}",
+                                                                       "event":  "={{ $json.event }}",
+                                                                       "case_id":  "={{ $json.case_id }}",
+                                                                       "channel":  "={{ $json.channel }}",
+                                                                       "status":  "={{ $json.status }}",
+                                                                       "occurred_at":  "={{ $json.occurred_at }}",
+                                                                       "processed_at":  "={{ $json.processed_at }}",
+                                                                       "authority_ok":  "={{ $json.authority_ok }}",
+                                                                       "execution_id":  "={{ $json.execution_id }}",
+                                                                       "recipient":  "={{ $json.recipient }}",
+                                                                       "subject":  "={{ $json.subject }}",
+                                                                       "message":  "={{ $json.message }}",
+                                                                       "provider":  "={{ $json.provider }}"
+                                                                   }
+                                                     },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyValue":  "={{ $json.idempotency_key }}",
+                                                                                "condition":  "eq",
+                                                                                "keyName":  "idempotency_key"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "resource":  "row",
+                                         "options":  {
+
+                                                     },
+                                         "operation":  "upsert"
+                                     }
+                  },
+                  {
+                      "id":  "45918aaf-a278-4b88-9607-a1825d2ea9f4",
+                      "name":  "Return demo delivery receipt",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       1160,
+                                       180
+                                   ],
+                      "parameters":  {
+                                         "responseBody":  "={{ { status: \u0027DELIVERED\u0027, provider_message_id: \u0027n8n-demo-outbox-\u0027 + $json.idempotency_key, provider: \u0027N8N_DEMO_OUTBOX\u0027, notification_only: true, clinical_authority: false } }}",
+                                         "respondWith":  "json",
+                                         "options":  {
+                                                         "responseCode":  200
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "34fc6b64-ee42-42d5-a20b-c2d5a3540656",
+                      "name":  "Refuse unconfigured real delivery",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       900,
+                                       420
+                                   ],
+                      "parameters":  {
+                                         "responseBody":  "={{ { status: \u0027PROVIDER_NOT_CONFIGURED\u0027, message: \u0027Connect an email or messaging credential before non-demo delivery.\u0027, notification_only: true, clinical_authority: false } }}",
+                                         "respondWith":  "json",
+                                         "options":  {
+                                                         "responseCode":  503
+                                                     }
+                                     }
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Receive bounded HILAL event":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Verify envelope and compose",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
+                        "Verify envelope and compose":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Allow demo outbox only",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
+                        "Allow demo outbox only":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Upsert demo notification receipt",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ],
+                                                                    [
+                                                                        {
+                                                                            "node":  "Refuse unconfigured real delivery",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Upsert demo notification receipt":  {
+                                                                 "main":  [
+                                                                              [
+                                                                                  {
+                                                                                      "node":  "Return demo delivery receipt",
+                                                                                      "type":  "main",
+                                                                                      "index":  0
+                                                                                  }
+                                                                              ]
+                                                                          ]
+                                                             }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate",
+                     "availableInMCP":  true,
+                     "timezone":  "Europe/London",
+                     "saveExecutionProgress":  false,
+                     "saveManualExecutions":  true,
+                     "saveDataErrorExecution":  "none",
+                     "saveDataSuccessExecution":  "none",
+                     "executionTimeout":  30,
+                     "callerPolicy":  "none"
+                 },
+    "meta":  {
+                 "templateCredsSetupCompleted":  true
+             },
+    "tags":  [
+
+             ]
+}
