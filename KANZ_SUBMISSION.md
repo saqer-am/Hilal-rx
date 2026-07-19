@@ -108,7 +108,7 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 | Computer vision | Claimed only unless configured and filmed | The adapter exists, but no model ran unless `HILAL_AI_EXTRACT_URL` is configured |
 | Agentic AI | Do not claim as an LLM agent | Clinic Autopilot is deterministic workflow orchestration and risk prioritisation |
 | RAG | Do not claim | Not implemented |
-| n8n automation | Built; claim live delivery only after connection is demonstrated | Three importable notification/delivery workflows, explicit authority envelope, provider receipts and idempotency |
+| n8n automation | Published demo gateway | One authenticated gateway handles five bounded events, records idempotent demo receipts, and explicitly has no clinical authority |
 
 ## 6. Current Evidence State
 
@@ -117,6 +117,8 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 - 0 pharmacist-`VERIFIED` profiles.
 - 80 manually curated exact-product clinical cards.
 - NHS dm+d cache supports large-scale UK product identity search when the generated deployment cache is present.
+- Published n8n Cloud workflow `NZTojuAvETfiGbm2` accepts five notification-only event types and writes judged-demo receipts to the HILAL Demo Notification Outbox.
+- 188 backend tests pass; strict frontend TypeScript, lint, and production builds pass.
 - Source review is not pharmacist verification.
 - The system is a hackathon demonstrator, not a production medical device or patient-instruction service.
 
@@ -129,7 +131,8 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 - [ ] Open `/evidence`, run all three scenarios, and confirm expected statuses.
 - [ ] Confirm the public medicine catalogue count before stating it in the video.
 - [ ] Decide whether a real vision provider will be configured. If not, remove all vision-AI claims.
-- [ ] Import and activate the three `n8n/` workflows, attach email credentials, configure production webhook Secrets, and film one successful execution. Otherwise describe the layer as built but not connected.
+- [ ] Add the three published gateway URLs and shared key from `.env.example` to Replit Secrets, restart the API, and confirm all three booleans at `/api/automation/status` are `true`.
+- [ ] Film one `demo_mode: true` execution arriving in the n8n Data Table. Do not claim real email/SMS delivery; the production branch intentionally returns `503` until a real provider credential is attached.
 - [ ] Record only synthetic demo patients and prescriptions.
 - [ ] Run the full backend tests and frontend build immediately before recording.
 - [ ] Capture the two screenshots from the same deployed version shown in the video.
