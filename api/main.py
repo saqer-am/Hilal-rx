@@ -473,6 +473,7 @@ def reset_demo_showcase(actor: dict = Depends(current_user)):
     scenario_specs = [
         {
             "id": "patient-handoff",
+            "patient_owner": None,
             "case_label": "Amina - fasting-risk timing check",
             "demo_story": (
                 "A patient asks whether the recorded meal-linked timings are suitable. "
@@ -507,6 +508,11 @@ def reset_demo_showcase(actor: dict = Depends(current_user)):
         },
         {
             "id": "clean-agreement",
+            "patient_owner": {
+                "id": "demo-patient-yusuf",
+                "email": "yusuf@demo.hilal.local",
+                "legal_name": "Yusuf",
+            },
             "case_label": "Yusuf - straightforward timing agreement",
             "demo_story": (
                 "A valid timetable satisfies all recorded timing constraints. "
@@ -538,6 +544,11 @@ def reset_demo_showcase(actor: dict = Depends(current_user)):
         },
         {
             "id": "bounded-authority",
+            "patient_owner": {
+                "id": "demo-patient-noor",
+                "email": "noor@demo.hilal.local",
+                "legal_name": "Noor",
+            },
             "case_label": "Noor - arithmetic constraint review",
             "demo_story": (
                 "The original illustrative constraints do not fit a nine-hour eating window. "
@@ -578,10 +589,13 @@ def reset_demo_showcase(actor: dict = Depends(current_user)):
         case_id = created["case_id"]
         CASES[case_id]["case_label"] = spec["case_label"]
         CASES[case_id]["demo_story"] = spec["demo_story"]
+        patient_actor = actor
+        if spec["patient_owner"]:
+            patient_actor = {**actor, **spec["patient_owner"]}
         referral = refer(
             case_id,
             ReferIn(patient_message=spec["patient_message"]),
-            actor,
+            patient_actor,
         )
         scenarios.append(
             {
@@ -712,6 +726,10 @@ def _review_status(case: dict) -> dict:
         state = "NOT_AGREED"
         label = "No fasting timetable agreed"
         message = "The pharmacist could not agree a safe fasting timetable for this regimen."
+    elif status == "REVIEW_WITHDRAWN":
+        state = "WITHDRAWN"
+        label = "Request withdrawn"
+        message = "You withdrew this pharmacy review request."
     else:
         state = "NOT_SENT"
         label = "Not sent"
@@ -761,6 +779,9 @@ def _conversation(case: dict) -> dict:
     messages = case.get("review", {}).get("messages", [])
     pending_message = _pending_patient_message(case)
     active = case.get("status") == "PHARMACIST_REVIEW_REQUIRED"
+    pharmacist_replied = any(
+        message.get("sender_role") == "PHARMACIST" for message in messages
+    )
     return {
         "case_id": case["case_id"],
         "messages": messages,
@@ -769,6 +790,7 @@ def _conversation(case: dict) -> dict:
             "can_send": active and pending_message is None,
             "can_edit": active and pending_message is not None,
             "can_delete": active and pending_message is not None,
+            "can_withdraw": active and not pharmacist_replied,
             "editable_message_id": (
                 pending_message.get("id") if pending_message is not None else None
             ),
@@ -884,6 +906,47 @@ def delete_patient_message(
     return _conversation(case)
 
 
+@app.delete("/api/patient/reviews/{cid}")
+def withdraw_patient_review(cid: str, actor: dict = Depends(current_user)):
+    """Withdraw an unanswered referral without destroying its audit record."""
+    if cid not in CASES:
+        raise HTTPException(404, "no such case")
+    case = CASES[cid]
+    _require_patient_case(case, actor)
+    if case.get("status") != "PHARMACIST_REVIEW_REQUIRED":
+        raise HTTPException(409, "only an active review request can be withdrawn")
+    if any(
+        message.get("sender_role") == "PHARMACIST"
+        for message in case.get("review", {}).get("messages", [])
+    ):
+        raise HTTPException(
+            409,
+            "The pharmacist has replied. Keep the case open so the clinical conversation remains complete.",
+        )
+
+    review = case["review"]
+    review_token = review.get("review_token")
+    if review_token:
+        TOKENS.pop(hashlib.sha256(review_token.encode()).hexdigest(), None)
+    withdrawn_at = datetime.now(timezone.utc).isoformat()
+    review["review_token"] = None
+    review["withdrawn_at"] = withdrawn_at
+    review["withdrawn_by_user_id"] = actor["id"]
+    case["status"] = "REVIEW_WITHDRAWN"
+    _audit(
+        case,
+        actor.get("email", actor["id"]),
+        "REVIEW_WITHDRAWN",
+        "patient withdrew the unanswered pharmacy review request",
+    )
+    return {
+        "case_id": cid,
+        "status": "WITHDRAWN",
+        "deleted": True,
+        "withdrawn_at": withdrawn_at,
+    }
+
+
 @app.get("/api/patient/reviews")
 def patient_reviews(actor: dict = Depends(current_user)):
     if actor.get("role") != "PATIENT":
@@ -894,6 +957,8 @@ def patient_reviews(actor: dict = Depends(current_user)):
         if review.get("patient_user_id") != actor.get("id"):
             continue
         if case.get("historical_demo"):
+            continue
+        if case.get("status") == "REVIEW_WITHDRAWN":
             continue
         status = _review_status(case)
         profiles = _case_profiles(case)

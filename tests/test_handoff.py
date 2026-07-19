@@ -245,6 +245,7 @@ def test_patient_has_one_editable_message_until_pharmacist_replies():
         "can_send": False,
         "can_edit": True,
         "can_delete": True,
+        "can_withdraw": True,
         "editable_message_id": pending_id,
         "waiting_for_pharmacist": True,
     }
@@ -313,6 +314,106 @@ def test_patient_review_centre_and_case_store_keep_submitted_case():
     assert reloaded["review"]["messages"][0]["text"] == "Please review this plan."
     assert reloaded["result"].feasible is True
     assert reloaded["profiles"]["metformin_500_bd"].name_en.startswith("Metformin")
+
+
+def test_patient_review_centre_is_owner_only_and_pharmacist_sees_queue():
+    owner_headers = _headers("PATIENT")
+    owner_case = _case(["metformin_500_bd"])
+    _refer_as(owner_case["case_id"], owner_headers, "Please review my timing plan.")
+
+    stranger = client.post(
+        "/api/auth/register",
+        json={
+            "email": f"review-owner-{secrets.token_hex(5)}@example.test",
+            "password": "Strong-pass-2027",
+            "role": "PATIENT",
+            "legal_name": "Second Patient",
+        },
+    )
+    assert stranger.status_code == 200, stranger.text
+    stranger_headers = {"Authorization": f"Bearer {stranger.json()['access_token']}"}
+    stranger_case = _case(["atorvastatin_20_od"])
+    _refer_as(stranger_case["case_id"], stranger_headers, "Please review this plan too.")
+
+    owner_reviews = client.get("/api/patient/reviews", headers=owner_headers)
+    stranger_reviews = client.get("/api/patient/reviews", headers=stranger_headers)
+    assert owner_reviews.status_code == 200, owner_reviews.text
+    assert stranger_reviews.status_code == 200, stranger_reviews.text
+    assert owner_case["case_id"] in {
+        item["case_id"] for item in owner_reviews.json()["reviews"]
+    }
+    assert stranger_case["case_id"] not in {
+        item["case_id"] for item in owner_reviews.json()["reviews"]
+    }
+    assert stranger_case["case_id"] in {
+        item["case_id"] for item in stranger_reviews.json()["reviews"]
+    }
+
+    dashboard = client.get("/api/pharmacist/dashboard", headers=_headers("PHARMACIST"))
+    assert dashboard.status_code == 200, dashboard.text
+    queued_ids = {item["case_id"] for item in dashboard.json()["queue"]}
+    assert {owner_case["case_id"], stranger_case["case_id"]} <= queued_ids
+
+
+def test_patient_can_withdraw_own_unanswered_review_only():
+    owner_headers = _headers("PATIENT")
+    case = _case(["metformin_500_bd"])
+    referral = _refer_as(case["case_id"], owner_headers, "Please review this request.")
+    token = referral["review_url"].split("/")[-1]
+
+    stranger = client.post(
+        "/api/auth/register",
+        json={
+            "email": f"withdraw-stranger-{secrets.token_hex(5)}@example.test",
+            "password": "Strong-pass-2027",
+            "role": "PATIENT",
+            "legal_name": "Different Patient",
+        },
+    )
+    assert stranger.status_code == 200, stranger.text
+    stranger_headers = {"Authorization": f"Bearer {stranger.json()['access_token']}"}
+    assert client.delete(
+        f"/api/patient/reviews/{case['case_id']}", headers=stranger_headers
+    ).status_code == 403
+
+    withdrawn = client.delete(
+        f"/api/patient/reviews/{case['case_id']}", headers=owner_headers
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()["status"] == "WITHDRAWN"
+    assert case["case_id"] not in {
+        item["case_id"]
+        for item in client.get("/api/patient/reviews", headers=owner_headers).json()["reviews"]
+    }
+    assert client.get(
+        f"/api/review/{token}", headers=_headers("PHARMACIST")
+    ).status_code == 403
+    assert case["case_id"] not in {
+        item["case_id"]
+        for item in client.get(
+            "/api/pharmacist/dashboard", headers=_headers("PHARMACIST")
+        ).json()["queue"]
+    }
+    assert CASE_STORE.load_all()[case["case_id"]]["status"] == "REVIEW_WITHDRAWN"
+
+
+def test_patient_cannot_withdraw_after_pharmacist_replies():
+    patient_headers = _headers("PATIENT")
+    case = _case(["metformin_500_bd"])
+    referral = _refer_as(case["case_id"], patient_headers, "Please review this request.")
+    token = referral["review_url"].split("/")[-1]
+    response = client.post(
+        f"/api/review/{token}/message",
+        headers=_headers("PHARMACIST"),
+        json={"text": "I have started reviewing your timing plan."},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["permissions"]["can_withdraw"] is False
+
+    blocked = client.delete(
+        f"/api/patient/reviews/{case['case_id']}", headers=patient_headers
+    )
+    assert blocked.status_code == 409
 
 
 def test_caselens_returns_bounded_similar_history_without_private_text(monkeypatch):
@@ -412,6 +513,11 @@ def test_demo_showcase_reset_seeds_named_repeatable_handoff(monkeypatch):
         "Noor - arithmetic constraint review",
     }
     assert all(item["message_count"] == 1 for item in queue)
+    patient_centre = client.get("/api/patient/reviews", headers=patient_headers)
+    assert patient_centre.status_code == 200, patient_centre.text
+    assert [item["case_label"] for item in patient_centre.json()["reviews"]] == [
+        "Amina - fasting-risk timing check"
+    ]
 
 
 def test_demo_showcase_reset_rejects_non_demo_accounts(monkeypatch):
