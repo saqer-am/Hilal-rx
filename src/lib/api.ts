@@ -73,8 +73,9 @@ export interface PharmacistDashboard {
     expires_at: string | null;
     medication_count: number;
     message_count: number;
+    similar_case_count: number;
   }>;
-  counts: { review_required: number; impossible: number; tight: number };
+  counts: { review_required: number; impossible: number; tight: number; case_memory: number };
   authority_rule: string;
 }
 
@@ -331,6 +332,7 @@ export interface DemoShowcase {
   patient_name: string;
   pharmacist_name: string;
   queue_id: string;
+  case_memory_count?: number;
   scenarios: DemoScenario[];
   notice: string;
 }
@@ -362,12 +364,53 @@ export interface CaseMessage {
   sender_role: "PATIENT" | "PHARMACIST";
   sender_name: string;
   text: string;
+  edited_at?: string | null;
 }
 
 export interface CaseConversation {
   case_id: string;
   messages: CaseMessage[];
   status: PatientReviewStatus;
+  permissions: {
+    can_send: boolean;
+    can_edit: boolean;
+    can_delete: boolean;
+    editable_message_id: string | null;
+    waiting_for_pharmacist: boolean;
+  };
+}
+
+export interface PatientReviewItem {
+  case_id: string;
+  case_label?: string | null;
+  fit_status: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  medicines: string[];
+  referred_at: string | null;
+  updated_at: string | null;
+  status: PatientReviewStatus;
+  conversation: CaseConversation;
+}
+
+export interface PatientReviews {
+  reviews: PatientReviewItem[];
+  counts: { total: number; under_review: number; completed: number };
+}
+
+export interface SimilarCases {
+  mode: "EVIDENCE_BOUNDED_CASE_RETRIEVAL";
+  case_id: string;
+  assistant_summary: string;
+  notice: string;
+  matches: Array<{
+    case_id: string;
+    case_label: string;
+    similarity_score: number;
+    shared_factors: string[];
+    fit_status: string;
+    recorded_outcome: string;
+    decided_at: string | null;
+    medicine_count: number;
+  }>;
 }
 
 export interface PharmacistMedication {
@@ -820,6 +863,7 @@ export const api = {
     j<PatientReviewStatus>(`/api/case/${encodeURIComponent(cid)}/review-status`),
   caseConversation: (cid: string) =>
     j<CaseConversation>(`/api/case/${encodeURIComponent(cid)}/conversation`),
+  patientReviews: () => j<PatientReviews>("/api/patient/reviews"),
   caseReviewResult: (cid: string) =>
     j<PatientReviewResult>(`/api/case/${encodeURIComponent(cid)}/review-result`),
   createCaseReminders: (cid: string) =>
@@ -832,7 +876,19 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ text }),
     }),
+  editPatientMessage: (cid: string, messageId: string, text: string) =>
+    j<CaseConversation>(
+      `/api/case/${encodeURIComponent(cid)}/conversation/${encodeURIComponent(messageId)}`,
+      { method: "PUT", body: JSON.stringify({ text }) },
+    ),
+  deletePatientMessage: (cid: string, messageId: string) =>
+    j<CaseConversation>(
+      `/api/case/${encodeURIComponent(cid)}/conversation/${encodeURIComponent(messageId)}`,
+      { method: "DELETE" },
+    ),
   reviewCase: (token: string) => j<PharmacistReview>(`/api/review/${encodeURIComponent(token)}`),
+  similarCases: (token: string) =>
+    j<SimilarCases>(`/api/review/${encodeURIComponent(token)}/similar-cases`),
   sendPharmacistMessage: (token: string, text: string) =>
     j<CaseConversation>(`/api/review/${encodeURIComponent(token)}/message`, {
       method: "POST",

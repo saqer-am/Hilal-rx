@@ -1486,6 +1486,7 @@ function PatientReviewTracker({
   const state = review.data?.state ?? "WAITING";
   const opened = ["OPENED", "APPROVED", "CHANGES_REQUESTED", "NOT_AGREED"].includes(state);
   const completed = ["APPROVED", "CHANGES_REQUESTED", "NOT_AGREED"].includes(state);
+  const messagePermissions = conversation.data?.permissions;
   const reviewedResult = useQuery({
     queryKey: ["patient-reviewed-result", caseId],
     queryFn: () => api.caseReviewResult(caseId),
@@ -1612,7 +1613,7 @@ function PatientReviewTracker({
           </p>
         )}
 
-        {!completed && state !== "EXPIRED" && (
+        {!completed && state !== "EXPIRED" && messagePermissions?.can_send && (
           <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
               <label htmlFor={`patient-case-message-${caseId}`} className="sr-only">
@@ -1636,6 +1637,16 @@ function PatientReviewTracker({
             >
               {sendMessage.isPending ? <Clock3 className="animate-spin" /> : <Send />}
               Send
+            </Button>
+          </div>
+        )}
+        {!completed && messagePermissions?.waiting_for_pharmacist && (
+          <div className="mt-4 flex flex-col gap-3 rounded-md bg-secondary/55 px-3 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <p className="leading-6 text-muted-foreground">
+              Your message is waiting. You can edit or delete it until the pharmacist replies.
+            </p>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/intelligence">Manage case</Link>
             </Button>
           </div>
         )}

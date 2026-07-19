@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpenCheck,
+  BrainCircuit,
   Building2,
   CalendarClock,
   Check,
@@ -311,7 +312,7 @@ function VerifiedPortal() {
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 divide-x divide-white/10">
+          <div className="grid grid-cols-3 divide-x divide-white/10">
             <DarkMetric
               label="Morning queue"
               value={String(dashboard.data?.counts.review_required ?? 0)}
@@ -320,6 +321,10 @@ function VerifiedPortal() {
               label="Prescription review"
               value={String(dashboard.data?.counts.impossible ?? 0)}
               danger
+            />
+            <DarkMetric
+              label="Case memory"
+              value={String(dashboard.data?.counts.case_memory ?? 0)}
             />
           </div>
         </div>
@@ -385,6 +390,7 @@ function VerifiedPortal() {
         <TabsContent value="overview" className="space-y-5">
           <PortalOverview
             assigned={dashboard.data?.queue.length ?? 0}
+            caseMemory={dashboard.data?.counts.case_memory ?? 0}
             notificationReady={
               intelligence.data?.clinic_autopilot.notification_provider_configured ?? false
             }
@@ -456,9 +462,11 @@ function PortalTab({
 
 function PortalOverview({
   assigned,
+  caseMemory,
   notificationReady,
 }: {
   assigned: number;
+  caseMemory: number;
   notificationReady: boolean;
 }) {
   const items = [
@@ -468,6 +476,13 @@ function PortalOverview({
       value: String(assigned),
       body: assigned === 0 ? "No live cases are waiting." : "Prioritised by clinical urgency.",
       tone: "primary",
+    },
+    {
+      icon: BrainCircuit,
+      title: "CaseLens memory",
+      value: String(caseMemory),
+      body: "Completed reviews available for bounded similarity recall.",
+      tone: "cyan",
     },
     {
       icon: Database,
@@ -487,7 +502,7 @@ function PortalOverview({
     },
   ];
   return (
-    <section className="grid gap-3 md:grid-cols-3" aria-label="Portal readiness">
+    <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" aria-label="Portal readiness">
       {items.map(({ icon: Icon, title, value, body, tone }) => (
         <div key={title} className="instrument-panel rounded-lg p-5">
           <div className="flex items-start justify-between gap-3">
@@ -524,6 +539,7 @@ function LiveReviewInbox({
     expires_at: string | null;
     medication_count: number;
     message_count: number;
+    similar_case_count: number;
   }>;
   loading: boolean;
 }) {
@@ -565,6 +581,11 @@ function LiveReviewInbox({
                   <span className="rounded-full bg-warn/10 px-2 py-1 text-xs font-semibold text-warn">
                     {plainPortalStatus(item.fit_status)}
                   </span>
+                  {item.similar_case_count > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-cyan/10 px-2 py-1 text-xs font-semibold text-cyan">
+                      <BrainCircuit className="h-3.5 w-3.5" /> {item.similar_case_count} similar
+                    </span>
+                  )}
                 </div>
                 {item.demo_story && (
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/75">

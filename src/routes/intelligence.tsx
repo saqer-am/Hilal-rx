@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -10,16 +10,21 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileText,
+  Clock3,
   Loader2,
+  MessageSquareText,
+  Pencil,
   Plane,
   RotateCcw,
   ScanLine,
   ShieldCheck,
+  Trash2,
   Users,
   XCircle,
 } from "lucide-react";
 
 import { api, type ClinicPatientBody, type ClinicQueueItem, type MirrorManifest } from "@/lib/api";
+import { useAuth } from "@/auth-store";
 import { useApp } from "@/store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -105,6 +110,8 @@ function IntelligenceWorkspace() {
         </div>
       </header>
 
+      <PatientCaseCentre />
+
       <Tabs defaultValue="mirror" className="space-y-5">
         <TabsList className="instrument-panel grid h-auto w-full min-w-0 grid-cols-3 overflow-hidden rounded-lg bg-card p-1.5">
           <TabsTrigger value="mirror" className="min-h-12 min-w-0 gap-1 px-1 sm:gap-2">
@@ -136,6 +143,283 @@ function IntelligenceWorkspace() {
       </Tabs>
       <NearbyPharmacies />
     </div>
+  );
+}
+
+function PatientCaseCentre() {
+  const user = useAuth((state) => state.user);
+  const client = useQueryClient();
+  const patient = user?.role === "PATIENT";
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  const reviews = useQuery({
+    queryKey: ["patient-reviews", user?.id],
+    queryFn: api.patientReviews,
+    enabled: patient,
+    refetchInterval: 10_000,
+    retry: false,
+  });
+  const messageAction = useMutation({
+    mutationFn: async (action: {
+      caseId: string;
+      kind: "send" | "edit" | "delete";
+      messageId?: string;
+      text?: string;
+    }) => {
+      if (action.kind === "send") {
+        return api.sendPatientMessage(action.caseId, action.text?.trim() ?? "");
+      }
+      if (action.kind === "edit") {
+        return api.editPatientMessage(
+          action.caseId,
+          action.messageId ?? "",
+          action.text?.trim() ?? "",
+        );
+      }
+      return api.deletePatientMessage(action.caseId, action.messageId ?? "");
+    },
+    onSuccess: (_, action) => {
+      setDrafts((current) => ({ ...current, [action.caseId]: "" }));
+      setEditing(null);
+      void client.invalidateQueries({ queryKey: ["patient-reviews"] });
+      void client.invalidateQueries({ queryKey: ["patient-case-conversation", action.caseId] });
+    },
+  });
+
+  return (
+    <section aria-labelledby="case-centre-title" className="space-y-4">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="mono flex items-center gap-2 text-[9px] uppercase text-primary">
+            <span className="h-px w-7 bg-primary" /> Pharmacy connection
+          </div>
+          <h2 id="case-centre-title" className="mt-2 text-xl font-bold sm:text-2xl">
+            Cases under review
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            Follow your pharmacy handoffs and keep each conversation focused.
+          </p>
+        </div>
+        {patient && reviews.data && (
+          <div className="grid grid-cols-3 gap-4 rounded-md bg-secondary/60 px-4 py-3 sm:min-w-72">
+            <Stat label="All" value={String(reviews.data.counts.total)} />
+            <Stat label="Waiting" value={String(reviews.data.counts.under_review)} tone="warn" />
+            <Stat label="Done" value={String(reviews.data.counts.completed)} tone="good" />
+          </div>
+        )}
+      </div>
+
+      {!patient ? (
+        <div className="grid gap-4 rounded-lg border border-border bg-card p-5 shadow-sm sm:grid-cols-[auto_1fr_auto] sm:items-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <MessageSquareText className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="font-semibold">Sign in only when you want to contact a pharmacy</h3>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              Fasting checks do not need an account. A patient account keeps submitted cases and
+              private replies together.
+            </p>
+          </div>
+          <Button asChild variant="outline">
+            <Link to="/login">
+              Patient sign in <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      ) : reviews.isPending ? (
+        <div className="flex min-h-32 items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading your cases
+        </div>
+      ) : reviews.error ? (
+        <div className="rounded-md border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+          Your cases could not be loaded. Check the connection and try again.
+        </div>
+      ) : reviews.data?.reviews.length ? (
+        <div className="grid gap-4 xl:grid-cols-2">
+          {reviews.data.reviews.map((item) => {
+            const permissions = item.conversation.permissions;
+            const pending = item.conversation.messages.find(
+              (message) => message.id === permissions.editable_message_id,
+            );
+            const latestPharmacist = [...item.conversation.messages]
+              .reverse()
+              .find((message) => message.sender_role === "PHARMACIST");
+            const isEditing = editing === item.case_id;
+            const draft = drafts[item.case_id] ?? (isEditing ? (pending?.text ?? "") : "");
+            const active = ["WAITING", "OPENED"].includes(item.status.state);
+            return (
+              <article
+                key={item.case_id}
+                className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-border bg-secondary/35 p-4 sm:p-5">
+                  <div className="min-w-0">
+                    <div className="mono text-[9px] uppercase text-muted-foreground">
+                      Case {item.case_id}
+                    </div>
+                    <h3 className="mt-1 truncate font-semibold">
+                      {item.case_label || item.medicines.join(" + ") || "Pharmacy timing review"}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                      {item.medicines.join(" · ")}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold",
+                      item.status.state === "APPROVED"
+                        ? "bg-[color:var(--verified)]/12 text-[color:var(--verified)]"
+                        : active
+                          ? "bg-[color:var(--warn)]/12 text-[color:var(--warn)]"
+                          : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {item.status.label}
+                  </span>
+                </div>
+
+                <div className="space-y-4 p-4 sm:p-5">
+                  <div className="flex gap-3 text-sm leading-6">
+                    <Clock3 className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                    <div>
+                      <p className="font-medium">{item.status.message}</p>
+                      {item.status.reviewer && (
+                        <p className="text-xs text-muted-foreground">
+                          Reviewed by {item.status.reviewer}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {latestPharmacist && (
+                    <div className="rounded-md border-s-2 border-primary bg-primary/5 px-3 py-3">
+                      <div className="text-[10px] font-semibold uppercase text-primary">
+                        Latest pharmacy reply
+                      </div>
+                      <p className="mt-1 text-sm leading-6">{latestPharmacist.text}</p>
+                    </div>
+                  )}
+
+                  {pending && !isEditing && (
+                    <div className="rounded-md bg-secondary/55 p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[10px] font-semibold uppercase text-muted-foreground">
+                          Your message · waiting for reply
+                        </span>
+                        <div className="flex gap-1">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            title="Edit unanswered message"
+                            onClick={() => {
+                              setEditing(item.case_id);
+                              setDrafts((current) => ({
+                                ...current,
+                                [item.case_id]: pending.text,
+                              }));
+                            }}
+                          >
+                            <Pencil />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            title="Delete unanswered message"
+                            disabled={messageAction.isPending}
+                            onClick={() =>
+                              messageAction.mutate({
+                                caseId: item.case_id,
+                                kind: "delete",
+                                messageId: pending.id,
+                              })
+                            }
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6">{pending.text}</p>
+                      {pending.edited_at && (
+                        <span className="text-[10px] text-muted-foreground">Edited</span>
+                      )}
+                    </div>
+                  )}
+
+                  {(permissions.can_send || isEditing) && (
+                    <div className="space-y-2">
+                      <Textarea
+                        value={draft}
+                        onChange={(event) =>
+                          setDrafts((current) => ({
+                            ...current,
+                            [item.case_id]: event.target.value,
+                          }))
+                        }
+                        rows={2}
+                        maxLength={1000}
+                        className="resize-none bg-background"
+                        placeholder={
+                          isEditing
+                            ? "Update your message before the pharmacist replies."
+                            : "Add one clear question or practical detail."
+                        }
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-muted-foreground">
+                          One message at a time. You can edit or delete it until the pharmacist
+                          replies.
+                        </p>
+                        <div className="flex gap-2">
+                          {isEditing && (
+                            <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
+                              Cancel
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            disabled={!draft.trim() || messageAction.isPending}
+                            onClick={() =>
+                              messageAction.mutate({
+                                caseId: item.case_id,
+                                kind: isEditing ? "edit" : "send",
+                                messageId: pending?.id,
+                                text: draft,
+                              })
+                            }
+                          >
+                            {messageAction.isPending ? (
+                              <Loader2 className="animate-spin" />
+                            ) : (
+                              <MessageSquareText />
+                            )}
+                            {isEditing ? "Save message" : "Send message"}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {messageAction.error && (
+                    <p className="text-xs text-destructive">{errorText(messageAction.error)}</p>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="rounded-lg border border-dashed border-border bg-card/45 px-5 py-8 text-center">
+          <CheckCircle2 className="mx-auto h-7 w-7 text-primary" />
+          <h3 className="mt-3 font-semibold">No pharmacy cases yet</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Run a fasting check and choose Send to pharmacy when you need professional review.
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 

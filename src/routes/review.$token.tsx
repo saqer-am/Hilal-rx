@@ -4,12 +4,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  BrainCircuit,
   Check,
   CheckCircle2,
   ClipboardCheck,
   Clock3,
   Loader2,
   MessageSquareText,
+  History,
   RotateCcw,
   Send,
   ShieldCheck,
@@ -17,7 +19,12 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/auth-store";
-import { api, type PharmacistMedication, type PharmacistReview } from "@/lib/api";
+import {
+  api,
+  type PharmacistMedication,
+  type PharmacistReview,
+  type SimilarCases,
+} from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,6 +60,12 @@ function PharmacistCaseReview() {
   const review = useQuery({
     queryKey: ["pharmacist-review", token],
     queryFn: () => api.reviewCase(token),
+    enabled: allowed,
+    retry: false,
+  });
+  const similarCases = useQuery({
+    queryKey: ["similar-reviewed-cases", token],
+    queryFn: () => api.similarCases(token),
     enabled: allowed,
     retry: false,
   });
@@ -184,6 +197,8 @@ function PharmacistCaseReview() {
           </div>
         </div>
       </header>
+
+      <CaseLensPanel data={similarCases.data} loading={similarCases.isPending} />
 
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
         <div className="space-y-5">
@@ -421,6 +436,71 @@ function PharmacistCaseReview() {
         <ClinicalAuthorityTools token={token} data={data} onUpdated={authorityUpdated} />
       )}
     </div>
+  );
+}
+
+function CaseLensPanel({ data, loading }: { data?: SimilarCases; loading: boolean }) {
+  return (
+    <section className="overflow-hidden rounded-lg border border-cyan/25 bg-ink text-white">
+      <div className="grid lg:grid-cols-[0.72fr_1.28fr]">
+        <div className="border-b border-white/10 p-5 lg:border-b-0 lg:border-e lg:p-6">
+          <div className="mono flex items-center gap-2 text-[9px] uppercase text-cyan">
+            <BrainCircuit className="h-4 w-4" /> CaseLens assistant
+          </div>
+          <h2 className="mt-3 text-xl font-bold">Recall relevant reviewed cases</h2>
+          <p className="mt-2 text-sm leading-6 text-white/60">
+            Evidence-bounded retrieval compares medicines, binding rules, fit outcome and fasting
+            window. It never copies a previous decision.
+          </p>
+          <div className="mono mt-4 inline-flex rounded-md bg-cyan/10 px-2 py-1 text-[9px] uppercase text-cyan">
+            {data?.mode.replaceAll("_", " ") ?? "Loading case memory"}
+          </div>
+        </div>
+
+        <div className="p-5 lg:p-6">
+          {loading ? (
+            <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-white/55">
+              <Loader2 className="h-4 w-4 animate-spin text-cyan" /> Searching this pharmacy's case
+              memory
+            </div>
+          ) : data?.matches.length ? (
+            <div className="grid gap-3 xl:grid-cols-3">
+              {data.matches.map((match) => (
+                <article
+                  key={match.case_id}
+                  className="rounded-md border border-white/10 bg-white/5 p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="mono text-[9px] uppercase text-cyan">Previous review</span>
+                    <span className="mono rounded-sm bg-white/10 px-2 py-1 text-[9px] text-white/70">
+                      {match.similarity_score}% match
+                    </span>
+                  </div>
+                  <h3 className="mt-3 text-sm font-semibold">{match.case_label}</h3>
+                  <p className="mt-2 text-xs font-medium leading-5 text-cyan">
+                    {match.recorded_outcome}
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {match.shared_factors.slice(0, 3).map((factor) => (
+                      <li key={factor} className="flex gap-2 text-xs leading-5 text-white/58">
+                        <History className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan" /> {factor}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="flex min-h-28 items-center gap-3 rounded-md border border-dashed border-white/15 px-4 text-sm text-white/55">
+              <History className="h-5 w-5 text-cyan" />
+              No sufficiently similar completed review is available yet. Assess this case from its
+              own prescription facts and arithmetic.
+            </div>
+          )}
+          {data && <p className="mt-4 text-xs leading-5 text-white/45">{data.notice}</p>}
+        </div>
+      </div>
+    </section>
   );
 }
 
