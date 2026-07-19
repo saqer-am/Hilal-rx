@@ -91,7 +91,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1">
-          {user?.demo_account && navLink("/showcase", "Live demo room", Presentation)}
+          {user?.demo_account && navLink("/showcase", "Demos", Presentation)}
           <PwaInstallButton />
           <button
             onClick={() => setLang(lang === "en" ? "ar" : "en")}
