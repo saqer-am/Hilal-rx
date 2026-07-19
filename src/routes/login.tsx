@@ -64,14 +64,7 @@ function LoginPage() {
     mutationFn: (demoRole: "PATIENT" | "PHARMACIST") => api.demoSession(demoRole),
     onSuccess: enter,
   });
-  const presenter = useMutation({
-    mutationFn: () => api.demoSession("PATIENT"),
-    onSuccess: (session) => {
-      setSession(session);
-      void navigate({ to: "/showcase" });
-    },
-  });
-  const error = login.error || register.error || demo.error || presenter.error;
+  const error = login.error || register.error || demo.error;
   const scrollToAccountAccess = () =>
     document.getElementById("account-access")?.scrollIntoView({ behavior: "smooth" });
 
@@ -144,12 +137,10 @@ function LoginPage() {
           <div className="mt-6 flex flex-wrap gap-2">
             <Button
               className="bg-cyan text-ink hover:bg-cyan/90"
-              disabled={checkingDemo || !demoAvailable || presenter.isPending}
-              onClick={() => presenter.mutate()}
+              disabled={checkingDemo || !demoAvailable || demo.isPending}
+              onClick={() => demo.mutate("PHARMACIST")}
             >
-              {(checkingDemo || presenter.isPending) && (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              )}
+              {(checkingDemo || demo.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}
               Pharmacist portal demo <ArrowRight className="h-4 w-4" />
             </Button>
             <Button

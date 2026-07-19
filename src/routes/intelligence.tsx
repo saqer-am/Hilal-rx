@@ -32,6 +32,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { JourneyTwinPanel, LiveRescuePanel } from "@/components/intelligence/advanced-panels";
 import { NearbyPharmacies } from "@/components/NearbyPharmacies";
 import {
@@ -162,7 +173,7 @@ function PatientCaseCentre() {
   const messageAction = useMutation({
     mutationFn: async (action: {
       caseId: string;
-      kind: "send" | "edit" | "delete";
+      kind: "send" | "edit" | "delete" | "withdraw";
       messageId?: string;
       text?: string;
     }) => {
@@ -176,6 +187,9 @@ function PatientCaseCentre() {
           action.text?.trim() ?? "",
         );
       }
+      if (action.kind === "withdraw") {
+        return api.withdrawPatientReview(action.caseId);
+      }
       return api.deletePatientMessage(action.caseId, action.messageId ?? "");
     },
     onSuccess: (_, action) => {
@@ -188,25 +202,18 @@ function PatientCaseCentre() {
 
   return (
     <section aria-labelledby="case-centre-title" className="space-y-4">
-      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="border-b border-border pb-4">
         <div>
           <div className="mono flex items-center gap-2 text-[9px] uppercase text-primary">
             <span className="h-px w-7 bg-primary" /> Pharmacy connection
           </div>
           <h2 id="case-centre-title" className="mt-2 text-xl font-bold sm:text-2xl">
-            Cases under review
+            Your pharmacy review
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Follow your pharmacy handoffs and keep each conversation focused.
+            Only reviews linked to your signed-in patient account appear here.
           </p>
         </div>
-        {patient && reviews.data && (
-          <div className="grid grid-cols-3 gap-4 rounded-md bg-secondary/60 px-4 py-3 sm:min-w-72">
-            <Stat label="All" value={String(reviews.data.counts.total)} />
-            <Stat label="Waiting" value={String(reviews.data.counts.under_review)} tone="warn" />
-            <Stat label="Done" value={String(reviews.data.counts.completed)} tone="good" />
-          </div>
-        )}
       </div>
 
       {!patient ? (
@@ -236,7 +243,7 @@ function PatientCaseCentre() {
           Your cases could not be loaded. Check the connection and try again.
         </div>
       ) : reviews.data?.reviews.length ? (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="mx-auto max-w-4xl space-y-4">
           {reviews.data.reviews.map((item) => {
             const permissions = item.conversation.permissions;
             const pending = item.conversation.messages.find(
@@ -253,21 +260,19 @@ function PatientCaseCentre() {
                 key={item.case_id}
                 className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
               >
-                <div className="flex items-start justify-between gap-3 border-b border-border bg-secondary/35 p-4 sm:p-5">
+                <div className="flex flex-col gap-3 border-b border-border bg-secondary/35 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                   <div className="min-w-0">
                     <div className="mono text-[9px] uppercase text-muted-foreground">
                       Case {item.case_id}
                     </div>
-                    <h3 className="mt-1 truncate font-semibold">
-                      {item.case_label || item.medicines.join(" + ") || "Pharmacy timing review"}
-                    </h3>
+                    <h3 className="mt-1 font-semibold">Your timing review</h3>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
                       {item.medicines.join(" · ")}
                     </p>
                   </div>
                   <span
                     className={cn(
-                      "shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold",
+                      "w-fit shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold",
                       item.status.state === "APPROVED"
                         ? "bg-[color:var(--verified)]/12 text-[color:var(--verified)]"
                         : active
@@ -303,16 +308,15 @@ function PatientCaseCentre() {
 
                   {pending && !isEditing && (
                     <div className="rounded-md bg-secondary/55 p-3">
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <span className="text-[10px] font-semibold uppercase text-muted-foreground">
-                          Your message · waiting for reply
+                          Your request - waiting for reply
                         </span>
-                        <div className="flex gap-1">
+                        {permissions.can_edit && (
                           <Button
                             type="button"
-                            size="icon"
-                            variant="ghost"
-                            title="Edit unanswered message"
+                            size="sm"
+                            variant="outline"
                             onClick={() => {
                               setEditing(item.case_id);
                               setDrafts((current) => ({
@@ -321,25 +325,9 @@ function PatientCaseCentre() {
                               }));
                             }}
                           >
-                            <Pencil />
+                            <Pencil /> Edit request
                           </Button>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            title="Delete unanswered message"
-                            disabled={messageAction.isPending}
-                            onClick={() =>
-                              messageAction.mutate({
-                                caseId: item.case_id,
-                                kind: "delete",
-                                messageId: pending.id,
-                              })
-                            }
-                          >
-                            <Trash2 />
-                          </Button>
-                        </div>
+                        )}
                       </div>
                       <p className="mt-1 whitespace-pre-wrap text-sm leading-6">{pending.text}</p>
                       {pending.edited_at && (
@@ -350,7 +338,11 @@ function PatientCaseCentre() {
 
                   {(permissions.can_send || isEditing) && (
                     <div className="space-y-2">
+                      <Label htmlFor={`patient-request-${item.case_id}`}>
+                        {isEditing ? "Edit your request" : "Message your pharmacist"}
+                      </Label>
                       <Textarea
+                        id={`patient-request-${item.case_id}`}
                         value={draft}
                         onChange={(event) =>
                           setDrafts((current) => ({
@@ -358,19 +350,18 @@ function PatientCaseCentre() {
                             [item.case_id]: event.target.value,
                           }))
                         }
-                        rows={2}
+                        rows={3}
                         maxLength={1000}
-                        className="resize-none bg-background"
+                        className="resize-none bg-background text-base"
                         placeholder={
                           isEditing
-                            ? "Update your message before the pharmacist replies."
+                            ? "Update your request before the pharmacist replies."
                             : "Add one clear question or practical detail."
                         }
                       />
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs text-muted-foreground">
-                          One message at a time. You can edit or delete it until the pharmacist
-                          replies.
+                      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-xs leading-5 text-muted-foreground">
+                          One message at a time. You can edit it until the pharmacist replies.
                         </p>
                         <div className="flex gap-2">
                           {isEditing && (
@@ -395,15 +386,52 @@ function PatientCaseCentre() {
                             ) : (
                               <MessageSquareText />
                             )}
-                            {isEditing ? "Save message" : "Send message"}
+                            {isEditing ? "Save request" : "Send message"}
                           </Button>
                         </div>
                       </div>
                     </div>
                   )}
 
+                  {permissions.can_withdraw && (
+                    <div className="flex justify-end border-t border-border pt-3">
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button type="button" variant="ghost" className="text-destructive">
+                            <Trash2 /> Withdraw request
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="max-w-md">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Withdraw this pharmacy request?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              It will leave the pharmacist queue. Your timing calculation remains in
+                              HILAL, and the withdrawal remains in the private audit record.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Keep request</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={() =>
+                                messageAction.mutate({
+                                  caseId: item.case_id,
+                                  kind: "withdraw",
+                                })
+                              }
+                            >
+                              Withdraw request
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  )}
+
                   {messageAction.error && (
-                    <p className="text-xs text-destructive">{errorText(messageAction.error)}</p>
+                    <p className="text-sm text-destructive" role="alert">
+                      {errorText(messageAction.error)}
+                    </p>
                   )}
                 </div>
               </article>

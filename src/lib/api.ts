@@ -345,7 +345,14 @@ export interface ReminderRelease {
 export interface PatientReviewStatus {
   case_id: string;
   state:
-    "NOT_SENT" | "WAITING" | "OPENED" | "APPROVED" | "CHANGES_REQUESTED" | "NOT_AGREED" | "EXPIRED";
+    | "NOT_SENT"
+    | "WAITING"
+    | "OPENED"
+    | "APPROVED"
+    | "CHANGES_REQUESTED"
+    | "NOT_AGREED"
+    | "EXPIRED"
+    | "WITHDRAWN";
   label: string;
   message: string;
   referred_at: string | null;
@@ -375,6 +382,7 @@ export interface CaseConversation {
     can_send: boolean;
     can_edit: boolean;
     can_delete: boolean;
+    can_withdraw: boolean;
     editable_message_id: string | null;
     waiting_for_pharmacist: boolean;
   };
@@ -394,6 +402,13 @@ export interface PatientReviewItem {
 export interface PatientReviews {
   reviews: PatientReviewItem[];
   counts: { total: number; under_review: number; completed: number };
+}
+
+export interface WithdrawnPatientReview {
+  case_id: string;
+  status: "WITHDRAWN";
+  deleted: true;
+  withdrawn_at: string;
 }
 
 export interface SimilarCases {
@@ -874,6 +889,10 @@ export const api = {
   caseConversation: (cid: string) =>
     j<CaseConversation>(`/api/case/${encodeURIComponent(cid)}/conversation`),
   patientReviews: () => j<PatientReviews>("/api/patient/reviews"),
+  withdrawPatientReview: (cid: string) =>
+    j<WithdrawnPatientReview>(`/api/patient/reviews/${encodeURIComponent(cid)}`, {
+      method: "DELETE",
+    }),
   caseReviewResult: (cid: string) =>
     j<PatientReviewResult>(`/api/case/${encodeURIComponent(cid)}/review-result`),
   createCaseReminders: (cid: string) =>
