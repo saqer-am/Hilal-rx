@@ -580,6 +580,16 @@ export interface PharmacyOutreachResponse {
   notice: string;
 }
 
+export interface PharmacyOutreachSendResponse {
+  status: "SENT";
+  handoff_id: string;
+  case_id: string;
+  recipient: string;
+  sent_at: string;
+  provider_message_id: string | null;
+  idempotent: boolean;
+}
+
 export interface IntelligenceStatus {
   rx_mirror: {
     typed_compiler_ready: boolean;
@@ -922,6 +932,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  pharmacyOutreachSend: (handoffId: string) =>
+    j<PharmacyOutreachSendResponse>(
+      `/api/pharmacy-outreach/${encodeURIComponent(handoffId)}/send`,
+      {
+        method: "POST",
+        body: JSON.stringify({ confirm_send: true }),
+      },
+    ),
   intelligenceStatus: () => j<IntelligenceStatus>("/api/intelligence/status"),
   mirrorCompile: (text: string, source_type = "typed_text") =>
     j<MirrorManifest>("/api/intelligence/mirror/compile", {

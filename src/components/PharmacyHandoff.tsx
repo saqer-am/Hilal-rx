@@ -6,6 +6,7 @@ import {
   ClipboardCopy,
   ExternalLink,
   FileCheck2,
+  Loader2,
   LogIn,
   Mail,
   Send,
@@ -33,6 +34,7 @@ export function PharmacyHandoff({
   const [patientNote, setPatientNote] = useState("");
   const [consented, setConsented] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [confirmedForDelivery, setConfirmedForDelivery] = useState(false);
 
   useEffect(() => {
     if (!selectedPharmacy) return;
@@ -50,7 +52,14 @@ export function PharmacyHandoff({
         patient_note: patientNote.trim(),
         consent_to_share: consented,
       }),
-    onSuccess: () => setCopied(false),
+    onSuccess: () => {
+      setCopied(false);
+      setConfirmedForDelivery(false);
+    },
+  });
+
+  const delivery = useMutation({
+    mutationFn: () => api.pharmacyOutreachSend(draft.data!.handoff_id),
   });
 
   const copyDraft = async () => {
@@ -192,7 +201,10 @@ export function PharmacyHandoff({
           <div className="grid gap-4 border-b border-border pb-5 sm:grid-cols-3">
             <SummaryFact label="Recipient" value={draft.data.recipient} />
             <SummaryFact label="Result included" value={friendlyFit(draft.data.fit_status)} />
-            <SummaryFact label="Delivery" value="Not sent yet" />
+            <SummaryFact
+              label="Delivery"
+              value={delivery.data ? "Sent to pharmacy" : "Not sent yet"}
+            />
           </div>
           <div className="overflow-hidden rounded-md border border-border bg-background">
             <div className="border-b border-border bg-muted/35 px-4 py-3">
@@ -209,21 +221,68 @@ export function PharmacyHandoff({
               <h3 className="text-sm font-semibold">Privacy-minimal by construction</h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 No diagnosis, full medical record, password, or HILAL review token is included. The
-                email has not been sent.
+                {delivery.data
+                  ? " The reviewed email was sent through the configured n8n workflow."
+                  : " The email has not been sent."}
               </p>
             </div>
           </div>
+          {draft.data.automation.n8n_provider_configured && !delivery.data && (
+            <div className="space-y-3 rounded-md border border-cyan/30 bg-cyan/5 p-4">
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">
+                <input
+                  type="checkbox"
+                  checked={confirmedForDelivery}
+                  onChange={(event) => setConfirmedForDelivery(event.target.checked)}
+                  className="mt-1 h-4 w-4 accent-[color:var(--cyan)]"
+                />
+                <span>
+                  I reviewed the recipient, subject and complete message above. Send this exact
+                  version to the pharmacy now.
+                </span>
+              </label>
+              <Button
+                type="button"
+                disabled={!confirmedForDelivery || delivery.isPending}
+                onClick={() => delivery.mutate()}
+              >
+                {delivery.isPending ? <Loader2 className="animate-spin" /> : <Send />}
+                {delivery.isPending ? "Sending through n8n" : "Confirm and send to pharmacy"}
+              </Button>
+              {delivery.error && (
+                <p className="text-sm text-destructive">{(delivery.error as Error).message}</p>
+              )}
+            </div>
+          )}
+          {delivery.data && (
+            <div className="flex items-start gap-3 rounded-md border border-[color:var(--verified)]/30 bg-[color:var(--verified)]/8 p-4">
+              <Check className="mt-0.5 h-5 w-5 text-[color:var(--verified)]" />
+              <div>
+                <h3 className="font-semibold">Delivered to the pharmacy</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Sent at {new Date(delivery.data.sent_at).toLocaleString()}. The delivery receipt
+                  is recorded in the HILAL audit trail.
+                </p>
+              </div>
+            </div>
+          )}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                draft.reset();
-                setCopied(false);
-              }}
-            >
-              Edit details
-            </Button>
+            {!delivery.data ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  draft.reset();
+                  delivery.reset();
+                  setCopied(false);
+                  setConfirmedForDelivery(false);
+                }}
+              >
+                Edit details
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">Sent content is locked.</span>
+            )}
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button type="button" variant="outline" onClick={() => void copyDraft()}>
                 {copied ? <Check /> : <ClipboardCopy />}
@@ -237,8 +296,9 @@ export function PharmacyHandoff({
             </div>
           </div>
           <p className="text-xs leading-5 text-muted-foreground">
-            Automation-ready: the same bounded payload can be passed to n8n later, but only after an
-            explicit patient confirmation step.
+            {draft.data.automation.n8n_provider_configured
+              ? "n8n can deliver this exact reviewed draft only after the confirmation above. It cannot alter the content or decide the case."
+              : "Direct automation is not configured on this server. Copy the email or open it in your email app instead."}
           </p>
         </div>
       )}
