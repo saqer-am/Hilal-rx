@@ -86,7 +86,9 @@ compiles a standalone review email from the
 recorded medicine names, fasting window and real solver result. It uses a
 bounded deterministic template, excludes diagnosis and review credentials,
 records an audit event, and leaves sending under patient control. The same
-payload is ready for a later patient-confirmed n8n delivery workflow.
+payload can be delivered through the included n8n workflow only after the
+patient reviews it and gives a second explicit confirmation. HILAL records the
+provider receipt and prevents duplicate sends.
 
 ## Provenance tiers
 
@@ -121,6 +123,20 @@ never the clinical decision boundary.
 4. **Journey Twin** converts confirmed local itinerary and dose clocks to UTC,
    exposing the true elapsed interval across time zones without issuing a
    religious ruling or proposing a dose.
+
+## n8n automation
+
+Three importable workflows live in [`n8n/`](n8n/):
+
+- referral, review-complete and reviewed-reminder notifications;
+- non-clean Clinic Autopilot queue delivery;
+- exact-draft external-pharmacy delivery after a second patient confirmation.
+
+`GET /api/automation/status` reports which providers are configured without
+exposing URLs or keys. Automation is notification-only: it cannot approve,
+reject, prescribe, relax a constraint, verify a pharmacist, or change the
+reviewed message. See [`n8n/README.md`](n8n/README.md) for import and Replit
+Secrets setup.
 
 Key endpoints:
 

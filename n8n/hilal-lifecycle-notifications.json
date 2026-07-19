@@ -1,0 +1,137 @@
+{
+  "name": "HILAL Rx - Lifecycle notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hilal-lifecycle-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6ef62241-02d2-42fa-85f8-cf14ea70f940",
+      "name": "Lifecycle webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -620,
+        0
+      ],
+      "webhookId": "95d025ac-dada-46ba-b55f-710838dd1fa0"
+    },
+    {
+      "parameters": {
+        "jsCode": "const expected = 'Bearer REPLACE_WITH_HILAL_N8N_WEBHOOK_KEY';\nconst supplied = $json.headers?.authorization || '';\nif (supplied !== expected) throw new Error('Unauthorized HILAL webhook');\nconst envelope = $json.body;\nif (!envelope || envelope.schema !== 'hilal.automation.v1') throw new Error('Unsupported event schema');\nconst authority = envelope.authority || {};\nif (authority.notification_only !== true || authority.can_make_clinical_decision !== false || authority.can_change_prescription !== false) {\n  throw new Error('Clinical authority boundary missing');\n}\nreturn [{ json: envelope }];"
+      },
+      "id": "3056227e-852e-4467-bbdd-b0731462081e",
+      "name": "Verify boundary and key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json;\nconst p = e.payload || {};\nconst demoInbox = 'YOUR_DEMO_EMAIL@example.com';\nconst pharmacyInboxByQueue = {\n  'demo-pharmacy': 'YOUR_PHARMACY_EMAIL@example.com'\n};\nlet to;\nlet subject;\nlet text;\nif (e.event === 'HILAL_PATIENT_REFERRAL_CREATED') {\n  to = e.demo_mode ? demoInbox : (pharmacyInboxByQueue[p.pharmacist_queue_id] || 'YOUR_PHARMACY_EMAIL@example.com');\n  subject = `HILAL Rx review requested: ${p.patient?.display_name || 'patient'}`;\n  text = [\n    'A patient has requested a fasting-plan review.',\n    `Case: ${p.case_id || 'unknown'}`,\n    `Fit status: ${p.fit_status || 'review required'}`,\n    `Medicines: ${(p.medicine_names || []).join(', ') || 'See case'}`,\n    `Secure review: ${p.review?.url || 'Open the HILAL pharmacist portal'}`,\n    `Review link expires: ${p.review?.expires_at || 'See portal'}`,\n    '',\n    'HILAL supplied an arithmetic summary only. A pharmacist makes every clinical decision.'\n  ].join('\\n');\n} else if (e.event === 'HILAL_PHARMACIST_REVIEW_COMPLETED') {\n  to = e.demo_mode ? demoInbox : p.patient?.email;\n  subject = p.notification?.subject || 'Your HILAL Rx review has been updated';\n  text = [\n    p.notification?.summary || 'A pharmacist has completed your fasting-plan review.',\n    `Case: ${p.case_id || 'unknown'}`,\n    `Review state: ${p.review?.state || 'Open HILAL for details'}`,\n    p.review?.patient_portal_url ? `Open your result: ${p.review.patient_portal_url}` : '',\n    '',\n    'Always confirm timing changes with your pharmacist.'\n  ].filter(Boolean).join('\\n');\n} else if (e.event === 'HILAL_REVIEWED_REMINDERS_READY') {\n  to = e.demo_mode ? demoInbox : p.patient?.email;\n  subject = 'Your reviewed HILAL Rx reminders are ready';\n  text = [\n    'Your pharmacist-reviewed timing plan is ready for reminders.',\n    `Case: ${p.case_id || 'unknown'}`,\n    `Reminder count: ${(p.events || []).length}`,\n    '',\n    'Reminders reproduce the reviewed plan; they do not create or change a prescription.'\n  ].filter(Boolean).join('\\n');\n} else {\n  throw new Error(`Unsupported HILAL lifecycle event: ${e.event}`);\n}\nif (!to) throw new Error('No notification recipient supplied');\nreturn [{ json: { to, subject, text, event: e.event, event_id: e.event_id, idempotency_key: e.idempotency_key } }];"
+      },
+      "id": "91958991-e573-4df2-804a-b62372fd7864",
+      "name": "Compose bounded notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "HILAL Rx <YOUR_SENDER_EMAIL@example.com>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "5243cac5-7a95-47d2-835c-3c13d16f26cc",
+      "name": "Deliver notification",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"DELIVERED\", \"provider_message_id\": $execution.id } }}",
+        "options": {}
+      },
+      "id": "778ee9dc-12fe-4edb-a258-8d6c9a579b4c",
+      "name": "Return notification receipt",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        420,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lifecycle webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify boundary and key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify boundary and key": {
+      "main": [
+        [
+          {
+            "node": "Compose bounded notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose bounded notification": {
+      "main": [
+        [
+          {
+            "node": "Deliver notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver notification": {
+      "main": [
+        [
+          {
+            "node": "Return notification receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7bbfdb22-411e-4a97-aa20-5ae346451686",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from core.automation import dispatch_webhook, public_app_url, webhook_configured
 from core.case_store import CaseStore
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.solve import solve
@@ -73,11 +74,14 @@ def root():
             "/api/review/{token}/similar-cases",
             "/api/pharmacies/nearby",
             "/api/pharmacy-outreach/draft",
+            "/api/pharmacy-outreach/{handoff_id}/send",
+            "/api/automation/status",
             "/api/demo/reset",
         ],
     }
 
 from api.auth_routes import (
+    AUTH,
     current_user,
     demo_auth_enabled,
     enforce_demo_scope,
@@ -116,6 +120,104 @@ def _audit(case: dict, actor: str, action: str, detail: str = "") -> None:
         }
     )
     CASE_STORE.save(case)
+
+
+def _patient_contact(case: dict) -> dict:
+    patient_user_id = case.get("review", {}).get("patient_user_id")
+    if not patient_user_id:
+        return {}
+    try:
+        patient = AUTH.get_user(patient_user_id)
+    except KeyError:
+        return {}
+    return {
+        "user_id": patient["id"],
+        "display_name": patient.get("legal_name") or "HILAL patient",
+        "email": patient.get("email"),
+    }
+
+
+def _emit_case_event(
+    case: dict,
+    *,
+    event: str,
+    payload: dict,
+    idempotency_key: str,
+) -> dict:
+    delivery = dispatch_webhook(
+        "HILAL_N8N_EVENTS_WEBHOOK_URL",
+        event=event,
+        payload=payload,
+        demo_mode=bool(case.get("demo_mode")),
+        idempotency_key=idempotency_key,
+    )
+    case.setdefault("automation_events", []).append(
+        {
+            key: delivery.get(key)
+            for key in (
+                "event",
+                "event_id",
+                "idempotency_key",
+                "status",
+                "provider_status",
+                "provider_message_id",
+                "delivered_at",
+            )
+            if delivery.get(key) is not None
+        }
+    )
+    CASE_STORE.save(case)
+    return delivery
+
+
+def _emit_review_completed(case: dict) -> dict:
+    review = case["review"]
+    return _emit_case_event(
+        case,
+        event="HILAL_PHARMACIST_REVIEW_COMPLETED",
+        idempotency_key=f"decision:{case['case_id']}:{review['decided_at']}",
+        payload={
+            "case_id": case["case_id"],
+            "patient": _patient_contact(case),
+            "review": {
+                "state": case["status"],
+                "reviewer": review["reviewer"],
+                "completed_at": review["decided_at"],
+                "patient_portal_url": public_app_url("/result"),
+            },
+            "notification": {
+                "subject": f"Your HILAL pharmacy review is ready - {case['case_id']}",
+                "summary": (
+                    "A pharmacist has completed your fasting-timing review. "
+                    "Open HILAL to read the decision securely."
+                ),
+            },
+        },
+    )
+
+
+@app.get("/api/automation/status")
+def automation_status():
+    return {
+        "mode": "NOTIFICATION_ONLY",
+        "lifecycle_events_configured": webhook_configured(
+            "HILAL_N8N_EVENTS_WEBHOOK_URL"
+        ),
+        "clinic_queue_configured": webhook_configured(
+            "HILAL_N8N_CLINIC_WEBHOOK_URL"
+        ),
+        "external_pharmacy_configured": webhook_configured(
+            "HILAL_N8N_PHARMACY_OUTREACH_WEBHOOK_URL"
+        ),
+        "authority": {
+            "can_notify": True,
+            "can_approve": False,
+            "can_reject": False,
+            "can_prescribe": False,
+            "can_relax_constraints": False,
+            "can_verify_professional": False,
+        },
+    }
 
 
 def _delete_case(case_id: str) -> None:
@@ -308,13 +410,40 @@ def refer(
         f"review link issued by authenticated {actor['role'].lower()}",
     )
 
+    review_path = f"/review/{token}"
+    automation = _emit_case_event(
+        c,
+        event="HILAL_PATIENT_REFERRAL_CREATED",
+        idempotency_key=f"referral:{cid}:{referred_at}",
+        payload={
+            "case_id": cid,
+            "pharmacist_queue_id": body.pharmacist_queue_id,
+            "patient": {
+                "user_id": actor.get("id"),
+                "display_name": actor.get("legal_name") or "HILAL patient",
+                "email": actor.get("email"),
+            },
+            "review": {
+                "url": public_app_url(review_path),
+                "expires_at": expires_at,
+            },
+            "fit_status": c["result"].fit_status,
+            "medicine_names": [profile.name_en for profile in _case_profiles(c)],
+            "notification": {
+                "subject": f"HILAL Rx review request - {cid}",
+                "summary": "A patient has sent a fasting-timing case for pharmacist review.",
+            },
+        },
+    )
+
     return {
         "case_id": cid,
         "status": "WAITING",
-        "review_url": f"/review/{token}",
+        "review_url": review_path,
         "status_url": f"/api/case/{cid}/review-status",
         "expires_at": expires_at,
         "expires_in_h": 72,
+        "automation": automation,
     }
 
 
@@ -1059,10 +1188,12 @@ def decide(
     c["review"]["reviewer"] = pharmacist_display_name(actor)
     TOKENS.pop(hashlib.sha256(token.encode()).hexdigest(), None)   # single use
     _audit(c, pharmacist_display_name(actor), c["status"], note)
+    automation = _emit_review_completed(c)
     view = _view(cid, pharmacist=True)
     view["reviewer"] = pharmacist_display_name(actor)
     view["review_status"] = _review_status(c)
     view["conversation"] = c["review"].get("messages", [])
+    view["automation"] = automation
     return view
 
 
@@ -1089,11 +1220,36 @@ def reminders(cid: str):
 
     c["status"] = "CALENDAR_REMINDERS_CREATED"
     _audit(c, "system", "REMINDERS_CREATED", "")
+    events = [
+        {"time": d.wall, "title": d.name_en} for d in c["result"].schedule
+    ]
+    already_delivered = next(
+        (
+            item
+            for item in reversed(c.get("automation_events", []))
+            if item.get("idempotency_key") == f"reminders:{cid}"
+            and item.get("status") == "DELIVERED"
+        ),
+        None,
+    )
+    automation = already_delivered or _emit_case_event(
+        c,
+        event="HILAL_REVIEWED_REMINDERS_READY",
+        idempotency_key=f"reminders:{cid}",
+        payload={
+            "case_id": cid,
+            "patient": _patient_contact(c),
+            "events": events,
+            "notification": {
+                "subject": f"Your reviewed HILAL reminders are ready - {cid}",
+                "summary": "Your pharmacist-reviewed timing reminders are ready in HILAL.",
+            },
+        },
+    )
     return {
         "status": c["status"],
-        "events": [
-            {"time": d.wall, "title": d.name_en} for d in c["result"].schedule
-        ],
+        "events": events,
+        "automation": automation,
     }
 
 

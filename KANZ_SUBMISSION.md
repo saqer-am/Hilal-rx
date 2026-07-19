@@ -108,7 +108,7 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 | Computer vision | Claimed only unless configured and filmed | The adapter exists, but no model ran unless `HILAL_AI_EXTRACT_URL` is configured |
 | Agentic AI | Do not claim as an LLM agent | Clinic Autopilot is deterministic workflow orchestration and risk prioritisation |
 | RAG | Do not claim | Not implemented |
-| n8n automation | Claimed only unless connected and demonstrated | Notification webhook adapter exists; provider must be configured and shown live |
+| n8n automation | Built; claim live delivery only after connection is demonstrated | Three importable notification/delivery workflows, explicit authority envelope, provider receipts and idempotency |
 
 ## 6. Current Evidence State
 
@@ -129,7 +129,7 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 - [ ] Open `/evidence`, run all three scenarios, and confirm expected statuses.
 - [ ] Confirm the public medicine catalogue count before stating it in the video.
 - [ ] Decide whether a real vision provider will be configured. If not, remove all vision-AI claims.
-- [ ] Decide whether n8n notification will be connected. If not, do not claim dispatch is live.
+- [ ] Import and activate the three `n8n/` workflows, attach email credentials, configure production webhook Secrets, and film one successful execution. Otherwise describe the layer as built but not connected.
 - [ ] Record only synthetic demo patients and prescriptions.
 - [ ] Run the full backend tests and frontend build immediately before recording.
 - [ ] Capture the two screenshots from the same deployed version shown in the video.

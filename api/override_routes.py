@@ -175,6 +175,8 @@ def relax(token: str, body: RelaxIn, actor: dict = Depends(require_verified_phar
     view["reviewer"] = pharmacist_display_name(actor)
     view["review_status"] = main_api._review_status(case)
     view["conversation"] = case["review"].get("messages", [])
+    if result.feasible:
+        view["automation"] = main_api._emit_review_completed(case)
     return view
 
 
@@ -248,4 +250,5 @@ def prescribe_times(
     view["reviewer"] = pharmacist_display_name(actor)
     view["review_status"] = main_api._review_status(case)
     view["conversation"] = case["review"].get("messages", [])
+    view["automation"] = main_api._emit_review_completed(case)
     return view

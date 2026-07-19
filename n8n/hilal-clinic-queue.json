@@ -1,0 +1,137 @@
+{
+  "name": "HILAL Rx - Pharmacist morning queue",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hilal-clinic-queue",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "952d422c-bab6-4cb2-bd62-f8c8333a1abf",
+      "name": "Clinic queue webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -620,
+        0
+      ],
+      "webhookId": "5b7799cb-1702-41ad-a8da-9d385fb201ba"
+    },
+    {
+      "parameters": {
+        "jsCode": "const expected = 'Bearer REPLACE_WITH_HILAL_N8N_WEBHOOK_KEY';\nif (($json.headers?.authorization || '') !== expected) throw new Error('Unauthorized HILAL webhook');\nconst envelope = $json.body || {};\nif (envelope.schema !== 'hilal.automation.v1' || envelope.event !== 'HILAL_CLINIC_QUEUE_READY') throw new Error('Unexpected clinic event');\nconst authority = envelope.authority || {};\nif (authority.notification_only !== true || authority.can_make_clinical_decision !== false || authority.can_change_prescription !== false) throw new Error('Clinical authority boundary missing');\nreturn [{ json: envelope.payload || {} }];"
+      },
+      "id": "2b4f83d2-ff5a-4bf8-b04d-4b283c3fe4ca",
+      "name": "Verify key and event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const pharmacyInboxByQueue = {\n  'demo-pharmacy': 'YOUR_PHARMACY_EMAIL@example.com'\n};\nconst cases = ($json.cases || []).filter((item) => item.category !== 'CLEAN');\nif (!cases.length) return [];\nconst lines = cases.map((item, index) => {\n  const summary = item.brief?.summary_en || item.reason || 'Review required';\n  return `${index + 1}. ${item.patient_id || item.handoff_id || 'Case'} | ${item.category} | ${summary}`;\n});\nreturn [{\n  json: {\n    to: pharmacyInboxByQueue[$json.pharmacist_queue_id] || 'YOUR_PHARMACY_EMAIL@example.com',\n    subject: `HILAL Rx morning queue: ${cases.length} case${cases.length === 1 ? '' : 's'} need review`,\n    text: [\n      'HILAL Clinic Autopilot ranked the non-clean cases below.',\n      '',\n      ...lines,\n      '',\n      'Open the pharmacist portal to inspect arithmetic, provenance and patient context.',\n      'This notification cannot approve, reject, relax, prescribe or change a dose.'\n    ].join('\\n')\n  }\n}];"
+      },
+      "id": "93838776-c84c-486c-a22f-b5c702618bef",
+      "name": "Rank and compose queue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "HILAL Rx <YOUR_SENDER_EMAIL@example.com>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "3668311b-af3d-41bb-a1e5-7172c2979d32",
+      "name": "Notify pharmacist",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"DELIVERED\", \"provider_message_id\": $execution.id } }}",
+        "options": {}
+      },
+      "id": "c9cfe26c-dcdf-4f44-ab49-41326ed71576",
+      "name": "Return queue receipt",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        420,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Clinic queue webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify key and event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify key and event": {
+      "main": [
+        [
+          {
+            "node": "Rank and compose queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank and compose queue": {
+      "main": [
+        [
+          {
+            "node": "Notify pharmacist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify pharmacist": {
+      "main": [
+        [
+          {
+            "node": "Return queue receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8d6be7d6-3410-4a2e-a25f-52cb1369fa4b",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

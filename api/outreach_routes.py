@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from api.auth_routes import current_user, enforce_demo_scope
 from api.prescription_support import PrescriptionRuleIn
+from core.automation import dispatch_webhook, webhook_configured
 
 
 router = APIRouter(prefix="/api/pharmacy-outreach", tags=["pharmacy outreach"])
@@ -49,6 +50,10 @@ class PharmacyOutreachIn(BaseModel):
         if not self.medication_ids and not self.prescription_rules:
             raise ValueError("add at least one medicine timing rule")
         return self
+
+
+class PharmacyOutreachSendIn(BaseModel):
+    confirm_send: bool = False
 
 
 def _format_minutes(total: int) -> str:
@@ -170,6 +175,8 @@ def draft_pharmacy_outreach(
         "pharmacy_email": body.pharmacy_email,
         "created_at": created_at,
         "status": "DRAFT_READY",
+        "subject": subject,
+        "body": message,
     }
     main_api._audit(
         case,
@@ -224,4 +231,101 @@ def draft_pharmacy_outreach(
             ),
         },
         "notice": "No email was sent. Review the draft before choosing how to share it.",
+    }
+
+
+@router.post("/{handoff_id}/send")
+def send_pharmacy_outreach(
+    handoff_id: str,
+    body: PharmacyOutreachSendIn,
+    actor: Annotated[dict, Depends(current_user)],
+):
+    """Send the reviewed draft through n8n after a second patient confirmation."""
+    if actor.get("role") != "PATIENT":
+        raise HTTPException(403, "a patient account is required to send this handoff")
+    if not body.confirm_send:
+        raise HTTPException(422, "confirm the final email before sending")
+
+    from api import main as main_api
+
+    case = next(
+        (
+            item
+            for item in main_api.CASES.values()
+            if item.get("pharmacy_outreach", {}).get("handoff_id") == handoff_id
+        ),
+        None,
+    )
+    if not case:
+        raise HTTPException(404, "no such pharmacy handoff")
+    outreach = case["pharmacy_outreach"]
+    if outreach.get("patient_user_id") != actor.get("id"):
+        raise HTTPException(403, "this pharmacy handoff belongs to another patient")
+    enforce_demo_scope(actor, demo_mode=case["demo_mode"])
+
+    if outreach.get("status") == "SENT":
+        return {
+            "status": "SENT",
+            "handoff_id": handoff_id,
+            "case_id": case["case_id"],
+            "recipient": outreach["pharmacy_email"],
+            "sent_at": outreach["sent_at"],
+            "provider_message_id": outreach.get("provider_message_id"),
+            "idempotent": True,
+        }
+    if not webhook_configured("HILAL_N8N_PHARMACY_OUTREACH_WEBHOOK_URL"):
+        raise HTTPException(503, "external pharmacy delivery is not configured")
+
+    delivery = dispatch_webhook(
+        "HILAL_N8N_PHARMACY_OUTREACH_WEBHOOK_URL",
+        event="HILAL_EXTERNAL_PHARMACY_SEND_CONFIRMED",
+        demo_mode=bool(case["demo_mode"]),
+        idempotency_key=f"outreach:{handoff_id}",
+        payload={
+            "handoff_id": handoff_id,
+            "case_id": case["case_id"],
+            "recipient_email": outreach["pharmacy_email"],
+            "pharmacy_name": outreach["pharmacy_name"],
+            "subject": outreach["subject"],
+            "body": outreach["body"],
+            "confirmed_by_patient": True,
+            "patient": {
+                "user_id": actor["id"],
+                "display_name": actor.get("legal_name") or "HILAL patient",
+                "email": actor.get("email"),
+            },
+        },
+    )
+    if not delivery["delivered"]:
+        main_api._audit(
+            case,
+            actor.get("email", actor["id"]),
+            "PHARMACY_OUTREACH_DELIVERY_FAILED",
+            f"n8n delivery failed for {outreach['pharmacy_name']}",
+        )
+        raise HTTPException(502, "the pharmacy email was not delivered; try again")
+
+    sent_at = delivery["delivered_at"]
+    outreach.update(
+        {
+            "status": "SENT",
+            "sent_at": sent_at,
+            "provider_message_id": delivery.get("provider_message_id"),
+            "provider_status": delivery.get("provider_status"),
+        }
+    )
+    main_api._audit(
+        case,
+        actor.get("email", actor["id"]),
+        "PHARMACY_OUTREACH_SENT",
+        f"patient-confirmed delivery to {outreach['pharmacy_name']}",
+    )
+    return {
+        "status": "SENT",
+        "handoff_id": handoff_id,
+        "case_id": case["case_id"],
+        "recipient": outreach["pharmacy_email"],
+        "sent_at": sent_at,
+        "provider_message_id": delivery.get("provider_message_id"),
+        "idempotent": False,
     }

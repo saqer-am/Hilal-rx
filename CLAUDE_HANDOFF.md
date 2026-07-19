@@ -6,7 +6,7 @@
 
 **Frontend repository:** `saqer-am/hilal-fast-aid`
 
-**Status:** live, working hackathon demonstrator; n8n delivery is the remaining integration stage.
+**Status:** live, working hackathon demonstrator with an importable, bounded n8n delivery layer; provider credentials and production webhook URLs must still be connected in the presenter's n8n account.
 
 This document is the current source of truth. It replaces older handoffs that described an unfinished backend, no frontend, no authentication, or fewer curated medicines.
 
@@ -168,9 +168,10 @@ This solves the case where the patient's pharmacy has never adopted HILAL.
 - Email excludes diagnosis, full medical record, password, and HILAL review token.
 - The draft says exactly what HILAL did not do: no diagnosis, dose creation, frequency change, or clinical recommendation.
 - The patient can edit details, copy the email, or open it in their default mail app.
-- The endpoint never sends automatically.
+- If the n8n provider is configured, a separate second confirmation can deliver the exact reviewed draft.
+- HILAL marks the draft sent only after n8n returns a provider receipt; repeated sends are idempotent.
 - An audit event `PHARMACY_OUTREACH_DRAFTED` is recorded.
-- The response exposes a stable payload for a later n8n confirmation-and-delivery workflow.
+- The response exposes a stable payload for the included n8n confirmation-and-delivery workflow.
 - `generative_ai_used` is explicitly `false`. This is a deterministic bounded communication compiler because clinical facts must not be embellished or hallucinated.
 
 ## 7. Pharmacist Portal
@@ -413,7 +414,7 @@ The patient experience is responsive and installable as a PWA with manifest, ico
 ## 14. Persistence and Runtime Reality
 
 - Authentication, users, verification applications, sessions, and identity audit are stored in SQLite.
-- Solver cases, review tokens, conversation messages, review decisions, and outreach drafts are currently in memory and disappear on backend restart.
+- Solver cases, review tokens, conversation messages, review decisions, reminder state, and outreach drafts are stored in the case SQLite database.
 - Patient setup, medicine list, demo selection, and active referral references are persisted in browser storage.
 - CORS is open (`*`) for the hackathon browser client with credentials disabled; production must restrict origins.
 - No secret is committed. Replit secrets supply private credentials and provider URLs.
@@ -423,7 +424,7 @@ The patient experience is responsive and installable as a PWA with manifest, ico
 
 Current verified state after Pharmacy Connect and the Rayan Al-Anezi rename:
 
-- Backend: **169 passed**, one non-failing Starlette `httpx` deprecation warning.
+- Backend: **185 passed**, one non-failing Starlette `httpx` deprecation warning.
 - Frontend production build: passed for client, SSR, and Cloudflare/Nitro output.
 - Frontend lint: 0 errors, 7 pre-existing Fast Refresh warnings in shared UI utility files.
 - CORS, profile gates, token expiry, role enforcement, conversation ownership, reminder release, override provenance, prescan minimality, medicine catalogues, intelligence tools, demo reset, nearby pharmacy parsing, and external outreach are covered by tests.
@@ -445,8 +446,11 @@ Useful backend environment variables:
 - `HILAL_ENABLE_DEMO_AUTH=1` for the synthetic presenter flow only.
 - `HILAL_AUTH_DB` optional auth SQLite path.
 - `HILAL_AI_EXTRACT_URL`, `HILAL_AI_EXTRACT_KEY` for a governed vision provider.
-- `HILAL_N8N_CLINIC_WEBHOOK_URL`, `HILAL_N8N_WEBHOOK_KEY` for Clinic Autopilot dispatch.
-- `HILAL_N8N_PHARMACY_OUTREACH_WEBHOOK_URL` reserved for patient-confirmed external pharmacy delivery.
+- `HILAL_N8N_EVENTS_WEBHOOK_URL` for referral, completed-review, and reviewed-reminder notifications.
+- `HILAL_N8N_CLINIC_WEBHOOK_URL` for Clinic Autopilot queue dispatch.
+- `HILAL_N8N_PHARMACY_OUTREACH_WEBHOOK_URL` for patient-confirmed external pharmacy delivery.
+- `HILAL_N8N_WEBHOOK_KEY` shared with all three webhook verification nodes.
+- `HILAL_PUBLIC_APP_URL` for absolute patient and professional links in notifications.
 - `TRUD_API_KEY` for NHS dm+d import.
 - SFDA endpoint and credential variables for the Saudi catalogue.
 
@@ -457,11 +461,11 @@ Useful backend environment variables:
 - The frontend repository is connected to Lovable/GitHub and generates Cloudflare/Nitro deployment output.
 - Verify public backend CORS and the root health response before recording.
 
-## 17. n8n - The Remaining Stage
+## 17. n8n Delivery Layer
 
-The system is intentionally complete enough to demo before n8n. n8n should add delivery and orchestration, not authority.
+Three importable workflows are included in `n8n/`. They add delivery and orchestration, not authority. The workflow JSON, setup instructions, required Replit Secrets, and judged demo sequence are documented in `n8n/README.md`.
 
-Recommended workflows:
+Included workflows:
 
 1. **HILAL pharmacy queue notification:** receive Clinic Autopilot payload, send a pharmacy inbox email/Teams/Slack notification, and return delivery status.
 2. **Patient referral delivery:** when a patient sends an in-app case, deliver the existing expiring review link to the assigned pharmacy. Do not open or decide the case.
@@ -478,6 +482,8 @@ n8n must never:
 - bypass token expiry or role checks;
 - send an external pharmacy email without patient confirmation.
 
+`GET /api/automation/status` reports configuration without exposing secret URLs or keys. Lifecycle webhooks carry an explicit notification-only authority envelope. External pharmacy delivery also requires the patient-confirmed event, sends the exact reviewed draft, returns a receipt, and is idempotent.
+
 ## 18. Honest Limitations / Do Not Overclaim
 
 - This is a hackathon demonstrator, not a regulated medical device or production clinical service.
@@ -485,12 +491,12 @@ n8n must never:
 - `SOURCE_REVIEWED` means exact-product label facts were reviewed, not pharmacist countersignature.
 - `PRESCRIPTION_RECORDED` means structured timing facts were copied from a current prescription or dispensing label and patient-confirmed; it is not an independent clinical verification.
 - The synthetic Dr Rayan Al-Anezi identity is a demo role, not a claimed real registration.
-- Cases and reviews are in memory and need a production database.
+- Cases and reviews use local SQLite persistence; production still needs a managed encrypted database, retention policy, backups, and migration controls.
 - The broad NHS cache is not currently loaded on the local PC and is not stored in Git.
 - SFDA catalogue access is not configured.
 - Photo extraction is not live unless the external vision provider is configured.
-- Clinic n8n dispatch is not live unless its webhook is configured.
-- Pharmacy Connect currently prepares/copies/opens email; it does not silently send.
+- n8n delivery is not live until the imported workflows are activated, email credentials are attached, and their production webhook URLs are configured.
+- Pharmacy Connect never sends silently. It requires consent to draft and a separate confirmation to send.
 - Nearby pharmacy data depends on OpenStreetMap completeness.
 - Real deployment still needs clinical governance, privacy impact assessment, restricted CORS, rate limiting, monitoring, encryption/key management, retention policy, and independent pharmacist signoff.
 

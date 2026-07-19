@@ -21,6 +21,7 @@ from core.nhs_catalog import NhsDmdCache
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.rx_mirror import MirrorRefused, compile_regimen, confirm_manifest
 from api.auth_routes import enforce_demo_scope, require_verified_pharmacist
+from core.automation import dispatch_webhook
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
 PROFILES = load_profiles()
@@ -365,9 +366,9 @@ def clinic_scan(body: ClinicIn, actor: dict = Depends(require_verified_pharmacis
 
 @router.post("/clinic/notify")
 def clinic_notify(body: ClinicNotifyIn, actor: dict = Depends(require_verified_pharmacist)):
-    enforce_demo_scope(actor, demo_mode=all(patient.demo_mode for patient in body.patients))
-    webhook_url = os.getenv("HILAL_N8N_CLINIC_WEBHOOK_URL", "").strip()
-    if not webhook_url:
+    demo_mode = all(patient.demo_mode for patient in body.patients)
+    enforce_demo_scope(actor, demo_mode=demo_mode)
+    if not os.getenv("HILAL_N8N_CLINIC_WEBHOOK_URL", "").strip():
         raise HTTPException(
             503,
             "clinic notification provider is not configured; configure HILAL_N8N_CLINIC_WEBHOOK_URL",
@@ -394,32 +395,26 @@ def clinic_notify(body: ClinicNotifyIn, actor: dict = Depends(require_verified_p
             "dispatched_case_ids": [],
         }
 
-    request_body = json.dumps(
-        {
-            "event": "HILAL_CLINIC_QUEUE_READY",
+    delivery = dispatch_webhook(
+        "HILAL_N8N_CLINIC_WEBHOOK_URL",
+        event="HILAL_CLINIC_QUEUE_READY",
+        demo_mode=demo_mode,
+        idempotency_key=(
+            f"clinic:{body.pharmacist_queue_id}:"
+            + ",".join(item["case_id"] for item in review_cases)
+        ),
+        payload={
             "pharmacist_queue_id": body.pharmacist_queue_id,
             "cases": review_cases,
-        }
-    ).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
-    webhook_key = os.getenv("HILAL_N8N_WEBHOOK_KEY", "").strip()
-    if webhook_key:
-        headers["Authorization"] = f"Bearer {webhook_key}"
-    request = urllib.request.Request(
-        webhook_url, data=request_body, headers=headers, method="POST"
+        },
     )
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            raw_response = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
-            if len(raw_response) > MAX_PROVIDER_RESPONSE_BYTES:
-                raise ValueError("clinic notification response is too large")
-            provider_status = response.status
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise HTTPException(502, "clinic notification provider failed") from exc
+    if not delivery["delivered"]:
+        raise HTTPException(502, "clinic notification provider failed")
 
     return {
         "status": "DISPATCHED",
-        "provider_status": provider_status,
+        "provider_status": delivery["provider_status"],
+        "provider_message_id": delivery.get("provider_message_id"),
         "pharmacist_queue_id": body.pharmacist_queue_id,
         "dispatched_case_ids": [item["case_id"] for item in review_cases],
         "notice": "Only arithmetic briefs requiring review were dispatched.",

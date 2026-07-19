@@ -1,0 +1,113 @@
+{
+  "name": "HILAL Rx - Confirmed external pharmacy delivery",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hilal-external-pharmacy",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "db29b158-0e4e-47fd-89ae-ab8fe256527a",
+      "name": "Confirmed send webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        0
+      ],
+      "webhookId": "f920bc68-a3e6-4744-af99-4b98808180fe"
+    },
+    {
+      "parameters": {
+        "jsCode": "const expected = 'Bearer REPLACE_WITH_HILAL_N8N_WEBHOOK_KEY';\nif (($json.headers?.authorization || '') !== expected) throw new Error('Unauthorized HILAL webhook');\nconst envelope = $json.body;\nif (!envelope || envelope.schema !== 'hilal.automation.v1' || envelope.event !== 'HILAL_EXTERNAL_PHARMACY_SEND_CONFIRMED') {\n  throw new Error('Unexpected external-pharmacy event');\n}\nconst authority = envelope.authority || {};\nif (authority.notification_only !== true || authority.can_make_clinical_decision !== false || authority.can_change_prescription !== false) {\n  throw new Error('Clinical authority boundary missing');\n}\nconst p = envelope.payload || {};\nif (!p.confirmed_by_patient || !p.recipient_email || !p.subject || !p.body) {\n  throw new Error('Patient confirmation or reviewed message fields are missing');\n}\nreturn [{ json: { to: p.recipient_email, subject: p.subject, text: p.body, handoff_id: p.handoff_id, event_id: envelope.event_id } }];"
+      },
+      "id": "85013c90-5b53-40d7-8136-7817577c0cbb",
+      "name": "Verify consent and boundary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "HILAL Rx <YOUR_SENDER_EMAIL@example.com>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "daff42a0-a9e1-4590-9e95-aa4e1e87bb9c",
+      "name": "Send exact reviewed draft",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        -100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"DELIVERED\", \"provider_message_id\": $execution.id } }}",
+        "options": {}
+      },
+      "id": "85b86afc-dcd8-4e32-964c-22b7741ec90f",
+      "name": "Return delivery receipt",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        180,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Confirmed send webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify consent and boundary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify consent and boundary": {
+      "main": [
+        [
+          {
+            "node": "Send exact reviewed draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send exact reviewed draft": {
+      "main": [
+        [
+          {
+            "node": "Return delivery receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3194e128-7197-4258-b7d7-f6fc689a7ce0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
