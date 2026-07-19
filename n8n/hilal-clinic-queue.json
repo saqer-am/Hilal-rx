@@ -6,7 +6,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "hilal-clinic-queue",
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {}
       },
       "id": "952d422c-bab6-4cb2-bd62-f8c8333a1abf",
@@ -65,14 +65,12 @@
     },
     {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { \"status\": \"DELIVERED\", \"provider_message_id\": $execution.id } }}",
-        "options": {}
+        "jsCode": "return [{ json: { status: 'DELIVERED', provider_message_id: $execution.id } }];"
       },
       "id": "c9cfe26c-dcdf-4f44-ab49-41326ed71576",
       "name": "Return queue receipt",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         420,
         0

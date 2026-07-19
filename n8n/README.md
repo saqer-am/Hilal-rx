@@ -68,6 +68,8 @@ can_change_prescription: false
 The external-pharmacy workflow additionally requires a patient-confirmed event
 and refuses to compose or alter the message. HILAL records `SENT` only after n8n
 returns a delivery receipt. Repeated sends are idempotent.
+Delivery receipts come from each workflow's final node, so rejected or failed
+events return an HTTP error rather than an ambiguous success response.
 
 Do not put API keys inside the workflow payload, email body, Git repository or
 screenshots. n8n credentials and Replit Secrets should hold them.

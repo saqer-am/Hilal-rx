@@ -6,7 +6,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "hilal-external-pharmacy",
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {}
       },
       "id": "db29b158-0e4e-47fd-89ae-ab8fe256527a",
@@ -52,14 +52,12 @@
     },
     {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { \"status\": \"DELIVERED\", \"provider_message_id\": $execution.id } }}",
-        "options": {}
+        "jsCode": "return [{ json: { status: 'DELIVERED', provider_message_id: $execution.id } }];"
       },
       "id": "85b86afc-dcd8-4e32-964c-22b7741ec90f",
       "name": "Return delivery receipt",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         180,
         0

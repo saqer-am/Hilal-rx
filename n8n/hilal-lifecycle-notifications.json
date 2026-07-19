@@ -6,7 +6,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "hilal-lifecycle-events",
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {}
       },
       "id": "6ef62241-02d2-42fa-85f8-cf14ea70f940",
@@ -65,14 +65,12 @@
     },
     {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { \"status\": \"DELIVERED\", \"provider_message_id\": $execution.id } }}",
-        "options": {}
+        "jsCode": "return [{ json: { status: 'DELIVERED', provider_message_id: $execution.id } }];"
       },
       "id": "778ee9dc-12fe-4edb-a258-8d6c9a579b4c",
       "name": "Return notification receipt",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         420,
         0
