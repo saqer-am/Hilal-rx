@@ -110,25 +110,24 @@ function LoginPage() {
             <Button onClick={continueWithoutAccount}>
               Continue without account <ArrowRight className="h-4 w-4" />
             </Button>
-            {checkingDemo ? (
-              <Button variant="ghost" disabled>
-                <Loader2 className="h-4 w-4 animate-spin" /> Checking demo
-              </Button>
-            ) : demoAvailable ? (
-              <Button
-                variant="ghost"
-                disabled={demo.isPending}
-                onClick={() => demo.mutate("PATIENT")}
-              >
-                {demo.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Patient account demo
-              </Button>
-            ) : (
-              <Button variant="ghost" onClick={scrollToAccountAccess}>
-                Patient sign-in
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              disabled={checkingDemo || !demoAvailable || demo.isPending}
+              onClick={() => demo.mutate("PATIENT")}
+            >
+              {(checkingDemo || demo.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}
+              Patient account demo
+            </Button>
+            <Button variant="ghost" onClick={scrollToAccountAccess}>
+              Patient sign-in
+            </Button>
           </div>
+          {!checkingDemo && !demoAvailable && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Demo access is currently off on this server. The patient workspace remains available
+              without an account.
+            </p>
+          )}
         </div>
         <div className="bg-ink p-6 text-white md:p-8">
           <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 text-cyan">
@@ -142,26 +141,29 @@ function LoginPage() {
             Review queues, Clinic Autopilot and decision tools. The demo identity is visibly
             synthetic and carries no prescriber authority.
           </p>
-          {checkingDemo ? (
-            <Button className="mt-6 bg-cyan text-ink" disabled>
-              <Loader2 className="h-4 w-4 animate-spin" /> Checking demo
-            </Button>
-          ) : demoAvailable ? (
+          <div className="mt-6 flex flex-wrap gap-2">
             <Button
-              className="mt-6 bg-cyan text-ink hover:bg-cyan/90"
-              disabled={presenter.isPending}
+              className="bg-cyan text-ink hover:bg-cyan/90"
+              disabled={checkingDemo || !demoAvailable || presenter.isPending}
               onClick={() => presenter.mutate()}
             >
-              {presenter.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Open live demo room <ArrowRight className="h-4 w-4" />
+              {(checkingDemo || presenter.isPending) && (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              )}
+              Pharmacist portal demo <ArrowRight className="h-4 w-4" />
             </Button>
-          ) : (
             <Button
-              className="mt-6 bg-cyan text-ink hover:bg-cyan/90"
+              variant="ghost"
+              className="text-white hover:bg-white/10 hover:text-white"
               onClick={scrollToAccountAccess}
             >
-              Pharmacist sign-in <ArrowRight className="h-4 w-4" />
+              Pharmacist sign-in
             </Button>
+          </div>
+          {!checkingDemo && !demoAvailable && (
+            <p className="mt-3 text-xs text-white/50">
+              Demo access is currently off on this server. Enable it before the judged demo.
+            </p>
           )}
         </div>
       </section>
