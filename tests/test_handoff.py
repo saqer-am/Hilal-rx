@@ -5,7 +5,7 @@ import secrets
 from fastapi.testclient import TestClient
 
 from api import pharmacy_routes
-from api.main import app
+from api.main import CASE_STORE, app
 
 
 client = TestClient(app)
@@ -224,6 +224,118 @@ def test_case_conversation_rejects_blank_messages():
 
     assert patient_blank.status_code == 422
     assert pharmacist_blank.status_code == 422
+
+
+def test_patient_has_one_editable_message_until_pharmacist_replies():
+    patient_headers = _headers("PATIENT")
+    case = _case(["metformin_500_bd"])
+    referral = _refer_as(
+        case["case_id"],
+        patient_headers,
+        "I normally finish work at 03:15.",
+    )
+    token = referral["review_url"].split("/")[-1]
+    pharmacist_headers = _headers("PHARMACIST")
+
+    conversation = client.get(
+        f"/api/case/{case['case_id']}/conversation", headers=patient_headers
+    ).json()
+    pending_id = conversation["permissions"]["editable_message_id"]
+    assert conversation["permissions"] == {
+        "can_send": False,
+        "can_edit": True,
+        "can_delete": True,
+        "editable_message_id": pending_id,
+        "waiting_for_pharmacist": True,
+    }
+
+    blocked = client.post(
+        f"/api/case/{case['case_id']}/conversation",
+        headers=patient_headers,
+        json={"text": "A second unanswered message."},
+    )
+    assert blocked.status_code == 409
+
+    edited = client.put(
+        f"/api/case/{case['case_id']}/conversation/{pending_id}",
+        headers=patient_headers,
+        json={"text": "Correction: I normally finish work at 03:30."},
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["messages"][-1]["edited_at"]
+
+    deleted = client.delete(
+        f"/api/case/{case['case_id']}/conversation/{pending_id}",
+        headers=patient_headers,
+    )
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["permissions"]["can_send"] is True
+
+    replacement = client.post(
+        f"/api/case/{case['case_id']}/conversation",
+        headers=patient_headers,
+        json={"text": "I normally finish work at 03:30."},
+    )
+    assert replacement.status_code == 200, replacement.text
+    assert replacement.json()["permissions"]["can_send"] is False
+
+    pharmacist_reply = client.post(
+        f"/api/review/{token}/message",
+        headers=pharmacist_headers,
+        json={"text": "Thank you. Is 03:30 consistent every day?"},
+    )
+    assert pharmacist_reply.status_code == 200, pharmacist_reply.text
+    assert pharmacist_reply.json()["permissions"]["can_send"] is True
+
+    next_turn = client.post(
+        f"/api/case/{case['case_id']}/conversation",
+        headers=patient_headers,
+        json={"text": "Yes, including weekends."},
+    )
+    assert next_turn.status_code == 200, next_turn.text
+    assert next_turn.json()["permissions"]["waiting_for_pharmacist"] is True
+
+
+def test_patient_review_centre_and_case_store_keep_submitted_case():
+    patient_headers = _headers("PATIENT")
+    case = _case(["metformin_500_bd", "atorvastatin_20_od"])
+    _refer_as(case["case_id"], patient_headers, "Please review this plan.")
+
+    centre = client.get("/api/patient/reviews", headers=patient_headers)
+    assert centre.status_code == 200, centre.text
+    item = next(
+        review for review in centre.json()["reviews"] if review["case_id"] == case["case_id"]
+    )
+    assert item["status"]["state"] == "WAITING"
+    assert item["conversation"]["permissions"]["waiting_for_pharmacist"] is True
+
+    reloaded = CASE_STORE.load_all()[case["case_id"]]
+    assert reloaded["review"]["messages"][0]["text"] == "Please review this plan."
+    assert reloaded["result"].feasible is True
+    assert reloaded["profiles"]["metformin_500_bd"].name_en.startswith("Metformin")
+
+
+def test_caselens_returns_bounded_similar_history_without_private_text(monkeypatch):
+    monkeypatch.setenv("HILAL_ENABLE_DEMO_AUTH", "1")
+    patient_headers = _headers("PATIENT")
+    showcase = client.post("/api/demo/reset", headers=patient_headers)
+    assert showcase.status_code == 200, showcase.text
+    scenario = showcase.json()["scenarios"][0]
+    token = scenario["review_url"].split("/")[-1]
+
+    response = client.get(
+        f"/api/review/{token}/similar-cases",
+        headers=_headers("PHARMACIST"),
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["mode"] == "EVIDENCE_BOUNDED_CASE_RETRIEVAL"
+    assert body["matches"]
+    assert body["matches"][0]["similarity_score"] >= 70
+    assert "recorded_outcome" in body["matches"][0]
+    assert "messages" not in body["matches"][0]
+    assert "decision_note" not in body["matches"][0]
+    assert "never copies" in body["notice"]
 
 
 def test_nearby_pharmacy_results_are_sorted_and_privacy_labelled(monkeypatch):

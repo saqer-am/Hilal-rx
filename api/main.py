@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from core.case_store import CaseStore
 from core.profiles import UnverifiedProfileError, load_profiles
 from core.solve import solve
 from core.window import build_window
@@ -68,6 +69,8 @@ def root():
             "/api/auth/login",
             "/api/auth/me",
             "/api/pharmacist/dashboard",
+            "/api/patient/reviews",
+            "/api/review/{token}/similar-cases",
             "/api/pharmacies/nearby",
             "/api/pharmacy-outreach/draft",
             "/api/demo/reset",
@@ -92,8 +95,13 @@ from api.pharmacy_routes import router as pharmacy_router  # noqa: E402
 from api.prescan_routes import router as prescan_router  # noqa: E402
 
 PROFILES = load_profiles()
-CASES: dict[str, dict] = {}
+CASE_STORE = CaseStore()
+CASES: dict[str, dict] = CASE_STORE.load_all()
 TOKENS: dict[str, str] = {}       # sha256(token) -> case_id
+for _case_id, _stored_case in CASES.items():
+    _stored_token = _stored_case.get("review", {}).get("review_token")
+    if _stored_token and not _stored_case.get("review", {}).get("decided_at"):
+        TOKENS[hashlib.sha256(_stored_token.encode()).hexdigest()] = _case_id
 
 RESCUES = {"demo_od_rescue": "Once-daily equivalent formulation"}
 
@@ -107,6 +115,12 @@ def _audit(case: dict, actor: str, action: str, detail: str = "") -> None:
             "detail": detail,
         }
     )
+    CASE_STORE.save(case)
+
+
+def _delete_case(case_id: str) -> None:
+    CASES.pop(case_id, None)
+    CASE_STORE.delete(case_id)
 
 
 class CaseIn(BaseModel):
@@ -263,8 +277,8 @@ def refer(
     referred_at = datetime.now(timezone.utc).isoformat()
     expires_at = (datetime.now(timezone.utc) + timedelta(hours=72)).isoformat()
     c["review"] = {
-        # Kept only in ephemeral server memory so the assigned queue can open
-        # the same single-use handoff that was issued to the patient.
+        # Persisted in the private case store so the assigned queue can reopen
+        # after a process restart. Never expose this credential to patient views.
         "review_token": token,
         "referred_at": referred_at,
         "opened_at": None,
@@ -325,7 +339,7 @@ def reset_demo_showcase(actor: dict = Depends(current_user)):
         if case_id in removable:
             TOKENS.pop(token_hash, None)
     for case_id in removable:
-        CASES.pop(case_id, None)
+        _delete_case(case_id)
 
     scenario_specs = [
         {
@@ -457,12 +471,73 @@ def reset_demo_showcase(actor: dict = Depends(current_user)):
             }
         )
 
+    # Synthetic, completed reviews give CaseLens a safe demonstration memory.
+    # They never appear in the live queue and contain no real patient data.
+    history_specs = [
+        (
+            "Previous meal-linked timing review",
+            CaseIn(
+                city="Riyadh",
+                iftar="17:45",
+                suhoor_end="05:10",
+                medication_ids=["metformin_500_bd", "gliclazide_mr_od"],
+                demo_mode=True,
+            ),
+            "APPROVED",
+            "Timing plan agreed after the pharmacist clarified the patient's meal routine.",
+        ),
+        (
+            "Previous narrow-window review",
+            CaseIn(
+                city="London",
+                iftar="19:05",
+                suhoor_end="04:05",
+                medication_ids=["demo_tds_oral"],
+                demo_mode=True,
+            ),
+            "REVISED",
+            "Returned for treatment-plan review because timing alone could not resolve the fit.",
+        ),
+        (
+            "Previous uncomplicated timing review",
+            CaseIn(
+                city="Riyadh",
+                iftar="17:40",
+                suhoor_end="05:15",
+                medication_ids=["metformin_500_bd", "atorvastatin_20_od"],
+                demo_mode=True,
+            ),
+            "APPROVED",
+            "The recorded prescription fitted without a patient-specific timing change.",
+        ),
+    ]
+    for label, history_body, outcome, summary in history_specs:
+        created = create_case(history_body)
+        history = CASES[created["case_id"]]
+        decided_at = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        history["case_label"] = label
+        history["historical_demo"] = True
+        history["status"] = outcome
+        history["review"] = {
+            "referred_at": decided_at,
+            "opened_at": decided_at,
+            "expires_at": decided_at,
+            "decided_at": decided_at,
+            "decision_note": summary,
+            "queue_id": "demo-pharmacy",
+            "patient_user_id": actor["id"],
+            "reviewer": "Dr Rayan Al-Anezi",
+            "messages": [],
+        }
+        _audit(history, "demo-system", "HISTORICAL_REVIEW_SEEDED", outcome)
+
     return {
         "status": "READY",
         "reset_at": datetime.now(timezone.utc).isoformat(),
         "patient_name": actor.get("legal_name") or "Demo Patient",
         "pharmacist_name": "Dr Rayan Al-Anezi",
         "queue_id": "demo-pharmacy",
+        "case_memory_count": len(history_specs),
         "scenarios": scenarios,
         "notice": "Synthetic demonstration cases only. No real patient data is present.",
     }
@@ -554,11 +629,38 @@ def _message_text(body: CaseMessageIn) -> str:
 
 
 def _conversation(case: dict) -> dict:
+    messages = case.get("review", {}).get("messages", [])
+    pending_message = _pending_patient_message(case)
+    active = case.get("status") == "PHARMACIST_REVIEW_REQUIRED"
     return {
         "case_id": case["case_id"],
-        "messages": case.get("review", {}).get("messages", []),
+        "messages": messages,
         "status": _review_status(case),
+        "permissions": {
+            "can_send": active and pending_message is None,
+            "can_edit": active and pending_message is not None,
+            "can_delete": active and pending_message is not None,
+            "editable_message_id": (
+                pending_message.get("id") if pending_message is not None else None
+            ),
+            "waiting_for_pharmacist": active and pending_message is not None,
+        },
     }
+
+
+def _pending_patient_message(case: dict) -> dict | None:
+    """Return the one patient message sent since the last pharmacist reply."""
+    messages = case.get("review", {}).get("messages", [])
+    last_pharmacist_index = -1
+    for index, message in enumerate(messages):
+        if message.get("sender_role") == "PHARMACIST":
+            last_pharmacist_index = index
+    patient_messages = [
+        message
+        for message in messages[last_pharmacist_index + 1 :]
+        if message.get("sender_role") == "PATIENT"
+    ]
+    return patient_messages[-1] if patient_messages else None
 
 
 def _require_patient_case(case: dict, actor: dict) -> None:
@@ -583,6 +685,13 @@ def patient_message(cid: str, body: CaseMessageIn, actor: dict = Depends(current
         raise HTTPException(404, "no such case")
     case = CASES[cid]
     _require_patient_case(case, actor)
+    if case.get("status") != "PHARMACIST_REVIEW_REQUIRED":
+        raise HTTPException(409, "this review is complete and cannot receive new messages")
+    if _pending_patient_message(case) is not None:
+        raise HTTPException(
+            409,
+            "You already have one message waiting. Edit it or wait for the pharmacist to reply.",
+        )
     text = _message_text(body)
     message = {
         "id": secrets.token_urlsafe(6),
@@ -592,8 +701,102 @@ def patient_message(cid: str, body: CaseMessageIn, actor: dict = Depends(current
         "text": text,
     }
     case["review"].setdefault("messages", []).append(message)
-    _audit(case, actor.get("email", actor["id"]), "PATIENT_MESSAGE", message["text"])
+    _audit(case, actor.get("email", actor["id"]), "PATIENT_MESSAGE", message["id"])
     return _conversation(case)
+
+
+@app.put("/api/case/{cid}/conversation/{message_id}")
+def edit_patient_message(
+    cid: str,
+    message_id: str,
+    body: CaseMessageIn,
+    actor: dict = Depends(current_user),
+):
+    if cid not in CASES:
+        raise HTTPException(404, "no such case")
+    case = CASES[cid]
+    _require_patient_case(case, actor)
+    pending = _pending_patient_message(case)
+    if (
+        case.get("status") != "PHARMACIST_REVIEW_REQUIRED"
+        or pending is None
+        or pending.get("id") != message_id
+    ):
+        raise HTTPException(409, "only the unanswered patient message can be edited")
+    pending["text"] = _message_text(body)
+    pending["edited_at"] = datetime.now(timezone.utc).isoformat()
+    _audit(case, actor.get("email", actor["id"]), "PATIENT_MESSAGE_EDITED", message_id)
+    return _conversation(case)
+
+
+@app.delete("/api/case/{cid}/conversation/{message_id}")
+def delete_patient_message(
+    cid: str,
+    message_id: str,
+    actor: dict = Depends(current_user),
+):
+    if cid not in CASES:
+        raise HTTPException(404, "no such case")
+    case = CASES[cid]
+    _require_patient_case(case, actor)
+    pending = _pending_patient_message(case)
+    if (
+        case.get("status") != "PHARMACIST_REVIEW_REQUIRED"
+        or pending is None
+        or pending.get("id") != message_id
+    ):
+        raise HTTPException(409, "only the unanswered patient message can be deleted")
+    case["review"]["messages"] = [
+        message
+        for message in case["review"].get("messages", [])
+        if message.get("id") != message_id
+    ]
+    _audit(case, actor.get("email", actor["id"]), "PATIENT_MESSAGE_DELETED", message_id)
+    return _conversation(case)
+
+
+@app.get("/api/patient/reviews")
+def patient_reviews(actor: dict = Depends(current_user)):
+    if actor.get("role") != "PATIENT":
+        raise HTTPException(403, "patient account required")
+    reviews = []
+    for case in CASES.values():
+        review = case.get("review", {})
+        if review.get("patient_user_id") != actor.get("id"):
+            continue
+        if case.get("historical_demo"):
+            continue
+        status = _review_status(case)
+        profiles = _case_profiles(case)
+        reviews.append(
+            {
+                "case_id": case["case_id"],
+                "case_label": case.get("case_label"),
+                "fit_status": case["result"].fit_status,
+                "medicines": [profile.name_en for profile in profiles],
+                "referred_at": review.get("referred_at"),
+                "updated_at": (
+                    case.get("audit", [{}])[-1].get("ts") if case.get("audit") else None
+                ),
+                "status": status,
+                "conversation": _conversation(case),
+            }
+        )
+    reviews.sort(key=lambda item: item.get("updated_at") or "", reverse=True)
+    return {
+        "reviews": reviews,
+        "counts": {
+            "total": len(reviews),
+            "under_review": sum(
+                item["status"]["state"] in {"WAITING", "OPENED"} for item in reviews
+            ),
+            "completed": sum(
+                item["status"]["state"]
+                in {"APPROVED", "CHANGES_REQUESTED", "NOT_AGREED"}
+                for item in reviews
+            ),
+        },
+    }
 
 
 @app.get("/api/case/{cid}/review-result")
@@ -633,6 +836,106 @@ def _case_for_token(token: str) -> tuple[str, dict]:
     return cid, case
 
 
+_HISTORICAL_OUTCOMES = {
+    "APPROVED": "Timing plan agreed",
+    "APPROVED_WITH_OVERRIDE": "Agreed with a documented patient-specific change",
+    "PHARMACIST_PRESCRIBED": "Pharmacist-recorded timing plan",
+    "CALENDAR_REMINDERS_CREATED": "Timing plan agreed and reminders released",
+    "REVISED": "Returned for prescription or treatment-plan review",
+    "REJECTED": "No fasting timetable agreed",
+}
+
+
+def _constraint_families(case: dict) -> set[str]:
+    families: set[str] = set()
+    for item in case["result"].blocking_constraints:
+        if isinstance(item, dict):
+            text = str(item.get("type") or item.get("describe") or "")
+        else:
+            text = str(item)
+        family = text.split("::", 1)[0].strip()
+        if family:
+            families.add(family)
+    return families
+
+
+def _similar_case_matches(case: dict, *, queue_id: str, limit: int = 3) -> list[dict]:
+    current_ids = set(case.get("medication_ids", []))
+    current_constraints = _constraint_families(case)
+    current_window = int(case.get("window", {}).get("eating_window_min", 0))
+    candidates: list[dict] = []
+
+    for previous in CASES.values():
+        if previous["case_id"] == case["case_id"]:
+            continue
+        if previous.get("review", {}).get("queue_id") != queue_id:
+            continue
+        if previous.get("status") not in _HISTORICAL_OUTCOMES:
+            continue
+        if bool(previous.get("demo_mode")) != bool(case.get("demo_mode")):
+            continue
+
+        previous_ids = set(previous.get("medication_ids", []))
+        union = current_ids | previous_ids
+        medicine_overlap = len(current_ids & previous_ids) / len(union) if union else 0.0
+        previous_constraints = _constraint_families(previous)
+        constraint_union = current_constraints | previous_constraints
+        constraint_overlap = (
+            len(current_constraints & previous_constraints) / len(constraint_union)
+            if constraint_union
+            else 1.0
+        )
+        same_fit = previous["result"].fit_status == case["result"].fit_status
+        previous_window = int(previous.get("window", {}).get("eating_window_min", 0))
+        window_difference = abs(current_window - previous_window)
+        window_similarity = max(0.0, 1.0 - window_difference / 240)
+        score = round(
+            medicine_overlap * 50
+            + constraint_overlap * 20
+            + (20 if same_fit else 0)
+            + window_similarity * 10
+        )
+        if score < 15:
+            continue
+
+        shared_ids = current_ids & previous_ids
+        shared_names = [
+            profile.name_en
+            for profile in _case_profiles(previous)
+            if profile.id in shared_ids
+        ]
+        shared_factors = []
+        if shared_names:
+            shared_factors.append("Same medicine: " + ", ".join(shared_names))
+        if same_fit:
+            shared_factors.append(f"Same arithmetic outcome: {case['result'].fit_status}")
+        if current_constraints & previous_constraints:
+            shared_factors.append(
+                "Same binding rule: "
+                + ", ".join(sorted(current_constraints & previous_constraints))
+            )
+        if window_difference <= 30:
+            shared_factors.append(
+                f"Eating windows are within {window_difference} minute(s)"
+            )
+
+        candidates.append(
+            {
+                "case_id": previous["case_id"],
+                "case_label": previous.get("case_label") or "Previous reviewed case",
+                "similarity_score": score,
+                "shared_factors": shared_factors,
+                "fit_status": previous["result"].fit_status,
+                "recorded_outcome": _HISTORICAL_OUTCOMES[previous["status"]],
+                "decided_at": previous.get("review", {}).get("decided_at"),
+                "medicine_count": len(previous_ids),
+            }
+        )
+
+    candidates.sort(key=lambda item: (-item["similarity_score"], item["case_id"]))
+    return candidates[: max(1, min(limit, 5))]
+
+
 @app.get("/api/review/{token}")
 def review_view(token: str, actor: dict = Depends(require_verified_pharmacist)):
     cid, case = _case_for_token(token)
@@ -645,6 +948,33 @@ def review_view(token: str, actor: dict = Depends(require_verified_pharmacist)):
     view["review_status"] = _review_status(case)
     view["conversation"] = case["review"].get("messages", [])
     return view
+
+
+@app.get("/api/review/{token}/similar-cases")
+def similar_reviewed_cases(
+    token: str,
+    limit: int = 3,
+    actor: dict = Depends(require_verified_pharmacist),
+):
+    _, case = _case_for_token(token)
+    enforce_demo_scope(actor, demo_mode=case["demo_mode"])
+    queue_id = case.get("review", {}).get("queue_id") or actor.get("organisation_id")
+    matches = _similar_case_matches(case, queue_id=queue_id, limit=limit)
+    return {
+        "mode": "EVIDENCE_BOUNDED_CASE_RETRIEVAL",
+        "case_id": case["case_id"],
+        "matches": matches,
+        "assistant_summary": (
+            f"{len(matches)} similar completed review(s) found in this pharmacy's case memory."
+            if matches
+            else "No sufficiently similar completed reviews were found in this pharmacy's case memory."
+        ),
+        "notice": (
+            "Previous outcomes are context only. HILAL never copies a past decision, "
+            "changes a prescription, or recommends a clinical action. The pharmacist "
+            "must assess this case independently."
+        ),
+    }
 
 
 class Decision(BaseModel):

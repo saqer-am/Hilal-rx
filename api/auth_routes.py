@@ -259,6 +259,13 @@ def pharmacist_dashboard(user: Annotated[dict, Depends(require_verified_pharmaci
                 "expires_at": review.get("expires_at"),
                 "medication_count": len(case["medication_ids"]),
                 "message_count": len(review.get("messages", [])),
+                "similar_case_count": len(
+                    main_api._similar_case_matches(
+                        case,
+                        queue_id=review.get("queue_id"),
+                        limit=3,
+                    )
+                ),
             }
         )
     queue.sort(key=lambda item: (item["fit_status"] != "IMPOSSIBLE", item["case_id"]))
@@ -269,6 +276,11 @@ def pharmacist_dashboard(user: Annotated[dict, Depends(require_verified_pharmaci
             "review_required": len(queue),
             "impossible": sum(item["fit_status"] == "IMPOSSIBLE" for item in queue),
             "tight": sum(item["fit_status"] == "TIGHT" for item in queue),
+            "case_memory": sum(
+                case.get("review", {}).get("queue_id") == user.get("organisation_id")
+                and case.get("status") in main_api._HISTORICAL_OUTCOMES
+                for case in main_api.CASES.values()
+            ),
         },
         "authority_rule": (
             "The review token grants case access. This verified account grants authority to act."
