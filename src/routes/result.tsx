@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   api,
+  ApiError,
   type Calibration,
   type CaseRequest,
   type CaseResponse,
@@ -459,7 +460,7 @@ function PrescriptionOnlyResult({
           </Link>
         </Button>
         <Button asChild variant="outline">
-          <Link to="/login" search={{ next: "/result" }}>
+          <Link to="/login" search={{ next: "/result", intent: undefined }}>
             <LogIn /> Sign in to contact a pharmacist
           </Link>
         </Button>
@@ -1500,6 +1501,31 @@ function PatientReviewTracker({
       void reviewedResult.refetch();
     },
   });
+
+  const missingReview = [review.error, conversation.error].some(
+    (error) => error instanceof ApiError && error.status === 404,
+  );
+  if (missingReview) {
+    return (
+      <section className="instrument-panel max-w-2xl overflow-hidden rounded-lg bg-card">
+        <div className="px-5 py-5 md:px-6">
+          <div className="flex items-start gap-3">
+            <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--warn)]" />
+            <div>
+              <h3 className="text-lg font-semibold">This saved handoff has ended</h3>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                The pharmacy case is no longer available on this server. Your current medicines and
+                fasting result have not been changed.
+              </p>
+            </div>
+          </div>
+          <Button type="button" className="mt-4" onClick={onStartAgain}>
+            Start a new pharmacy review
+          </Button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="instrument-panel max-w-2xl overflow-hidden rounded-lg bg-card">

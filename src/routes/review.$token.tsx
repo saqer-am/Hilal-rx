@@ -110,7 +110,9 @@ function PharmacistCaseReview() {
           from your assigned review queue.
         </p>
         <Button asChild className="mt-6">
-          <Link to="/login">Go to secure sign-in</Link>
+          <Link to="/login" search={{ next: undefined, intent: undefined }}>
+            Go to secure sign-in
+          </Link>
         </Button>
       </section>
     );

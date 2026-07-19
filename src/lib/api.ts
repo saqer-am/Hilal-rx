@@ -1,5 +1,15 @@
 import { API_BASE } from "@/config";
 
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function j<T>(path: string, init?: RequestInit): Promise<T> {
   const token =
     typeof window !== "undefined" ? window.localStorage.getItem("hilal.access_token") : null;
@@ -11,7 +21,17 @@ async function j<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.headers || {}),
     },
   });
-  if (!r.ok) throw new Error(`${r.status} ${await r.text().catch(() => "")}`);
+  if (!r.ok) {
+    const raw = await r.text().catch(() => "");
+    let detail = raw;
+    try {
+      const parsed = JSON.parse(raw) as { detail?: unknown };
+      if (typeof parsed.detail === "string") detail = parsed.detail;
+    } catch {
+      // Non-JSON provider errors are still reported with their HTTP status.
+    }
+    throw new ApiError(r.status, detail || `Request failed with status ${r.status}`);
+  }
   return r.json();
 }
 
@@ -622,6 +642,21 @@ export interface IntelligenceStatus {
   journey_twin: { ready: boolean; mode: string; notice: string };
 }
 
+export interface AutomationStatus {
+  mode: "NOTIFICATION_ONLY";
+  lifecycle_events_configured: boolean;
+  clinic_queue_configured: boolean;
+  external_pharmacy_configured: boolean;
+  authority: {
+    can_notify: boolean;
+    can_approve: boolean;
+    can_reject: boolean;
+    can_prescribe: boolean;
+    can_relax_constraints: boolean;
+    can_verify_professional: boolean;
+  };
+}
+
 export interface MirrorCandidate {
   catalogue_id: string;
   display_name: string;
@@ -960,6 +995,7 @@ export const api = {
       },
     ),
   intelligenceStatus: () => j<IntelligenceStatus>("/api/intelligence/status"),
+  automationStatus: () => j<AutomationStatus>("/api/automation/status"),
   mirrorCompile: (text: string, source_type = "typed_text") =>
     j<MirrorManifest>("/api/intelligence/mirror/compile", {
       method: "POST",

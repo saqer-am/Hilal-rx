@@ -229,7 +229,7 @@ function PatientCaseCentre() {
             </p>
           </div>
           <Button asChild variant="outline">
-            <Link to="/login">
+            <Link to="/login" search={{ next: undefined, intent: undefined }}>
               Patient sign in <ArrowRight />
             </Link>
           </Button>

@@ -55,10 +55,11 @@ export const useApp = create<State>()(
       demoIds: null,
       activeReferral: null,
       demoShowcase: null,
-      setCalibration: (c) => set((s) => ({ calibration: { ...s.calibration, ...c } })),
-      setStartDate: (d) => set({ start_date: d }),
-      setDays: (n) => set({ days: n }),
-      setDemoIds: (ids) => set({ demoIds: ids }),
+      setCalibration: (c) =>
+        set((s) => ({ calibration: { ...s.calibration, ...c }, activeReferral: null })),
+      setStartDate: (d) => set({ start_date: d, activeReferral: null }),
+      setDays: (n) => set({ days: n, activeReferral: null }),
+      setDemoIds: (ids) => set({ demoIds: ids, activeReferral: null }),
       setActiveReferral: (activeReferral) => set({ activeReferral }),
       setDemoShowcase: (demoShowcase) => set({ demoShowcase }),
       addMedicine: (m) =>
@@ -66,8 +67,13 @@ export const useApp = create<State>()(
           medicines: s.medicines.some((x) => x.id === m.id)
             ? s.medicines.map((existing) => (existing.id === m.id ? m : existing))
             : [...s.medicines, m],
+          activeReferral: null,
         })),
-      removeMedicine: (id) => set((s) => ({ medicines: s.medicines.filter((m) => m.id !== id) })),
+      removeMedicine: (id) =>
+        set((s) => ({
+          medicines: s.medicines.filter((m) => m.id !== id),
+          activeReferral: null,
+        })),
     }),
     { name: "hilal.app" },
   ),

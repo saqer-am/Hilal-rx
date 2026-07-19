@@ -26,7 +26,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { api, type MedicineSearchResult } from "@/lib/api";
+import { api, type AutomationStatus, type MedicineSearchResult } from "@/lib/api";
 import { useAuth } from "@/auth-store";
 import { ClinicPanel } from "@/routes/intelligence";
 import { Button } from "@/components/ui/button";
@@ -96,7 +96,9 @@ function PortalGate({
       <h1 className="mt-5 text-2xl font-semibold">{title}</h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
       <Button asChild className="mt-6">
-        <Link to="/login">Sign in as a pharmacist</Link>
+        <Link to="/login" search={{ next: undefined, intent: undefined }}>
+          Sign in as a pharmacist
+        </Link>
       </Button>
     </section>
   );
@@ -290,6 +292,11 @@ function VerifiedPortal() {
     queryKey: ["intelligence-status"],
     queryFn: api.intelligenceStatus,
   });
+  const automation = useQuery({
+    queryKey: ["automation-status"],
+    queryFn: api.automationStatus,
+    staleTime: 30_000,
+  });
   const verification = dashboard.data?.pharmacist.pharmacist_verification;
 
   return (
@@ -394,6 +401,7 @@ function VerifiedPortal() {
             notificationReady={
               intelligence.data?.clinic_autopilot.notification_provider_configured ?? false
             }
+            automation={automation.data}
           />
           <section className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
             <PortalCapability
@@ -464,10 +472,12 @@ function PortalOverview({
   assigned,
   caseMemory,
   notificationReady,
+  automation,
 }: {
   assigned: number;
   caseMemory: number;
   notificationReady: boolean;
+  automation?: AutomationStatus;
 }) {
   const items = [
     {
@@ -501,23 +511,80 @@ function PortalOverview({
       tone: notificationReady ? "good" : "warn",
     },
   ];
+  const automationLanes = [
+    {
+      icon: Inbox,
+      title: "Patient handoffs",
+      body: "Routes new referrals and completed-review notices without exposing a public case link.",
+      ready: automation?.lifecycle_events_configured ?? notificationReady,
+    },
+    {
+      icon: ListChecks,
+      title: "Morning queue",
+      body: "Dispatches the ranked clinic worklist so difficult cases reach the pharmacist first.",
+      ready: automation?.clinic_queue_configured ?? notificationReady,
+    },
+    {
+      icon: Building2,
+      title: "Community pharmacy",
+      body: "Sends only the patient-confirmed outreach draft to a pharmacy outside HILAL.",
+      ready: automation?.external_pharmacy_configured ?? false,
+    },
+  ];
   return (
-    <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" aria-label="Portal readiness">
-      {items.map(({ icon: Icon, title, value, body, tone }) => (
-        <div key={title} className="instrument-panel rounded-lg p-5">
-          <div className="flex items-start justify-between gap-3">
-            <span
-              className={`flex h-10 w-10 items-center justify-center rounded-md ${tone === "good" ? "bg-verified/10 text-verified" : tone === "warn" ? "bg-warn/10 text-warn" : tone === "cyan" ? "bg-cyan/10 text-cyan" : "bg-primary/10 text-primary"}`}
-            >
-              <Icon className="h-5 w-5" />
-            </span>
-            <span className="text-xl font-bold text-foreground">{value}</span>
+    <>
+      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" aria-label="Portal readiness">
+        {items.map(({ icon: Icon, title, value, body, tone }) => (
+          <div key={title} className="instrument-panel rounded-lg p-5">
+            <div className="flex items-start justify-between gap-3">
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-md ${tone === "good" ? "bg-verified/10 text-verified" : tone === "warn" ? "bg-warn/10 text-warn" : tone === "cyan" ? "bg-cyan/10 text-cyan" : "bg-primary/10 text-primary"}`}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="text-xl font-bold text-foreground">{value}</span>
+            </div>
+            <h2 className="mt-4 text-base font-semibold">{title}</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{body}</p>
           </div>
-          <h2 className="mt-4 text-base font-semibold">{title}</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{body}</p>
+        ))}
+      </section>
+
+      <section
+        className="overflow-hidden rounded-lg border border-border bg-card"
+        aria-label="n8n automation operations"
+      >
+        <div className="flex flex-col gap-3 border-b border-border bg-ink px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between md:px-6">
+          <div>
+            <div className="mono text-[9px] uppercase text-cyan">n8n automation operations</div>
+            <h2 className="mt-1 text-lg font-semibold">Three bounded delivery lanes</h2>
+          </div>
+          <span className="inline-flex w-fit items-center gap-2 rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-white/80">
+            <ShieldCheck className="h-4 w-4 text-cyan" /> Notification only
+          </span>
         </div>
-      ))}
-    </section>
+        <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+          {automationLanes.map(({ icon: Icon, title, body, ready }) => (
+            <div key={title} className="p-5 md:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <Icon className="h-5 w-5 text-primary" />
+                <span
+                  className={`mono rounded-sm px-2 py-1 text-[8px] uppercase ${ready ? "bg-verified/10 text-verified" : "bg-warn/10 text-warn"}`}
+                >
+                  {ready ? "Connected" : "Setup needed"}
+                </span>
+              </div>
+              <h3 className="mt-4 font-semibold">{title}</h3>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">{body}</p>
+            </div>
+          ))}
+        </div>
+        <p className="border-t border-border bg-secondary/35 px-5 py-4 text-sm leading-6 text-muted-foreground md:px-6">
+          n8n can route, notify and retry delivery. It cannot approve a case, reject a plan,
+          prescribe a dose, relax a constraint or verify a professional identity.
+        </p>
+      </section>
+    </>
   );
 }
 

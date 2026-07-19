@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState, type LucideIcon } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -20,6 +20,7 @@ import {
   Sparkles,
   UserRound,
   UsersRound,
+  type LucideIcon,
 } from "lucide-react";
 
 import { useAuth } from "@/auth-store";
