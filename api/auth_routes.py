@@ -56,7 +56,7 @@ class VerificationDecisionIn(BaseModel):
 
 
 def demo_auth_enabled() -> bool:
-    return os.getenv("HILAL_ENABLE_DEMO_AUTH", "0").strip() == "1"
+    return os.getenv("HILAL_ENABLE_DEMO_AUTH", "1").strip() == "1"
 
 
 def _session_response(user: dict, *, hours: int = 12) -> dict:

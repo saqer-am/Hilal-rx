@@ -17,6 +17,11 @@ def _demo_headers(role: str) -> dict[str, str]:
 
 
 def test_auth_capabilities_report_demo_availability(monkeypatch):
+    monkeypatch.delenv("HILAL_ENABLE_DEMO_AUTH", raising=False)
+    default = client.get("/api/auth/capabilities")
+    assert default.status_code == 200
+    assert default.json()["demo_auth_enabled"] is True
+
     monkeypatch.setenv("HILAL_ENABLE_DEMO_AUTH", "1")
     enabled = client.get("/api/auth/capabilities")
     assert enabled.status_code == 200
