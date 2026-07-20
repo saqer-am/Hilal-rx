@@ -22,6 +22,20 @@ The gateway handles all five bounded events through one authenticated webhook:
 - `HILAL_CLINIC_QUEUE_READY`
 - `HILAL_EXTERNAL_PHARMACY_SEND_CONFIRMED`
 
+The published canvas now contains 17 nodes arranged into three visible stages:
+
+1. **Authenticated ingress** validates the bearer credential, schema, event
+   identity, idempotency key and notification-only authority envelope.
+2. **Five explicit event-policy routes** independently check the intended
+   audience and safety invariant for referrals, review outcomes, reminder
+   release, clinic queues and patient-confirmed pharmacy handoffs. Unknown
+   events terminate at a dedicated HTTP `422` response.
+3. **Audited delivery** re-checks the authority boundary, upserts demo receipts
+   by idempotency key and keeps non-demo delivery behind the provider gate.
+
+The five supported routes and the unsupported-event fallback were exercised as
+live n8n test executions after publication on 20 July 2026.
+
 Every request must use schema `hilal.automation.v1`, include an event ID and
 idempotency key, and carry this exact authority envelope:
 

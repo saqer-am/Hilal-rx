@@ -465,6 +465,12 @@ Useful backend environment variables:
 
 The published `HILAL Rx - Automation gateway` is live in n8n Cloud, and its
 sanitized source plus three optional SMTP templates are included in `n8n/`.
+
+The live gateway was expanded on 20 July 2026 to 17 nodes. Its canvas visibly
+separates authenticated ingress, five event-specific safety-policy routes, a
+shared notification-only audit, idempotent demo outbox persistence, explicit
+unsupported-event handling and the hard real-provider gate. All five supported
+routes plus the fallback passed n8n test executions after publication.
 They add delivery and orchestration, not authority. The workflow source, live
 URL, required Replit Secrets and judged demo sequence are documented in
 `n8n/README.md`.

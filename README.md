@@ -133,6 +133,8 @@ sources live in [`n8n/`](n8n/). The cloud gateway currently provides:
 - non-clean Clinic Autopilot queue composition;
 - exact-draft external-pharmacy handling after a second patient confirmation;
 - idempotent judged-demo delivery to a visible n8n Data Table outbox;
+- a 17-node, three-stage canvas with five independently inspectable event-policy
+  routes and an explicit unsupported-event response;
 - a hard `503` gate for non-demo delivery until a real provider is connected.
 
 `GET /api/automation/status` reports which providers are configured without
