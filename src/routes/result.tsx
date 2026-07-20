@@ -119,6 +119,7 @@ function ResultPage() {
     queryKey: ["prescan", scanBody],
     queryFn: () => api.prescan(scanBody),
     enabled: solverInputCount > 0,
+    staleTime: 5 * 60_000,
     retry: false,
   });
 
@@ -126,6 +127,7 @@ function ResultPage() {
     queryKey: ["month-solve", scanBody],
     queryFn: () => api.monthSolve(scanBody),
     enabled: solverInputCount > 0,
+    staleTime: 5 * 60_000,
     retry: false,
   });
 
@@ -284,11 +286,7 @@ function ResultPage() {
 
       {selectedDay && !selectedDay.feasible && referralBody && (
         <TimingReviewCallout>
-          <SendToPharmacist
-            body={referralBody}
-            primary
-            label="Ask a pharmacist about an earlier or later time"
-          />
+          <SendToPharmacist body={referralBody} primary label="Ask a pharmacist" />
         </TimingReviewCallout>
       )}
 
@@ -1151,12 +1149,10 @@ function TimingReviewCallout({ children }: { children: ReactNode }) {
     <section className="rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_6%,white)] p-5 md:p-6">
       <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
         <div>
-          <h2 className="text-xl font-semibold text-foreground">
-            Could one dose be taken earlier or later?
-          </h2>
+          <h2 className="text-xl font-semibold text-foreground">Need a different time?</h2>
           <p className="mt-2 max-w-2xl text-base leading-7 text-muted-foreground">
-            Send the saved prescription, fasting window and timing difference to a pharmacist. They
-            can decide whether a change is suitable. HILAL will not make that decision itself.
+            A pharmacist can review your saved prescription and fasting window. HILAL will not
+            change your timing automatically.
           </p>
         </div>
         <div>{children}</div>
@@ -1413,21 +1409,19 @@ function SendToPharmacist({
 
   if (!user) {
     return (
-      <div className="max-w-sm space-y-2">
+      <div className="max-w-xs space-y-2">
         <Button
           size={primary ? "lg" : "default"}
           variant={primary ? "default" : "outline"}
-          className={primary ? "h-11 px-6" : ""}
+          className={primary ? "h-11 w-full px-6 sm:w-auto" : ""}
           onClick={() =>
             void navigate({ to: "/login", search: { next: "/result", intent: "refer" } })
           }
         >
-          <LogIn />{" "}
-          {label ? `Sign in to ${label.toLowerCase()}` : "Sign in to send to a pharmacist"}
+          <LogIn /> {label ?? "Ask a pharmacist"}
         </Button>
         <p className="text-xs leading-5 text-muted-foreground">
-          No account is needed to calculate or view this result. Sign-in is used only to identify
-          the sender of the pharmacist handoff.
+          Sign in securely to send this result. No account is needed to calculate or view it.
         </p>
       </div>
     );
