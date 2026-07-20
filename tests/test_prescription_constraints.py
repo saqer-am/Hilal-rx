@@ -78,6 +78,47 @@ def test_prescription_frequency_can_reuse_reviewed_label_timing_facts():
     assert recorded.source_reviewed_by == "Saqer A.D., MSc"
 
 
+def test_interaction_demo_payload_preserves_pairwise_calcium_spacing():
+    calcium_rule = {
+        "catalogue_id": "calceos-500mg-400iu-chewable-tablets",
+        "base_profile_id": "calceos_500_400_bd",
+        "display_name": "Calceos 500 mg/400 IU chewable tablets",
+        "route": "oral",
+        "doses_per_day": 2,
+        "minimum_spacing_min": 240,
+        "food_timing": "none",
+        "confirmed_from_current_prescription": True,
+    }
+    response = client.post(
+        "/api/case",
+        json={
+            "city": "Riyadh",
+            "iftar": "17:42",
+            "suhoor_end": "05:13",
+            "medication_ids": ["levothyroxine_100_od"],
+            "prescription_rules": [calcium_rule],
+            "demo_mode": False,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["fit_status"] == "FITS"
+    calcium_times = [
+        dose["t"]
+        for dose in body["schedule"]
+        if dose["name_en"].startswith("Calceos")
+    ]
+    levothyroxine = next(
+        dose
+        for dose in body["schedule"]
+        if dose["profile_id"] == "levothyroxine_100_od"
+    )
+    assert len(calcium_times) == 2
+    assert all(abs(levothyroxine["t"] - time) >= 240 for time in calcium_times)
+    assert "calcium salt" in levothyroxine["rationale"]
+
+
 def test_month_solver_accepts_a_catalogue_only_medicine_with_confirmed_timing():
     response = client.post("/api/month/solve", json=scan_body())
 

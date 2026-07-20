@@ -83,9 +83,46 @@ def test_source_reviewed_profiles_solve_in_production_mode():
         "atorvastatin_20_od",
         "gliclazide_mr_od",
         "cefalexin_500_q8h",
+        "levothyroxine_100_od",
+        "calceos_500_400_bd",
     ):
         result = solve(pick(profile_id), W(), demo_mode=False)
         assert result.fit_status in {"FITS", "TIGHT", "IMPOSSIBLE"}
+
+
+def test_levothyroxine_and_calcium_are_spaced_as_a_regimen():
+    w = W()
+    result = solve(
+        pick("levothyroxine_100_od", "calceos_500_400_bd"),
+        w,
+        demo_mode=False,
+    )
+    assert result.feasible is True
+
+    levothyroxine = next(
+        dose for dose in result.schedule if dose.profile_id == "levothyroxine_100_od"
+    )
+    calcium = [
+        dose for dose in result.schedule if dose.profile_id == "calceos_500_400_bd"
+    ]
+    assert len(calcium) == 2
+    assert all(abs(levothyroxine.t - dose.t) >= 240 for dose in calcium)
+    assert "calcium salt medicines" in levothyroxine.rationale
+
+
+def test_interaction_pair_can_fail_when_each_product_alone_fits():
+    short_window = build_window("22:00", "01:00")
+    for profile_id in ("levothyroxine_100_od", "calceos_500_400_bd"):
+        assert solve(pick(profile_id), short_window, demo_mode=False).feasible is True
+
+    pair = solve(
+        pick("levothyroxine_100_od", "calceos_500_400_bd"),
+        short_window,
+        demo_mode=False,
+    )
+    assert pair.feasible is False
+    assert any(label.startswith("SPACING::") for label in pair.blocking_constraints)
+    assert "Required separation from an interacting medicine" in pair.proof
 
 
 def test_demo_output_is_stamped_unverified():

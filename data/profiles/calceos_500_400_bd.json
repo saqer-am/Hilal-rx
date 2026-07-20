@@ -1,0 +1,18 @@
+{
+  "id": "calceos_500_400_bd",
+  "name_en": "Calceos 500 mg/400 IU chewable tablet, twice daily",
+  "name_ar": "Calceos 500 mg/400 IU chewable tablet, twice daily",
+  "route": "oral",
+  "doses_per_day": 2,
+  "food_state": "any",
+  "tags": ["calcium_salt"],
+  "status": "SOURCE_REVIEWED",
+  "source_document": "Calceos 500mg/400IU Chewable Tablets SmPC, emc product 3747, last updated 22 Jun 2026",
+  "source_section": "Section 4.2: the labelled adult regimen is one chewable tablet twice daily and the product is taken orally with a glass of water. Section 4.5: calcium can reduce thyroid-hormone absorption and should be separated by more than two hours. The paired HILAL rule uses the stricter 4-hour minimum stated by the selected levothyroxine product.",
+  "rule_version": "1.0-source-reviewed",
+  "source_reviewed_by": "Saqer A.D., MSc",
+  "source_reviewed_at": "2026-07-20",
+  "source_review_note": "Exact-product route, prescribed frequency context, and thyroid-hormone interaction were source-reviewed against SmPC sections 4.2 and 4.5. The twice-daily regimen remains prescriber-authorised input. This is source review, not pharmacist countersignature.",
+  "verified_by": null,
+  "verified_at": null
+}

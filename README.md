@@ -1,6 +1,6 @@
 # HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver and bounded intelligence workspace. **177 tests green.**
+Deterministic constraint solver and bounded intelligence workspace. **192 tests green.**
 
 ## Run
 ```bash
@@ -107,6 +107,13 @@ invents or changes `doses_per_day`. It can combine eligible label-derived
 constraints with explicit patient-confirmed prescription timing facts, while
 recording the provenance of both.
 
+The one-click interaction demo combines exact-product levothyroxine and
+Calceos profiles. It enforces the levothyroxine SmPC requirement to keep
+calcium salts at least four hours away, while the calcium frequency and
+same-medicine spacing remain explicit prescription-recorded facts. This
+demonstrates pairwise regimen reasoning without inventing a dose or claiming
+that the pair is inherently impossible.
+
 ## Intelligence workspace
 
 `/api/intelligence/*` exposes four bounded engines. Natural-language parsing is
@@ -172,7 +179,7 @@ sequence is in `DEMO_VIDEO_SCRIPT.md`.
 
 The search API combines two deliberately separate layers:
 
-- `data/medicines.json`: 80 manually reviewed, exact-product SmPC display cards.
+- `data/medicines.json`: 81 manually reviewed, exact-product SmPC display cards.
 - `data/nhs_dmd.sqlite3`: generated NHS dm+d product-identity cache.
 - `data/sfda_medicines.json`: cached SFDA registered-product identities.
 
@@ -196,7 +203,7 @@ Otherwise it returns `NOT_EXTRACTED` or `SOURCE_MATCH_REQUIRED` with an empty
 item list and links to the official MHRA/emc search. Missing clinical content
 is never inferred from the product name.
 
-All 80 curated products currently return `COMPLETE` with all eight sections.
+All 81 curated products currently return `COMPLETE` with all eight sections.
 The NHS dm+d and SFDA identity catalogues remain separate: unmatched products
 keep the same page shape but return `SOURCE_MATCH_REQUIRED` until an exact
 product document is manually linked and reviewed. They may still be added to

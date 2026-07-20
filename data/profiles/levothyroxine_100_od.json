@@ -1,0 +1,25 @@
+{
+  "id": "levothyroxine_100_od",
+  "name_en": "Levothyroxine 100 microgram tablet, once daily",
+  "name_ar": "Levothyroxine 100 microgram tablet, once daily",
+  "route": "oral",
+  "doses_per_day": 1,
+  "food_state": "any",
+  "preferred_window": "late",
+  "tags": ["thyroid_hormone"],
+  "spacing_conflicts": [
+    {
+      "with_tag": "calcium_salt",
+      "min_separation_h": 4
+    }
+  ],
+  "status": "SOURCE_REVIEWED",
+  "source_document": "Levothyroxine 100 micrograms Tablets SmPC, emc product 12781, last updated 08 Jul 2025",
+  "source_section": "Section 4.2: the prescribed daily dose is preferably taken before breakfast or the first meal; HILAL records this as a soft late-window preference, not a mandatory meal adaptation. Section 4.5: calcium salts may reduce levothyroxine absorption and administration should be separated by 4-5 hours. HILAL encodes the lower bound of that stated range as a 4-hour minimum separation.",
+  "rule_version": "1.0-source-reviewed",
+  "source_reviewed_by": "Saqer A.D., MSc",
+  "source_reviewed_at": "2026-07-20",
+  "source_review_note": "Exact-product route, timing preference, and calcium-separation rule were source-reviewed against SmPC sections 4.2 and 4.5. The once-daily regimen remains prescriber-authorised input. This is source review, not pharmacist countersignature.",
+  "verified_by": null,
+  "verified_at": null
+}

@@ -389,8 +389,8 @@
         "Important cardiovascular effects include palpitations, rapid heart rate, arrhythmia and angina. Hypersensitivity reactions can also occur."
       ]
     },
-    "solver_profile_id": null,
-    "source_reviewed_at": "2026-07-14",
+    "solver_profile_id": "levothyroxine_100_od",
+    "source_reviewed_at": "2026-07-20",
     "sources": [
       {
         "title": "Levothyroxine 100 micrograms Tablets",
@@ -399,6 +399,55 @@
         "section": "4.1 to 4.8",
         "document_last_updated": "2025-07-08",
         "url": "https://www.medicines.org.uk/emc/product/12781/smpc"
+      }
+    ]
+  },
+  {
+    "id": "calceos-500mg-400iu-chewable-tablets",
+    "generic_name": "Calcium carbonate and colecalciferol",
+    "display_name": "Calceos 500 mg/400 IU chewable tablets",
+    "brand_names": ["Calceos"],
+    "aliases": ["Calcium carbonate", "Colecalciferol", "Vitamin D3", "Calcium supplement"],
+    "route": "oral",
+    "form": "chewable tablet",
+    "strengths": ["500 mg elemental calcium/400 IU vitamin D3"],
+    "food_guidance": "The SmPC notes that some foods can reduce calcium absorption; follow the prescription and product instructions consistently.",
+    "administration_guidance": "Chew the tablet and drink a glass of water. Keep it separated from levothyroxine according to the linked product instructions.",
+    "label_context": "The linked product describes one tablet twice daily for adults. HILAL preserves the prescribed regimen and does not decide whether this product is suitable.",
+    "warnings": [
+      "Calcium and kidney function may require monitoring during long-term treatment.",
+      "Do not use in hypercalcaemia, hypercalciuria, calcium stones, vitamin D overdose or severe renal impairment as described in the SmPC.",
+      "Additional calcium or vitamin D should only be used under appropriate clinical supervision."
+    ],
+    "clinical_sections": {
+      "uses": [
+        "Correction of combined vitamin D and calcium deficiency in older adults, and supplementation alongside osteoporosis treatment in adults at high risk of combined deficiency."
+      ],
+      "contraindications": [
+        "Do not use with hypersensitivity, hypercalcaemia, hypercalciuria, calcium stones or nephrocalcinosis, vitamin D overdose, or severe renal impairment as defined in the SmPC."
+      ],
+      "interactions": [
+        "Calcium can reduce absorption of thyroid hormones, bisphosphonates, tetracyclines, fluoroquinolones, iron, zinc and several other medicines; the exact separation depends on the interacting product.",
+        "The linked levothyroxine product requires a four-to-five-hour separation from calcium salts, and HILAL applies a four-hour minimum to this exact pair."
+      ],
+      "pregnancy_breastfeeding": [
+        "The product may be used during pregnancy and breast-feeding within the daily calcium and vitamin D limits stated in the SmPC; total intake from all sources must be considered."
+      ],
+      "side_effects": [
+        "Reported effects include raised blood or urinary calcium, constipation, wind, nausea, abdominal pain, diarrhoea, itching, rash and urticaria.",
+        "Hypersensitivity reactions and milk-alkali syndrome have been reported with unknown frequency."
+      ]
+    },
+    "solver_profile_id": "calceos_500_400_bd",
+    "source_reviewed_at": "2026-07-20",
+    "sources": [
+      {
+        "title": "Calceos 500mg/400IU Chewable Tablets",
+        "organisation": "electronic Medicines Compendium (emc)",
+        "document_type": "SmPC",
+        "section": "4.1 to 4.8",
+        "document_last_updated": "2026-06-22",
+        "url": "https://www.medicines.org.uk/emc/product/3747/smpc"
       }
     ]
   },

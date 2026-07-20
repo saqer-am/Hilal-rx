@@ -112,13 +112,13 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 
 ## 6. Current Evidence State
 
-- 10 solver profile records.
-- 4 `SOURCE_REVIEWED` and production-solver-eligible profiles.
+- 12 solver profile records.
+- 6 `SOURCE_REVIEWED` and production-solver-eligible profiles.
 - 0 pharmacist-`VERIFIED` profiles.
-- 80 manually curated exact-product clinical cards.
+- 81 manually curated exact-product clinical cards.
 - NHS dm+d cache supports large-scale UK product identity search when the generated deployment cache is present.
 - Published n8n Cloud workflow `NZTojuAvETfiGbm2` accepts five notification-only event types and writes judged-demo receipts to the HILAL Demo Notification Outbox.
-- 188 backend tests pass; strict frontend TypeScript, lint, and production builds pass.
+- 192 backend tests pass; strict frontend TypeScript, lint, and production builds pass.
 - Source review is not pharmacist verification.
 - The system is a hackathon demonstrator, not a production medical device or patient-instruction service.
 

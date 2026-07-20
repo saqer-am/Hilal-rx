@@ -58,12 +58,14 @@ def test_source_reviewed_label_profiles_are_solver_eligible():
         "atorvastatin_20_od",
         "gliclazide_mr_od",
         "cefalexin_500_q8h",
+        "levothyroxine_100_od",
+        "calceos_500_400_bd",
     ):
         profile = PROFILES[profile_id]
         assert profile.status is Status.SOURCE_REVIEWED
         assert profile.solver_eligible is True
         assert profile.source_reviewed_by == "Saqer A.D., MSc"
-        assert profile.source_reviewed_at == "2026-07-14"
+        assert profile.source_reviewed_at in {"2026-07-14", "2026-07-20"}
         assert profile.verified_by is None
         assert profile.verified_at is None
 

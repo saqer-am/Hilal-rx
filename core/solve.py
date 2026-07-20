@@ -236,6 +236,12 @@ def _rationale(p: Profile, t: int, w: Window) -> str:
         bits.append(f"max interval {p.max_interval_min // 60} h")
     if p.preferred_window:
         bits.append(f"preferred {p.preferred_window} in the window")
+    for conflict in p.spacing_conflicts:
+        gap_min = int(conflict.min_separation_h * 60)
+        bits.append(
+            f"kept >={gap_min // 60} h {gap_min % 60:02d} min from "
+            f"{conflict.with_tag.replace('_', ' ')} medicines"
+        )
     return "; ".join(bits) or "no timing constraint"
 
 

@@ -27,7 +27,7 @@ The product has two connected experiences:
 
 1. The patient calibrates city, prayer calculation method, start date, length of fast, and optional mosque offsets.
 2. HILAL calculates every iftar-to-suhoor eating window offline.
-3. The patient searches the UK medicine catalogue or opens one of 80 curated exact-product information pages.
+3. The patient searches the UK medicine catalogue or opens one of 81 curated exact-product information pages.
 4. The patient records the prescription regimen. HILAL trusts that regimen as prescriber-authorised input; it does not infer a new frequency.
 5. The month engine solves each night independently.
 6. A clean fit appears immediately with readable times and a standing pharmacist advisory.
@@ -66,9 +66,9 @@ There are five profile statuses:
 - `PHARMACIST_VERIFY`: incomplete or unsourced constraint placeholder. It is solver-blocked.
 - `DEMO_SYNTHETIC`: illustrative arithmetic-only profile. It solves only in demo mode and always carries a demonstration warning.
 
-Current profile count: **10**.
+Current profile count: **12**.
 
-- 4 `SOURCE_REVIEWED`: `atorvastatin_20_od`, `cefalexin_500_q8h`, `gliclazide_mr_od`, `metformin_500_bd`.
+- 6 `SOURCE_REVIEWED`: `atorvastatin_20_od`, `calceos_500_400_bd`, `cefalexin_500_q8h`, `gliclazide_mr_od`, `levothyroxine_100_od`, `metformin_500_bd`.
 - 4 `DEMO_SYNTHETIC`: `demo_od_rescue`, `demo_tds_oral`, `demo_tds_tight`, `omeprazole_20_od`.
 - 2 `PHARMACIST_VERIFY`: `amlodipine_5_od_source_candidate`, `unverified_example`.
 - 0 `VERIFIED`.
@@ -114,7 +114,8 @@ The React/TypeScript frontend is built with TanStack Start/Router, React Query, 
 - Patients can record frequency, exact prescription times, minimum spacing, and meal timing for catalogue products that do not have a maintained solver profile.
 - Confirmed structured prescription timing creates a case-scoped `PRESCRIPTION_RECORDED` rule. Exact clock times remain reminder facts; HILAL does not silently move them.
 - Solver-eligible medicines use reviewed timing constraints and/or explicit prescription-recorded constraints. Catalogue products without a structured timing instruction retain the entered regimen and reminders without pretending a missing rule exists.
-- Three one-click demo regimens: clean fit, pharmacist review, and impossible arithmetic case.
+- Four one-click demo regimens: clean fit, pharmacist review, impossible London long-fast arithmetic, and an interaction-aware levothyroxine/calcium fit.
+- The interaction demo enforces the exact levothyroxine-label requirement to keep calcium salts at least four hours away. The calcium frequency and same-medicine spacing are explicitly recorded prescription facts; HILAL does not infer them from catalogue identity.
 
 ### Result workspace
 
@@ -422,9 +423,9 @@ The patient experience is responsive and installable as a PWA with manifest, ico
 
 ## 15. Tests and Build Evidence
 
-Current verified state after Pharmacy Connect and the Rayan Al-Anezi rename:
+Current verified state after the interaction and deployment-hardening pass:
 
-- Backend: **185 passed**, one non-failing Starlette `httpx` deprecation warning.
+- Backend: **192 passed**, one non-failing Starlette `httpx` deprecation warning.
 - Frontend production build: passed for client, SSR, and Cloudflare/Nitro output.
 - Frontend lint: 0 errors, 7 pre-existing Fast Refresh warnings in shared UI utility files.
 - CORS, profile gates, token expiry, role enforcement, conversation ownership, reminder release, override provenance, prescan minimality, medicine catalogues, intelligence tools, demo reset, nearby pharmacy parsing, and external outreach are covered by tests.
@@ -440,6 +441,7 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
 `.replit` enables demo authentication for the synthetic showcase. A permanent public deployment must be updated to the latest backend commit, then restarted.
+Every Replit run and deployment entry uses port `8000`; the public port maps to `80`.
 
 Useful backend environment variables:
 

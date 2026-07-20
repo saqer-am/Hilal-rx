@@ -54,6 +54,21 @@ def test_source_reviewed_cefalexin_reaches_solver_without_gate_refusal():
     assert response.json()["fit_status"] == "IMPOSSIBLE"
 
 
+def test_interaction_products_are_linked_to_source_reviewed_profiles():
+    expected = {
+        "levothyroxine-100microgram-tablets": "levothyroxine_100_od",
+        "calceos-500mg-400iu-chewable-tablets": "calceos_500_400_bd",
+    }
+    for medicine_id, profile_id in expected.items():
+        medicine = client.get(f"/api/medicines/{medicine_id}").json()
+        assert medicine["solver_profile_id"] == profile_id
+        assert medicine["solver_profile_status"] == "SOURCE_REVIEWED"
+        assert medicine["solver_eligible"] is True
+        assert medicine["sources"][0]["url"].startswith(
+            "https://www.medicines.org.uk/emc/product/"
+        )
+
+
 def test_every_catalogue_entry_has_real_source_metadata():
     medicines = load_medicines()
     assert len(medicines) >= 80
