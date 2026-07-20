@@ -31,6 +31,7 @@ interface State {
   setCalibration: (c: Partial<Calibration>) => void;
   setStartDate: (d: string) => void;
   setDays: (n: number) => void;
+  setMedicines: (medicines: MyMedicine[]) => void;
   addMedicine: (m: MyMedicine) => void;
   removeMedicine: (id: string) => void;
   setDemoIds: (ids: string[] | null) => void;
@@ -59,6 +60,7 @@ export const useApp = create<State>()(
         set((s) => ({ calibration: { ...s.calibration, ...c }, activeReferral: null })),
       setStartDate: (d) => set({ start_date: d, activeReferral: null }),
       setDays: (n) => set({ days: n, activeReferral: null }),
+      setMedicines: (medicines) => set({ medicines, activeReferral: null }),
       setDemoIds: (ids) => set({ demoIds: ids, activeReferral: null }),
       setActiveReferral: (activeReferral) => set({ activeReferral }),
       setDemoShowcase: (demoShowcase) => set({ demoShowcase }),

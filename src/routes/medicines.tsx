@@ -9,6 +9,7 @@ import {
   FileSearch,
   FlaskConical,
   LoaderCircle,
+  Link2,
   Pencil,
   Pill,
   Search,
@@ -79,6 +80,7 @@ function Medicines() {
     setCalibration,
     setStartDate,
     setDays,
+    setMedicines,
     setDemoIds,
   } = useApp();
   const [query, setQuery] = useState("");
@@ -112,6 +114,53 @@ function Medicines() {
     navigate({ to: "/result" });
   };
 
+  const runInteractionDemo = () => {
+    setCalibration({
+      city: "Riyadh",
+      method: "UmmAlQura",
+      fajr_offset_min: 0,
+      maghrib_offset_min: 0,
+    });
+    setStartDate("2027-02-07");
+    setDays(29);
+    setMedicines([
+      {
+        id: "levothyroxine-100microgram-tablets",
+        solver_profile_id: "levothyroxine_100_od",
+        display_name: "Levothyroxine 100 microgram tablets",
+        route: "oral",
+        form: "tablet",
+        strengths: ["100 micrograms"],
+        times_per_day: 1,
+        instructions: "Once daily as prescribed",
+        prescribed_times: [],
+        prescription_minimum_spacing_min: null,
+        prescription_food_timing: "none",
+        prescription_constraints_confirmed: false,
+        verification_status: "SOURCE_REVIEWED",
+        solver_eligible: true,
+      },
+      {
+        id: "calceos-500mg-400iu-chewable-tablets",
+        solver_profile_id: "calceos_500_400_bd",
+        display_name: "Calceos 500 mg/400 IU chewable tablets",
+        route: "oral",
+        form: "chewable tablet",
+        strengths: ["500 mg elemental calcium/400 IU vitamin D3"],
+        times_per_day: 2,
+        instructions: "Twice daily with at least four hours between doses",
+        prescribed_times: [],
+        prescription_minimum_spacing_min: 240,
+        prescription_food_timing: "none",
+        prescription_constraints_confirmed: true,
+        verification_status: "SOURCE_REVIEWED",
+        solver_eligible: true,
+      },
+    ]);
+    setDemoIds(null);
+    navigate({ to: "/result" });
+  };
+
   return (
     <div className="page-enter space-y-8">
       <header className="flex flex-col gap-4 border-b border-border/80 pb-7 sm:flex-row sm:items-end sm:justify-between">
@@ -135,7 +184,7 @@ function Medicines() {
             </div>
             <p className="mt-1 text-sm font-semibold text-foreground">{t("demo_section_sub")}</p>
           </div>
-          <div className="grid flex-1 gap-2 sm:grid-cols-3">
+          <div className="grid flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <DemoPreset
               icon={CheckCircle2}
               label={t("demo_clean")}
@@ -192,6 +241,13 @@ function Medicines() {
                   demoDays: 30,
                 })
               }
+            />
+            <DemoPreset
+              icon={Link2}
+              label="Interaction-aware fit"
+              detail="Levothyroxine + calcium"
+              tone="info"
+              onClick={runInteractionDemo}
             />
           </div>
         </div>
@@ -443,13 +499,14 @@ function DemoPreset({
   icon: LucideIcon;
   label: string;
   detail: string;
-  tone: "good" | "warn" | "bad";
+  tone: "good" | "warn" | "bad" | "info";
   onClick: () => void;
 }) {
   const toneClasses = {
     good: "bg-verified/10 text-verified",
     warn: "bg-warn/10 text-warn",
     bad: "bg-destructive/10 text-destructive",
+    info: "bg-cyan/10 text-cyan",
   };
 
   return (
