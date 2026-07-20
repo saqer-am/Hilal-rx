@@ -179,79 +179,77 @@ function Medicines() {
       </header>
 
       <section className="border-y border-border bg-card/70 py-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="lg:w-56 lg:shrink-0">
-            <div className="mono text-[9px] uppercase text-muted-foreground">
-              {t("demo_section_label")}
-            </div>
-            <p className="mt-1 text-sm font-semibold text-foreground">{t("demo_section_sub")}</p>
+        <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+          <div className="mono text-[9px] uppercase text-muted-foreground">
+            {t("demo_section_label")}
           </div>
-          <div className="grid flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            <DemoPreset
-              icon={CheckCircle2}
-              label={t("demo_clean")}
-              detail="29 / 29 nights"
-              tone="good"
-              onClick={() =>
-                runDemo({
-                  ids: ["metformin_500_bd", "atorvastatin_20_od"],
-                  calibration: {
-                    city: "Riyadh",
-                    method: "UmmAlQura",
-                    fajr_offset_min: 0,
-                    maghrib_offset_min: 0,
-                  },
-                  startDate: "2027-02-07",
-                  demoDays: 29,
-                })
-              }
-            />
-            <DemoPreset
-              icon={AlertTriangle}
-              label={t("demo_pharmacist")}
-              detail="Constraint binds"
-              tone="warn"
-              onClick={() =>
-                runDemo({
-                  ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
-                  calibration: {
-                    city: "Riyadh",
-                    method: "UmmAlQura",
-                    fajr_offset_min: 0,
-                    maghrib_offset_min: 0,
-                  },
-                  startDate: "2027-02-07",
-                  demoDays: 29,
-                })
-              }
-            />
-            <DemoPreset
-              icon={XCircle}
-              label={t("demo_impossible")}
-              detail="London long fast"
-              tone="bad"
-              onClick={() =>
-                runDemo({
-                  ids: ["metformin_500_bd", "cefalexin_500_q8h"],
-                  calibration: {
-                    city: "London",
-                    method: "MWL",
-                    fajr_offset_min: 0,
-                    maghrib_offset_min: 0,
-                  },
-                  startDate: "2026-07-15",
-                  demoDays: 30,
-                })
-              }
-            />
-            <DemoPreset
-              icon={Link2}
-              label="Interaction-aware fit"
-              detail="Levothyroxine + calcium"
-              tone="info"
-              onClick={runInteractionDemo}
-            />
-          </div>
+          <p className="text-sm font-medium text-foreground sm:text-end">{t("demo_section_sub")}</p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <DemoPreset
+            icon={CheckCircle2}
+            label={t("demo_clean")}
+            detail="29 / 29 nights"
+            tone="good"
+            onClick={() =>
+              runDemo({
+                ids: ["metformin_500_bd", "atorvastatin_20_od"],
+                calibration: {
+                  city: "Riyadh",
+                  method: "UmmAlQura",
+                  fajr_offset_min: 0,
+                  maghrib_offset_min: 0,
+                },
+                startDate: "2027-02-07",
+                demoDays: 29,
+              })
+            }
+          />
+          <DemoPreset
+            icon={AlertTriangle}
+            label={t("demo_pharmacist")}
+            detail="Constraint binds"
+            tone="warn"
+            onClick={() =>
+              runDemo({
+                ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
+                calibration: {
+                  city: "Riyadh",
+                  method: "UmmAlQura",
+                  fajr_offset_min: 0,
+                  maghrib_offset_min: 0,
+                },
+                startDate: "2027-02-07",
+                demoDays: 29,
+              })
+            }
+          />
+          <DemoPreset
+            icon={XCircle}
+            label={t("demo_impossible")}
+            detail="London long fast"
+            tone="bad"
+            onClick={() =>
+              runDemo({
+                ids: ["metformin_500_bd", "cefalexin_500_q8h"],
+                calibration: {
+                  city: "London",
+                  method: "MWL",
+                  fajr_offset_min: 0,
+                  maghrib_offset_min: 0,
+                },
+                startDate: "2026-07-15",
+                demoDays: 30,
+              })
+            }
+          />
+          <DemoPreset
+            icon={Link2}
+            label="Interaction-aware fit"
+            detail="Levothyroxine + calcium"
+            tone="info"
+            onClick={runInteractionDemo}
+          />
         </div>
       </section>
 
@@ -515,18 +513,20 @@ function DemoPreset({
     <button
       type="button"
       onClick={onClick}
-      className="group flex min-h-16 items-center gap-3 rounded-lg border border-border bg-card px-3 py-3 text-start shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"
+      className="group flex min-h-24 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4 text-start shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"
     >
-      <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${toneClasses[tone]}`}
-      >
-        <Icon className="h-4 w-4" />
+      <span className="flex w-full items-center justify-between">
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${toneClasses[tone]}`}
+        >
+          <Icon className="h-4 w-4" />
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold text-foreground">{label}</span>
-        <span className="mono mt-0.5 block text-[9px] text-muted-foreground">{detail}</span>
+      <span className="block min-w-0">
+        <span className="block text-sm font-bold leading-5 text-foreground">{label}</span>
+        <span className="mono mt-1 block text-[9px] text-muted-foreground">{detail}</span>
       </span>
-      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
     </button>
   );
 }
