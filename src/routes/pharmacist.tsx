@@ -305,7 +305,7 @@ function VerifiedPortal() {
         <div className="grid lg:grid-cols-[1.3fr_0.7fr]">
           <div className="border-b border-white/10 p-6 lg:border-b-0 lg:border-e lg:p-8">
             <div className="mono flex items-center gap-2 text-[9px] uppercase text-cyan">
-              <span className="h-px w-7 bg-cyan" /> Pharmacist operations
+              <span className="h-px w-7 bg-cyan" /> Pharmacist portal
             </div>
             <div className="mt-4 flex items-start gap-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-cyan text-ink">
@@ -315,22 +315,24 @@ function VerifiedPortal() {
                 <h1 className="text-2xl font-bold sm:text-3xl">
                   {dashboard.data?.pharmacist.legal_name ?? "Verified pharmacist"}
                 </h1>
-                <p className="mt-1 text-sm text-white/55">Pre-Ramadan clinical operations centre</p>
+                <p className="mt-1 text-sm text-white/55">
+                  Review patient fasting plans and record decisions
+                </p>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-3 divide-x divide-white/10">
             <DarkMetric
-              label="Morning queue"
+              label="Assigned reviews"
               value={String(dashboard.data?.counts.review_required ?? 0)}
             />
             <DarkMetric
-              label="Prescription review"
+              label="Timing conflicts"
               value={String(dashboard.data?.counts.impossible ?? 0)}
               danger
             />
             <DarkMetric
-              label="Case memory"
+              label="Past cases"
               value={String(dashboard.data?.counts.case_memory ?? 0)}
             />
           </div>
@@ -411,13 +413,13 @@ function VerifiedPortal() {
             />
             <PortalCapability
               icon={ShieldAlert}
-              title="Decision authority"
-              body="A case token and active professional identity are both required."
+              title="Secure decisions"
+              body="Every decision requires an assigned case and a verified pharmacist."
             />
             <PortalCapability
               icon={Building2}
-              title="Organisation boundary"
-              body="Queues remain scoped to the pharmacist's verified workplace."
+              title="Pharmacy workspace"
+              body="The review queue stays limited to the pharmacist's verified workplace."
             />
           </section>
         </TabsContent>
@@ -491,7 +493,7 @@ function PortalOverview({
       icon: BrainCircuit,
       title: "CaseLens memory",
       value: String(caseMemory),
-      body: "Completed reviews available for bounded similarity recall.",
+      body: "Relevant completed reviews available for comparison.",
       tone: "cyan",
     },
     {
@@ -556,8 +558,8 @@ function PortalOverview({
       >
         <div className="flex flex-col gap-3 border-b border-border bg-ink px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between md:px-6">
           <div>
-            <div className="mono text-[9px] uppercase text-cyan">n8n automation operations</div>
-            <h2 className="mt-1 text-lg font-semibold">Three bounded delivery lanes</h2>
+            <div className="mono text-[9px] uppercase text-cyan">Connected workflows</div>
+            <h2 className="mt-1 text-lg font-semibold">Automated notifications</h2>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-white/80">
             <ShieldCheck className="h-4 w-4 text-cyan" /> Notification only
@@ -580,8 +582,8 @@ function PortalOverview({
           ))}
         </div>
         <p className="border-t border-border bg-secondary/35 px-5 py-4 text-sm leading-6 text-muted-foreground md:px-6">
-          n8n can route, notify and retry delivery. It cannot approve a case, reject a plan,
-          prescribe a dose, relax a constraint or verify a professional identity.
+          Automation can route notifications and retry delivery. Clinical decisions always remain
+          with the verified pharmacist.
         </p>
       </section>
     </>

@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Loader2,
   LockKeyhole,
+  Stethoscope,
   UserRound,
 } from "lucide-react";
 
@@ -69,39 +70,31 @@ function LoginPage() {
     document.getElementById("account-access")?.scrollIntoView({ behavior: "smooth" });
 
   return (
-    <div className="page-enter space-y-7">
-      <header className="grid gap-6 border-b border-border pb-8 md:grid-cols-[1fr_auto] md:items-end">
-        <div>
-          <div className="mono flex items-center gap-2 text-[9px] uppercase text-primary">
-            <span className="h-px w-7 bg-primary" /> Identity gateway
-          </div>
-          <h1 className="mt-4 text-3xl font-bold sm:text-4xl">One system. Separate authority.</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Patients can calculate a fasting plan without an account. Sign-in is optional for
-            sharing and saved handoffs; pharmacist tools require professional verification.
-          </p>
-        </div>
-        <div className="mono flex items-center gap-2 text-[10px] uppercase text-muted-foreground">
-          <LockKeyhole className="h-4 w-4 text-primary" /> Server-enforced roles
-        </div>
+    <div className="page-enter space-y-8">
+      <header className="border-b border-border pb-7">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Welcome to HILAL Rx</h1>
+        <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
+          Continue without an account to check a fasting plan, or sign in to manage pharmacy reviews
+          and saved handoffs.
+        </p>
       </header>
 
-      <section className="grid overflow-hidden rounded-lg border border-border bg-card md:grid-cols-2">
+      <section className="grid overflow-hidden rounded-lg border border-border bg-card shadow-sm md:grid-cols-2">
         <div className="border-b border-border p-6 md:border-b-0 md:border-e md:p-8">
           <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
             <UserRound className="h-5 w-5" />
           </div>
-          <h2 className="mt-5 text-xl font-semibold">Patient workspace</h2>
+          <h2 className="mt-5 text-xl font-semibold">Continue as a patient</h2>
           <div className="mt-3 inline-flex items-center gap-2 rounded-md bg-verified/10 px-2.5 py-1 text-[11px] font-semibold text-verified">
-            <CheckCircle2 className="h-3.5 w-3.5" /> No account required
+            <CheckCircle2 className="h-3.5 w-3.5" /> No account needed
           </div>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Calibrate the fast, add medicines and inspect monthly feasibility immediately. Create an
-            account only when you want to share a case or retain account-linked handoffs.
+            Add your prescribed medicines and check the full fasting period. Sign in only when you
+            want to send a case to a pharmacist or keep it for later.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button onClick={continueWithoutAccount}>
-              Continue without account <ArrowRight className="h-4 w-4" />
+              Start my fasting plan <ArrowRight className="h-4 w-4" />
             </Button>
             <Button
               variant="outline"
@@ -109,10 +102,10 @@ function LoginPage() {
               onClick={() => demo.mutate("PATIENT")}
             >
               {(checkingDemo || demo.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}
-              Patient account demo
+              Patient demo
             </Button>
             <Button variant="ghost" onClick={scrollToAccountAccess}>
-              Patient sign-in
+              Sign in
             </Button>
           </div>
           {!checkingDemo && !demoAvailable && (
@@ -124,15 +117,15 @@ function LoginPage() {
         </div>
         <div className="bg-ink p-6 text-white md:p-8">
           <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 text-cyan">
-            <BadgeCheck className="h-5 w-5" />
+            <Stethoscope className="h-5 w-5" />
           </div>
-          <h2 className="mt-5 text-xl font-semibold">Pharmacist portal</h2>
+          <h2 className="mt-5 text-xl font-semibold">Open the pharmacist portal</h2>
           <div className="mt-3 inline-flex items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-cyan">
-            <LockKeyhole className="h-3.5 w-3.5" /> Sign-in required
+            <BadgeCheck className="h-3.5 w-3.5" /> Professional account
           </div>
           <p className="mt-2 text-sm leading-6 text-white/60">
-            Review queues, Clinic Autopilot and decision tools. The demo identity is visibly
-            synthetic and carries no prescriber authority.
+            Review assigned cases, message patients and record a decision with a complete audit
+            trail. Professional access requires verification.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button
@@ -141,19 +134,19 @@ function LoginPage() {
               onClick={() => demo.mutate("PHARMACIST")}
             >
               {(checkingDemo || demo.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}
-              Pharmacist portal demo <ArrowRight className="h-4 w-4" />
+              Open pharmacist demo <ArrowRight className="h-4 w-4" />
             </Button>
             <Button
               variant="ghost"
               className="text-white hover:bg-white/10 hover:text-white"
               onClick={scrollToAccountAccess}
             >
-              Pharmacist sign-in
+              Sign in
             </Button>
           </div>
           {!checkingDemo && !demoAvailable && (
             <p className="mt-3 text-xs text-white/50">
-              Demo access is currently off on this server. Enable it before the judged demo.
+              The pharmacist demo is currently unavailable on this server.
             </p>
           )}
         </div>
@@ -170,9 +163,10 @@ function LoginPage() {
           </div>
         )}
         <div className="mb-4 text-center">
-          <h2 className="text-lg font-semibold">Optional patient account or pharmacist sign-in</h2>
+          <h2 className="text-lg font-semibold">Sign in or create an account</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Patient accounts are for sharing and continuity, not for running HILAL.
+            Patient accounts save pharmacy handoffs. Pharmacist accounts require professional
+            verification.
           </p>
         </div>
         <Tabs defaultValue="sign-in">
@@ -186,6 +180,7 @@ function LoginPage() {
               password={password}
               onEmail={setEmail}
               onPassword={setPassword}
+              showPasswordHint={false}
             />
             <Button className="w-full" disabled={login.isPending} onClick={() => login.mutate()}>
               {login.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Sign in
@@ -216,6 +211,7 @@ function LoginPage() {
               password={password}
               onEmail={setEmail}
               onPassword={setPassword}
+              showPasswordHint
             />
             <Button
               className="w-full"
@@ -253,11 +249,13 @@ function AccountFields({
   password,
   onEmail,
   onPassword,
+  showPasswordHint,
 }: {
   email: string;
   password: string;
   onEmail: (value: string) => void;
   onPassword: (value: string) => void;
+  showPasswordHint: boolean;
 }) {
   return (
     <>
@@ -280,7 +278,9 @@ function AccountFields({
           onChange={(event) => onPassword(event.target.value)}
           autoComplete="current-password"
         />
-        <p className="text-xs text-muted-foreground">At least 10 characters.</p>
+        {showPasswordHint && (
+          <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>
+        )}
       </div>
     </>
   );
