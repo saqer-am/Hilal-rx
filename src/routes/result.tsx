@@ -74,7 +74,7 @@ type FitStatus = "FITS" | "TIGHT" | "IMPOSSIBLE";
 
 function ResultPage() {
   const { t } = useI18n();
-  const { calibration, start_date, days, medicines, demoIds } = useApp();
+  const { calibration, start_date, days, medicines, demoIds, isDemoCase } = useApp();
   const activeReferral = useApp((state) => state.activeReferral);
   const setActiveReferral = useApp((state) => state.setActiveReferral);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
@@ -100,10 +100,8 @@ function ResultPage() {
     [demoIds, medicines],
   );
   const solverInputCount = medicationIds.length + prescriptionRules.length;
-  const demoMode = useMemo(
-    () => medicationIds.some((id) => id.startsWith("demo_")),
-    [medicationIds],
-  );
+  // Older persisted presets predate isDemoCase, so demoIds remains a safe fallback.
+  const demoMode = isDemoCase || Boolean(demoIds?.length);
 
   const scanBody = useMemo<ScanBody>(
     () => ({

@@ -26,6 +26,7 @@ interface State {
   days: number;
   medicines: MyMedicine[];
   demoIds: string[] | null;
+  isDemoCase: boolean;
   activeReferral: ReferResponse | null;
   demoShowcase: DemoShowcase | null;
   setCalibration: (c: Partial<Calibration>) => void;
@@ -35,6 +36,7 @@ interface State {
   addMedicine: (m: MyMedicine) => void;
   removeMedicine: (id: string) => void;
   setDemoIds: (ids: string[] | null) => void;
+  setDemoCase: (isDemoCase: boolean) => void;
   setActiveReferral: (referral: ReferResponse | null) => void;
   setDemoShowcase: (showcase: DemoShowcase | null) => void;
 }
@@ -54,14 +56,18 @@ export const useApp = create<State>()(
       days: 30,
       medicines: [],
       demoIds: null,
+      isDemoCase: false,
       activeReferral: null,
       demoShowcase: null,
       setCalibration: (c) =>
         set((s) => ({ calibration: { ...s.calibration, ...c }, activeReferral: null })),
       setStartDate: (d) => set({ start_date: d, activeReferral: null }),
       setDays: (n) => set({ days: n, activeReferral: null }),
-      setMedicines: (medicines) => set({ medicines, activeReferral: null }),
-      setDemoIds: (ids) => set({ demoIds: ids, activeReferral: null }),
+      setMedicines: (medicines) =>
+        set({ medicines, demoIds: null, isDemoCase: false, activeReferral: null }),
+      setDemoIds: (ids) =>
+        set({ demoIds: ids, isDemoCase: Boolean(ids?.length), activeReferral: null }),
+      setDemoCase: (isDemoCase) => set({ isDemoCase, activeReferral: null }),
       setActiveReferral: (activeReferral) => set({ activeReferral }),
       setDemoShowcase: (demoShowcase) => set({ demoShowcase }),
       addMedicine: (m) =>
@@ -69,11 +75,15 @@ export const useApp = create<State>()(
           medicines: s.medicines.some((x) => x.id === m.id)
             ? s.medicines.map((existing) => (existing.id === m.id ? m : existing))
             : [...s.medicines, m],
+          demoIds: null,
+          isDemoCase: false,
           activeReferral: null,
         })),
       removeMedicine: (id) =>
         set((s) => ({
           medicines: s.medicines.filter((m) => m.id !== id),
+          demoIds: null,
+          isDemoCase: false,
           activeReferral: null,
         })),
     }),

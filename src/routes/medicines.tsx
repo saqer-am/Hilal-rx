@@ -82,6 +82,7 @@ function Medicines() {
     setDays,
     setMedicines,
     setDemoIds,
+    setDemoCase,
   } = useApp();
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -158,6 +159,7 @@ function Medicines() {
       },
     ]);
     setDemoIds(null);
+    setDemoCase(true);
     navigate({ to: "/result" });
   };
 
