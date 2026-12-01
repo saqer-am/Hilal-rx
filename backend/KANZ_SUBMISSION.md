@@ -131,7 +131,7 @@ Use real screenshots, readable zoom, visible mouse actions, and live API timings
 - [ ] Open `/evidence`, run all three scenarios, and confirm expected statuses.
 - [ ] Confirm the public medicine catalogue count before stating it in the video.
 - [ ] Decide whether a real vision provider will be configured. If not, remove all vision-AI claims.
-- [ ] Add the three published gateway URLs and shared key from `.env.example` to Replit Secrets, restart the API, and confirm all three booleans at `/api/automation/status` are `true`.
+- [ ] Add the three published gateway URLs and shared key from `.env.example` to deployment secrets, restart the API, and confirm all three booleans at `/api/automation/status` are `true`.
 - [ ] Film one `demo_mode: true` execution arriving in the n8n Data Table. Do not claim real email/SMS delivery; the production branch intentionally returns `503` until a real provider credential is attached.
 - [ ] Record only synthetic demo patients and prescriptions.
 - [ ] Run the full backend tests and frontend build immediately before recording.

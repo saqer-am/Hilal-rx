@@ -74,7 +74,7 @@ Successful and failed execution payloads are not retained in n8n execution
 history. The demo outbox stores only the bounded notification fields needed for
 the judged demonstration.
 
-## Replit configuration for the judged demo
+## Deployment configuration for the judged demo
 
 Use the same production URL for all three backend dispatch channels:
 
@@ -86,9 +86,8 @@ HILAL_N8N_WEBHOOK_KEY=<value stored outside Git>
 HILAL_PUBLIC_APP_URL=<patient frontend URL>
 ```
 
-The final shared webhook key is stored locally at
-`C:\Project Local\project\HILAL_N8N_WEBHOOK_KEY.txt`. Never commit, paste into a
-workflow export, or show this value in screenshots. Add it to Replit Secrets.
+Keep the shared webhook key outside Git in your secret store. Never commit, paste into a
+workflow export, or show this value in screenshots. Add it to your deployment environment secrets.
 
 After setting the secrets, restart the API and check:
 

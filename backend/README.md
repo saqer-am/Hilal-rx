@@ -148,7 +148,7 @@ sources live in [`n8n/`](n8n/). The cloud gateway currently provides:
 exposing URLs or keys. Automation is notification-only: it cannot approve,
 reject, prescribe, relax a constraint, verify a pharmacist, or change the
 reviewed message. See [`n8n/README.md`](n8n/README.md) for the published URL,
-test evidence and Replit Secrets setup.
+test evidence and deployment secrets setup.
 
 Key endpoints:
 
@@ -189,7 +189,7 @@ profile in `data/profiles/`, or a case-scoped `PRESCRIPTION_RECORDED` rule when
 the patient explicitly records structured timing instructions from a current
 prescription or dispensing label. Free text is never converted into a rule.
 
-Every search result exposes a consistent, Lovable-ready clinical page:
+Every search result exposes a consistent, UI-ready clinical page:
 
 ```text
 GET /api/medicines/{id}/clinical
@@ -219,7 +219,7 @@ product match.
 ### Import the SFDA catalogue
 
 Create an app and subscribe to Registered Drug Product in the SFDA developer
-portal. Put these values in Replit Secrets, never in Git:
+portal. Put these values in deployment secrets, never in Git:
 
 ```text
 SFDA_DRUGS_URL=<subscribed registered-drug list endpoint>
@@ -241,8 +241,8 @@ brands and packs, but it is not clinical decision support and does not supply a
 verified HILAL dose, food rule or warning set.
 
 Create a free NHS TRUD account, subscribe to **NHSBSA dm+d** item `24`, and
-accept its Open Government Licence. Put the account's API key in Replit
-Secrets:
+accept its Open Government Licence. Put the account's API key in deployment
+secrets:
 
 ```text
 TRUD_API_KEY=<your private TRUD API key>
