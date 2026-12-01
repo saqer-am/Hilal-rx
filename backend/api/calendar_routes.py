@@ -28,6 +28,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.adhan import CITIES, METHODS, Calibration, WindowImplausible, drift
 from core.month import solve_month
 from core.profiles import UnverifiedProfileError, load_profiles
+from core.sensitivity import (
+    DEFAULT_SENSITIVITY_CITIES,
+    SENSITIVITY_PRESETS,
+    compute_latitude_feasibility_matrix,
+)
 from core.solve import STANDING_ADVISORY
 from api.prescription_support import PrescriptionRuleIn, resolve_profiles
 
@@ -65,6 +70,20 @@ class MonthIn(BaseModel):
     medication_ids: list[str] = Field(default_factory=list)
     prescription_rules: list[PrescriptionRuleIn] = Field(default_factory=list, max_length=20)
     demo_mode: bool = True
+
+
+class SensitivityIn(BaseModel):
+    start_date: Date = Date(2026, 2, 18)
+    days: int = Field(30, ge=1, le=40)
+    cities: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_SENSITIVITY_CITIES),
+        min_length=1,
+        max_length=12,
+    )
+    medication_ids: list[str] = Field(default_factory=list)
+    prescription_rules: list[PrescriptionRuleIn] = Field(default_factory=list, max_length=20)
+    demo_mode: bool = True
+    method: str | None = None
 
 
 @router.get("/api/cities")
@@ -235,4 +254,39 @@ def month(body: MonthIn):
             }
             for d in m.days
         ],
+    }
+
+
+@router.get("/api/schedule/sensitivity/presets")
+def sensitivity_presets():
+    """Curated multi-latitude sensitivity presets for interactive analysis."""
+    return {"presets": SENSITIVITY_PRESETS}
+
+
+@router.post("/api/schedule/sensitivity")
+def schedule_sensitivity(body: SensitivityIn):
+    """Evaluate regimen feasibility across multiple latitudes and days."""
+    try:
+        profiles = resolve_profiles(
+            body.medication_ids, body.prescription_rules, PROFILES
+        )
+        matrix = compute_latitude_feasibility_matrix(
+            profiles,
+            start_date=body.start_date,
+            days=body.days,
+            cities=body.cities,
+            demo_mode=body.demo_mode,
+            method_override=body.method,
+        )
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except (ValueError, UnverifiedProfileError) as e:
+        raise HTTPException(422, str(e))
+    return {
+        **matrix,
+        "advisory": STANDING_ADVISORY,
+        "notice": (
+            "Multi-latitude feasibility sensitivity is a deterministic forecast "
+            "for prescriber-authorised regimens. " + STANDING_ADVISORY
+        ),
     }
