@@ -15,14 +15,23 @@ State machine:
 from __future__ import annotations
 
 import hashlib
+import json
+import logging
+import os
 import secrets
 import sys
+import threading
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from ortools.sat.python import cp_model
 from pydantic import BaseModel, Field
+from starlette.datastructures import Headers, MutableHeaders
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -33,27 +42,172 @@ from core.solve import solve
 from core.window import build_window
 from api.prescription_support import PrescriptionRuleIn, resolve_profiles
 
-app = FastAPI(title="HILAL Rx", version="0.1.0")
+API_VERSION = "2.0.0"
+REQUEST_LOGGER = logging.getLogger("hilal.api")
+_RATE_LIMIT_PREFIXES = ("/api/auth/", "/api/pharmacy-outreach/")
+_RATE_LIMIT_LOCK = threading.Lock()
+_RATE_LIMIT_BUCKETS: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
-# Browser clients may call the API from a separate origin.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-    allow_credentials=False,
-)
+
+def reset_rate_limiter() -> None:
+    """Clear sliding-window rate-limit state (used in tests)."""
+    with _RATE_LIMIT_LOCK:
+        _RATE_LIMIT_BUCKETS.clear()
+
+
+def _cors_origins_from_env() -> list[str]:
+    raw = os.getenv("HILAL_CORS_ORIGINS", "*").strip()
+    if not raw or raw == "*":
+        return ["*"]
+    origins = [item.strip() for item in raw.split(",") if item.strip()]
+    return origins or ["*"]
+
+
+class DynamicCORSMiddleware:
+    """CORSMiddleware wrapper whose allowlist reads HILAL_CORS_ORIGINS."""
+
+    def __init__(self, asgi_app):
+        self.app = asgi_app
+        self._cached_raw: str | None = None
+        self._cors: CORSMiddleware | None = None
+
+    def _get_cors(self) -> CORSMiddleware:
+        raw = os.getenv("HILAL_CORS_ORIGINS", "*").strip() or "*"
+        if raw != self._cached_raw or self._cors is None:
+            self._cors = CORSMiddleware(
+                self.app,
+                allow_origins=_cors_origins_from_env(),
+                allow_methods=["*"],
+                allow_headers=["*"],
+                allow_credentials=False,
+            )
+            self._cached_raw = raw
+        return self._cors
+
+    async def __call__(self, scope, receive, send):
+        await self._get_cors()(scope, receive, send)
+
+
+class SlidingWindowRateLimitMiddleware:
+    """Per-IP 60-second sliding-window limiter on auth and outreach routes."""
+
+    def __init__(self, asgi_app):
+        self.app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
+        bucket_prefix = next(
+            (prefix for prefix in _RATE_LIMIT_PREFIXES if path.startswith(prefix)),
+            None,
+        )
+        if bucket_prefix is None:
+            await self.app(scope, receive, send)
+            return
+
+        try:
+            limit = int(os.getenv("HILAL_RATE_LIMIT_PER_MIN", "120"))
+        except ValueError:
+            limit = 120
+
+        if limit <= 0:
+            await self.app(scope, receive, send)
+            return
+
+        client = scope.get("client")
+        client_host = client[0] if client else "unknown"
+        key = (client_host, bucket_prefix)
+        now = time.monotonic()
+        cutoff = now - 60.0
+
+        with _RATE_LIMIT_LOCK:
+            window = _RATE_LIMIT_BUCKETS[key]
+            while window and window[0] <= cutoff:
+                window.popleft()
+            if len(window) >= limit:
+                retry_after = max(1, int(60 - (now - window[0])) + 1)
+                response = JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded. Try again shortly."},
+                    headers={"Retry-After": str(retry_after)},
+                )
+                await response(scope, receive, send)
+                return
+            window.append(now)
+
+        await self.app(scope, receive, send)
+
+
+class RequestIdLoggingMiddleware:
+    """Propagates/generates X-Request-ID and emits structured JSON request logs."""
+
+    def __init__(self, asgi_app):
+        self.app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = Headers(scope=scope)
+        incoming = (headers.get("x-request-id") or "").strip()
+        sanitized = "".join(ch for ch in incoming if 32 <= ord(ch) <= 126)[:128]
+        request_id = sanitized or secrets.token_hex(12)
+        scope.setdefault("state", {})["request_id"] = request_id
+
+        started = time.perf_counter()
+        status_code = 500
+
+        async def send_wrapper(message):
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = int(message.get("status", 500))
+                mutable_headers = MutableHeaders(scope=message)
+                mutable_headers["X-Request-ID"] = request_id
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            duration_ms = round((time.perf_counter() - started) * 1000.0, 2)
+            REQUEST_LOGGER.info(
+                json.dumps(
+                    {
+                        "event": "http_request",
+                        "request_id": request_id,
+                        "method": scope.get("method", ""),
+                        "path": scope.get("path", ""),
+                        "status_code": status_code,
+                        "duration_ms": duration_ms,
+                    },
+                    ensure_ascii=True,
+                )
+            )
+
+
+app = FastAPI(title="HILAL Rx", version=API_VERSION)
+
+# Outermost runs first: RequestIdLogging -> DynamicCORS -> SlidingWindowRateLimit.
+app.add_middleware(SlidingWindowRateLimitMiddleware)
+app.add_middleware(DynamicCORSMiddleware)
+app.add_middleware(RequestIdLoggingMiddleware)
 
 
 @app.get("/")
 def root():
     return {
         "app": "HILAL Rx",
+        "version": API_VERSION,
         "status": "ok",
         "docs": "/docs",
         "endpoints": [
+            "/api/healthz", "/api/readyz",
             "/api/profiles", "/api/cities", "/api/methods",
             "/api/case", "/api/month/solve", "/api/relaxable",
+            "/api/schedule/sensitivity", "/api/schedule/sensitivity/presets",
             "/api/medicines/search", "/api/medicines/{id}",
             "/api/medicines/{id}/clinical",
             "/api/medicines/catalogue/status",
@@ -79,6 +233,57 @@ def root():
             "/api/demo/reset",
         ],
     }
+
+
+@app.get("/api/healthz")
+def healthz():
+    """Lightweight liveness probe."""
+    return {"status": "ok", "service": "hilal-rx", "version": API_VERSION}
+
+
+@app.get("/api/readyz")
+def readyz():
+    """Readiness probe verifying SQLite WAL persistence and CP-SAT solver."""
+    started = time.perf_counter()
+    checks: dict[str, dict] = {}
+    ready = True
+
+    try:
+        checks["sqlite_wal"] = CASE_STORE.ping()
+    except Exception as exc:  # pragma: no cover - defensive probe error path
+        ready = False
+        checks["sqlite_wal"] = {"ok": False, "error": str(exc)}
+
+    solver_started = time.perf_counter()
+    try:
+        probe_model = cp_model.CpModel()
+        probe_var = probe_model.NewBoolVar("ready_probe")
+        probe_model.Add(probe_var == 1)
+        probe_solver = cp_model.CpSolver()
+        probe_solver.parameters.max_time_in_seconds = 1.0
+        probe_status = probe_solver.Solve(probe_model)
+        solver_ms = round((time.perf_counter() - solver_started) * 1000.0, 3)
+        solver_ok = probe_status == cp_model.OPTIMAL
+        if not solver_ok:
+            ready = False
+        checks["cpsat_solver"] = {
+            "ok": solver_ok,
+            "status": "OPTIMAL" if solver_ok else str(probe_status),
+            "latency_ms": solver_ms,
+        }
+    except Exception as exc:  # pragma: no cover - defensive probe error path
+        ready = False
+        checks["cpsat_solver"] = {"ok": False, "error": str(exc)}
+
+    payload = {
+        "status": "ready" if ready else "not_ready",
+        "version": API_VERSION,
+        "checks": checks,
+        "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
+    }
+    if not ready:
+        return JSONResponse(status_code=503, content=payload)
+    return payload
 
 from api.auth_routes import (
     AUTH,

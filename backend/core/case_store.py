@@ -122,3 +122,10 @@ class CaseStore:
     def clear(self) -> None:
         with self._connect() as connection:
             connection.execute("DELETE FROM cases")
+
+    def ping(self) -> dict:
+        with self._connect() as connection:
+            connection.execute("SELECT 1").fetchone()
+            mode_row = connection.execute("PRAGMA journal_mode").fetchone()
+            journal_mode = str(mode_row[0]).lower() if mode_row else "unknown"
+        return {"ok": True, "journal_mode": journal_mode}
