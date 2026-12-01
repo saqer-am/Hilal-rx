@@ -16,6 +16,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
+          cache-dependency-path: backend/requirements.txt
       - name: Install backend dependencies
         run: pip install -r backend/requirements.txt
       - name: Run pytest suite
@@ -33,7 +34,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install frontend dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: TypeScript typecheck
         run: npm run typecheck
       - name: ESLint check

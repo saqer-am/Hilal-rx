@@ -3,7 +3,7 @@
 FROM node:22-slim AS frontend-builder
 WORKDIR /build/frontend
 COPY frontend/package.json ./
-RUN npm install --no-audit --no-fund
+RUN npm install --legacy-peer-deps --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
@@ -61,7 +61,7 @@ server {
 EOF
 
 RUN cat <<'EOF' > /app/start.sh
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 set -eu
 
 cd /app/backend
