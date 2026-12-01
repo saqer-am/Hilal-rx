@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { RecruiterSandboxBar } from "@/components/RecruiterSandboxBar";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -121,6 +122,8 @@ function Calibrate() {
           </div>
         </div>
       </header>
+
+      <RecruiterSandboxBar />
 
       {(cities.error || methods.error) && (
         <section className="rounded-lg border border-destructive/20 bg-destructive/6 p-4">

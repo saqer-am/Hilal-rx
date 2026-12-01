@@ -29,6 +29,8 @@ import { NearbyPharmacies } from "@/components/NearbyPharmacies";
 import { PharmacyHandoff } from "@/components/PharmacyHandoff";
 import { ConstraintTimeline24h } from "@/components/ConstraintTimeline24h";
 import { MusConflictDiagram } from "@/components/MusConflictDiagram";
+import { LatitudeSensitivityMatrix } from "@/components/LatitudeSensitivityMatrix";
+import { RecruiterSandboxBar } from "@/components/RecruiterSandboxBar";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -239,6 +241,8 @@ function ResultPage() {
 
   return (
     <div className="result-workspace page-enter space-y-6">
+      <RecruiterSandboxBar stayOnResult />
+
       <OutcomeHeader
         status={status}
         p={p}
@@ -294,6 +298,13 @@ function ResultPage() {
 
       {status === "TIGHT" && <RequirementsPanel p={p} />}
       {status === "IMPOSSIBLE" && <ImpossibleProof p={p} month={m} />}
+      <LatitudeSensitivityMatrix
+        startDate={start_date}
+        days={days}
+        medicationIds={medicationIds}
+        prescriptionRules={prescriptionRules}
+        demoMode={demoMode}
+      />
       {status !== "FITS" && (
         <MusConflictDiagram
           fitStatus={status}
@@ -380,14 +391,17 @@ function ResultLoading() {
 function EmptyState({ message }: { message: string }) {
   const { t } = useI18n();
   return (
-    <div className="hairline space-y-4 rounded-md bg-card p-8 text-center">
-      <p className="text-sm text-muted-foreground">{message}</p>
-      <Link
-        to="/medicines"
-        className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-      >
-        {t("nav_medicines")}
-      </Link>
+    <div className="space-y-6">
+      <RecruiterSandboxBar stayOnResult />
+      <div className="hairline space-y-4 rounded-md bg-card p-8 text-center">
+        <p className="text-sm text-muted-foreground">{message}</p>
+        <Link
+          to="/medicines"
+          className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          {t("nav_medicines")}
+        </Link>
+      </div>
     </div>
   );
 }
