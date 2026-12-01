@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
-  Award,
   Building2,
   CalendarRange,
   ChevronDown,
@@ -110,57 +109,28 @@ function Calibrate() {
 
   return (
     <div className="page-enter space-y-8">
-      <section
-        className="relative overflow-hidden rounded-2xl border border-primary/20 bg-ink px-6 py-7 text-primary-foreground shadow-lg sm:px-8 sm:py-9"
-        aria-label={t("hero_title")}
-      >
-        <div
-          className="pointer-events-none absolute -end-10 -top-12 h-48 w-48 rounded-full opacity-15 blur-2xl"
-          style={{ background: "radial-gradient(circle, var(--brass), transparent 70%)" }}
-          aria-hidden
-        />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl space-y-4">
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[color:var(--brass)]/40 bg-[color:var(--brass)]/12 px-3 py-1 text-xs font-semibold text-[#F4D193]">
-              <Award className="h-3.5 w-3.5 shrink-0 text-[color:var(--brass)]" />
-              <span>{t("hero_eyebrow")}</span>
-            </div>
-
-            <h1 className="font-serif text-2xl font-semibold leading-tight tracking-tight text-[#FAF6EE] sm:text-3xl md:text-4xl">
-              {t("hero_title")}
-            </h1>
-
-            <p className="max-w-2xl text-sm leading-6 text-[#FAF6EE]/85 sm:text-base sm:leading-7">
-              {t("hero_story_1")} {t("hero_story_2")}
-            </p>
-          </div>
-
-          <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-[#FAF6EE]/80 lg:flex">
-            <Crescent className="h-5 w-5 text-[color:var(--brass)]" />
-            <div>
-              <div className="font-semibold text-[#FAF6EE]">OR-Tools CP-SAT</div>
-              <div className="mono text-[10px] text-[#F4D193]">30-night + MUS proofs</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <RecruiterSandboxBar />
-
       <header className="flex flex-col gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <div className="mono mb-2.5 flex items-center gap-2 text-[10px] font-semibold uppercase text-[color:var(--brass-ink)]">
             <span className="h-px w-7 bg-[color:var(--brass)]" /> 01 / Place and method
           </div>
-          <h2 className="font-serif text-2xl font-bold text-ink md:text-3xl">{t("set_once")}</h2>
-          <p className="mt-2 text-base leading-7 text-muted-foreground">{t("set_once_sub")}</p>
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            {t("hero_title")}
+          </h1>
+          <p className="mt-2 text-base leading-7 text-muted-foreground">{t("hero_subtitle")}</p>
         </div>
-        <div className="flex items-center gap-2 self-start">
-          <div className="hidden items-center gap-2 rounded-md border border-verified/20 bg-verified/8 px-3 py-2 text-xs font-medium text-verified sm:inline-flex">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
+          <span className="mono inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground">
+            <Crescent className="h-3.5 w-3.5 text-[color:var(--brass)]" />
+            OR-Tools CP-SAT
+          </span>
+          <div className="hidden items-center gap-2 rounded-md border border-verified/20 bg-verified/8 px-3 py-1.5 text-xs font-medium text-verified sm:inline-flex">
             <span className="h-2 w-2 rounded-full bg-verified" /> Saved automatically
           </div>
         </div>
       </header>
+
+      <RecruiterSandboxBar />
 
       {(cities.error || methods.error) && (
         <section className="rounded-lg border border-destructive/20 bg-destructive/6 p-4">

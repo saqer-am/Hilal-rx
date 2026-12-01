@@ -26,11 +26,11 @@ interface DeadlockMetrics {
   doseCount: number | null;
 }
 
-function formatDurationMinutes(mins: number): string {
+function formatDurationHm(mins: number): string {
   const safe = Math.max(0, Math.round(mins));
   const h = Math.floor(safe / 60);
   const m = safe % 60;
-  return `${h}h ${String(m).padStart(2, "0")}m (${safe} min)`;
+  return `${h}h ${String(m).padStart(2, "0")}m`;
 }
 
 function formatDurationShort(mins: number): string {
@@ -266,17 +266,14 @@ export function MusConflictDiagram({
       <div className="space-y-6 p-5 md:p-6">
         {deadlock && (
           <div className="rounded-xl border border-border bg-[color:color-mix(in_oklab,var(--sand)_42%,white)] p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-                  <Clock className="h-4 w-4 text-[color:var(--brass-ink)]" />
-                  <span>{t("mus_deadlock_title")}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{t("mus_deadlock_sub")}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <Clock className="h-4 w-4 text-[color:var(--brass-ink)]" />
+                <span>{t("mus_deadlock_title")}</span>
               </div>
               {shortfallMin > 0 && (
                 <span className="mono rounded-full border border-destructive/30 bg-destructive/10 px-3 py-1 text-xs font-bold text-destructive">
-                  -{formatDurationShort(shortfallMin)}
+                  {t("mus_shortfall_badge", { diff: formatDurationHm(shortfallMin) })}
                 </span>
               )}
             </div>
@@ -292,7 +289,7 @@ export function MusConflictDiagram({
                         : "Maximum Permitted Dose Gap"}
                   </span>
                   <span className="mono font-bold text-primary" dir="ltr">
-                    {formatDurationMinutes(deadlock.availableMin)}
+                    {formatDurationHm(deadlock.availableMin)}
                   </span>
                 </div>
                 <div className="h-5 w-full overflow-hidden rounded-md border border-primary/20 bg-white/80 p-0.5">
@@ -307,16 +304,17 @@ export function MusConflictDiagram({
                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-xs">
                   <span className="font-semibold text-destructive">
                     {deadlock.mode === "span"
-                      ? t("mus_required_label")
+                      ? deadlock.doseCount && deadlock.intervalLabel
+                        ? lang === "ar"
+                          ? `${deadlock.doseCount} جرعات × ${deadlock.intervalLabel}`
+                          : `${deadlock.doseCount} doses × ${deadlock.intervalLabel} apart`
+                        : t("mus_required_label")
                       : lang === "ar"
                         ? "مدة الصيام المتصلة (المغرب ← الفجر)"
                         : "Overnight Fasting Duration"}
-                    {deadlock.intervalLabel && deadlock.mode === "span"
-                      ? ` (${deadlock.intervalLabel})`
-                      : ""}
                   </span>
                   <span className="mono font-bold text-destructive" dir="ltr">
-                    {formatDurationMinutes(deadlock.requiredMin)}
+                    {formatDurationHm(deadlock.requiredMin)}
                   </span>
                 </div>
                 <div className="h-5 w-full overflow-hidden rounded-md border border-destructive/25 bg-white/80 p-0.5">
@@ -330,7 +328,7 @@ export function MusConflictDiagram({
 
             {shortfallMin > 0 && (
               <p className="mt-3 text-xs font-medium text-destructive">
-                {t("mus_shortfall_note", { diff: formatDurationMinutes(shortfallMin) })}
+                {t("mus_shortfall_note", { diff: formatDurationHm(shortfallMin) })}
               </p>
             )}
           </div>
@@ -388,7 +386,9 @@ export function MusConflictDiagram({
               />
 
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3">
-                <div className="mono text-[10px] font-bold uppercase text-destructive">UNSAT</div>
+                <div className="mono text-[10px] font-bold uppercase text-destructive">
+                  {t("mus_unsat_eyebrow")}
+                </div>
                 <div className="mt-0.5 text-sm font-bold text-destructive">
                   {t("mus_unsat_title")}
                 </div>

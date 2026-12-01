@@ -21,6 +21,14 @@ interface LatitudeSensitivityMatrixProps {
 
 const DEFAULT_CITIES = ["Riyadh", "Makkah", "Cairo", "London", "Glasgow", "Tromso"];
 
+const CITY_DISPLAY_NAMES: Record<string, string> = {
+  Tromso: "Tromsø",
+};
+
+function displayCityName(city: string): string {
+  return CITY_DISPLAY_NAMES[city] ?? city;
+}
+
 function formatMinutes(mins: number): string {
   if (!mins) return "0m";
   const h = Math.floor(mins / 60);
@@ -144,7 +152,7 @@ export function LatitudeSensitivityMatrix({
       text: t("sensitivity_takeaway_mixed", {
         feasibleCount: allFeasibleCities.length,
         days: matrix.days,
-        failingCities: failingCities.map((c) => c.city).join(", "),
+        failingCities: failingCities.map((c) => displayCityName(c.city)).join(", "),
       }),
     };
   }, [matrix, t]);
@@ -176,7 +184,7 @@ export function LatitudeSensitivityMatrix({
             id={`${headingId}-preset`}
             value={selectedPresetId}
             onChange={(event) => setSelectedPresetId(event.target.value)}
-            className="h-10 rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 box-border shrink-0 rounded-md border border-input bg-card px-3 py-0 text-sm font-medium leading-none text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="active">
               {t("sensitivity_current_regimen")} ({startDate})
@@ -191,9 +199,10 @@ export function LatitudeSensitivityMatrix({
           <Button
             type="button"
             variant="outline"
+            size="lg"
             onClick={() => void matrixQuery.refetch()}
             disabled={matrixQuery.isFetching || !queryEnabled}
-            className="h-10 gap-2 bg-card"
+            className="shrink-0 gap-2 bg-card px-4"
           >
             {matrixQuery.isFetching ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -294,7 +303,7 @@ export function LatitudeSensitivityMatrix({
                         scope="row"
                         className="whitespace-nowrap px-4 py-3 text-start font-semibold text-foreground"
                       >
-                        <div>{city.city}</div>
+                        <div>{displayCityName(city.city)}</div>
                         <div
                           className="mono text-[11px] font-normal text-muted-foreground"
                           dir="ltr"
@@ -331,7 +340,7 @@ export function LatitudeSensitivityMatrix({
                         <div
                           className="flex min-w-[210px] items-center gap-0.5"
                           role="list"
-                          aria-label={`${city.city} daily feasibility`}
+                          aria-label={`${displayCityName(city.city)} daily feasibility`}
                         >
                           {city.days.map((day) => {
                             const cellColor = !day.feasible
@@ -344,7 +353,7 @@ export function LatitudeSensitivityMatrix({
                                 key={day.day_index}
                                 role="listitem"
                                 className={`h-5 flex-1 rounded-[2px] ${cellColor}`}
-                                title={`${city.city} Day ${day.day_index} (${day.date}): ${day.solver_status}, window ${formatMinutes(day.eating_window_min)}, slack ${day.min_slack_min}m`}
+                                title={`${displayCityName(city.city)} Day ${day.day_index} (${day.date}): ${day.solver_status}, window ${formatMinutes(day.eating_window_min)}, slack ${day.min_slack_min}m`}
                               />
                             );
                           })}

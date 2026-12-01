@@ -29,7 +29,7 @@ const SANDBOX_PRESETS: SandboxPreset[] = [
     badgeKey: "sandbox_card_clean_badge",
     titleKey: "sandbox_card_clean_title",
     tensionKey: "sandbox_card_clean_tension",
-    metaChip: "Riyadh · UmmAlQura · 30d",
+    metaChip: "UmmAlQura · 30 nights",
     calibration: {
       city: "Riyadh",
       method: "UmmAlQura",
@@ -71,7 +71,7 @@ const SANDBOX_PRESETS: SandboxPreset[] = [
     badgeKey: "sandbox_card_spacing_badge",
     titleKey: "sandbox_card_spacing_title",
     tensionKey: "sandbox_card_spacing_tension",
-    metaChip: "Riyadh · ≥4h Gap · 30d",
+    metaChip: "UmmAlQura · ≥4h gap",
     calibration: {
       city: "Riyadh",
       method: "UmmAlQura",
@@ -113,7 +113,7 @@ const SANDBOX_PRESETS: SandboxPreset[] = [
     badgeKey: "sandbox_card_conflict_badge",
     titleKey: "sandbox_card_conflict_title",
     tensionKey: "sandbox_card_conflict_tension",
-    metaChip: "London · MWL · MUS",
+    metaChip: "MWL · 30 nights",
     calibration: {
       city: "London",
       method: "MWL",
