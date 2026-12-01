@@ -119,6 +119,21 @@ def test_sensitivity_riyadh_vs_london_vs_tromso_window_compression():
             assert day["eating_window_min"] + day["fast_duration_min"] >= 1380
 
 
+def test_sensitivity_handles_arctic_midnight_sun_gracefully():
+    matrix = compute_latitude_feasibility_matrix(
+        [PROFILES["metformin_500_bd"]],
+        start_date="2026-06-15",
+        days=7,
+        cities=("Riyadh", "Tromso"),
+        demo_mode=False,
+    )
+    by_city = {c["city"]: c for c in matrix["cities"]}
+    assert by_city["Riyadh"]["feasible_days"] == 7
+    assert by_city["Tromso"]["high_latitude_days"] == 7
+    assert by_city["Tromso"]["phase_label"] == "INFEASIBLE"
+    assert all(day["skipped"] for day in by_city["Tromso"]["days"])
+
+
 def test_sensitivity_slack_is_non_negative_and_bounded():
     matrix = compute_latitude_feasibility_matrix(
         [PROFILES["metformin_500_bd"]],

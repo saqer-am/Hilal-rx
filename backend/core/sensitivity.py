@@ -249,7 +249,7 @@ def compute_latitude_feasibility_matrix(
             day_index = offset + 1
             try:
                 dw = day_window(cal, d)
-            except (WindowImplausible, ValueError):
+            except (WindowImplausible, ValueError, RuntimeError):
                 if first_failure_day is None:
                     first_failure_day = day_index
                 day_rows.append(
