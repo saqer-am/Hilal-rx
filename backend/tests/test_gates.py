@@ -30,10 +30,10 @@ def mk(ids, demo=True):
     return r.json()
 
 
-def test_lovable_browser_origin_receives_cors_header():
+def test_external_browser_origin_receives_cors_header():
     response = c.get(
         "/api/cities",
-        headers={"Origin": "https://example.lovable.app"},
+        headers={"Origin": "https://client.example.org"},
     )
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "*"

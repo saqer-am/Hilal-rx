@@ -1,15 +1,35 @@
-# Generated national catalogue caches. Rebuild them from the official source.
-data/nhs_dmd.sqlite3
-data/nhs_dmd.sqlite3-*
-data/nhs_dmd.trud.zip
-data/hilal_auth.sqlite3
-data/hilal_auth.sqlite3-*
-data/hilal_cases.sqlite3
-data/hilal_cases.sqlite3-*
+# Dependencies and build outputs
+**/node_modules/
+**/.output/
+**/dist/
+**/dist-ssr/
+**/.vinxi/
+**/.nitro/
+**/.tanstack/
 
-# Python runtime and test caches.
-__pycache__/
+# Environment and secrets
+.env
+*.env.local
+.dev.vars
+.wrangler/
+
+# Logs and local databases
+**/*.log
+**/*.db
+**/*.sqlite3
+**/*.sqlite3-*
+backend/data/nhs_dmd.trud.zip
+
+# Python caches
+**/__pycache__/
 *.py[cod]
-.pytest_cache/
-.api-*.log
-.hilal-*.log
+**/.pytest_cache/
+.venv/
+venv/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

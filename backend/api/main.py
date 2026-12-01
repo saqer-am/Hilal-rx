@@ -4,7 +4,7 @@ HILAL Rx - api/main.py
 FastAPI service.  uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 
 THE GATES ARE HERE, SERVER-SIDE. Not in the UI.
-Hiding a button in Lovable is not a gate. If the endpoint would honour the
+Hiding a button in the UI is not a gate. If the endpoint would honour the
 call, the gate does not exist.
 
 State machine:
@@ -35,7 +35,7 @@ from api.prescription_support import PrescriptionRuleIn, resolve_profiles
 
 app = FastAPI(title="HILAL Rx", version="0.1.0")
 
-# Lovable and other browser clients call the API from a different origin.
+# Browser clients may call the API from a separate origin.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

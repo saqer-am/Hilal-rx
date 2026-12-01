@@ -2,7 +2,7 @@
 
 The solver remains deterministic and in-memory while it runs. This store only
 serialises completed solver output and the surrounding review state so a
-Replit restart cannot orphan a case that a patient has already submitted.
+process restart cannot orphan a case that a patient has already submitted.
 """
 
 from __future__ import annotations

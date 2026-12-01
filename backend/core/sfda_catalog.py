@@ -182,7 +182,7 @@ class SfdaConfig:
         if not drugs_url:
             raise SfdaImportError(
                 "SFDA_DRUGS_URL is required. Copy the subscribed list endpoint "
-                "from the SFDA developer portal into Replit Secrets."
+                "from the SFDA developer portal into deployment secrets."
             )
         return cls(
             drugs_url=drugs_url,

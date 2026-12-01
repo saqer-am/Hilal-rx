@@ -78,7 +78,7 @@ def test_generic_concept_requires_exact_product_selection():
     assert page["exact_product_selected"] is False
 
 
-def test_regular_detail_embeds_the_clinical_page_for_lovable():
+def test_regular_detail_embeds_the_clinical_page_for_ui():
     detail = client.get("/api/medicines/flucloxacillin-500mg-capsules").json()
     assert detail["clinical_information_url"].endswith("/clinical")
     assert detail["clinical_information"]["medicine_id"] == detail["id"]

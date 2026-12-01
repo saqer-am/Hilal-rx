@@ -276,7 +276,7 @@ class TrudConfig:
             raise NhsDmdError(
                 "TRUD_API_KEY is required. Create a free NHS TRUD account, "
                 "subscribe to NHSBSA dm+d item 24, accept the OGL, and put "
-                "the API key in Replit Secrets."
+                "the API key in deployment secrets."
             )
         try:
             item_id = int(values.get("NHS_DMD_TRUD_ITEM", str(NHS_TRUD_ITEM_ID)))
