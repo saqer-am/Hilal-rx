@@ -1,0 +1,25 @@
+services:
+  hilal-rx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      HILAL_ENABLE_DEMO_AUTH: "${HILAL_ENABLE_DEMO_AUTH:-0}"
+      HILAL_CORS_ORIGINS: "${HILAL_CORS_ORIGINS:-*}"
+      HILAL_RATE_LIMIT_PER_MIN: "${HILAL_RATE_LIMIT_PER_MIN:-120}"
+      HILAL_AUTH_DB: "/app/backend/data/hilal_auth.sqlite3"
+      HILAL_CASE_DB: "/app/backend/data/hilal_cases.sqlite3"
+    volumes:
+      - hilal_data:/app/backend/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  hilal_data:

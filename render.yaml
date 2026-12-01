@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: hilal-rx
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: HILAL_ENABLE_DEMO_AUTH
+        value: "0"
+      - key: HILAL_CORS_ORIGINS
+        value: "*"
+      - key: HILAL_RATE_LIMIT_PER_MIN
+        value: "120"
+      - key: HILAL_AUTH_DB
+        value: /data/hilal_auth.sqlite3
+      - key: HILAL_CASE_DB
+        value: /data/hilal_cases.sqlite3
+    disk:
+      name: hilal-data
+      mountPath: /data
+      sizeGB: 1

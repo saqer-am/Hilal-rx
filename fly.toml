@@ -1,0 +1,36 @@
+app = "hilal-rx"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  HILAL_ENABLE_DEMO_AUTH = "0"
+  HILAL_RATE_LIMIT_PER_MIN = "120"
+  HILAL_AUTH_DB = "/data/hilal_auth.sqlite3"
+  HILAL_CASE_DB = "/data/hilal_cases.sqlite3"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+    method = "GET"
+    path = "/api/healthz"
+
+[[mounts]]
+  source = "hilal_data"
+  destination = "/data"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
