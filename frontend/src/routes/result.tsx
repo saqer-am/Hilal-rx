@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { NearbyPharmacies } from "@/components/NearbyPharmacies";
 import { PharmacyHandoff } from "@/components/PharmacyHandoff";
+import { ConstraintTimeline24h } from "@/components/ConstraintTimeline24h";
+import { MusConflictDiagram } from "@/components/MusConflictDiagram";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -292,6 +294,19 @@ function ResultPage() {
 
       {status === "TIGHT" && <RequirementsPanel p={p} />}
       {status === "IMPOSSIBLE" && <ImpossibleProof p={p} month={m} />}
+      {status !== "FITS" && (
+        <MusConflictDiagram
+          fitStatus={status}
+          blockingConstraints={
+            m.first_failure?.blocking_constraints?.length
+              ? m.first_failure.blocking_constraints
+              : dayCase.data?.blocking_constraints
+          }
+          proof={m.first_failure?.proof || dayCase.data?.proof}
+          eatingWindowMin={m.first_failure?.eating_window_min ?? selectedDay?.eating_window_min}
+          fastDurationMin={m.first_failure?.fast_duration_min}
+        />
+      )}
 
       <DecisionLedger
         status={status}
@@ -819,6 +834,13 @@ function DayInspector({
       </div>
 
       <NightTimeline day={day} doses={doses} feasible={day.feasible} />
+      <ConstraintTimeline24h
+        iftar={day.maghrib}
+        suhoor={day.fajr}
+        eatingWindowMin={day.eating_window_min}
+        doses={doses}
+        feasible={day.feasible}
+      />
 
       <div className="border-t border-foreground/10 px-5 py-5 md:px-6">
         {loading && <p className="mono text-xs text-muted-foreground">Solving this night...</p>}

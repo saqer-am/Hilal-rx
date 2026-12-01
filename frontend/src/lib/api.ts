@@ -860,6 +860,80 @@ export interface JourneyResponse {
   notice: string;
 }
 
+export interface SensitivityDay {
+  day_index: number;
+  date: string;
+  fajr: string | null;
+  maghrib: string | null;
+  eating_window_min: number;
+  fast_duration_min: number;
+  feasible: boolean;
+  solver_status: "OPTIMAL" | "INFEASIBLE";
+  fit_status: "FITS" | "TIGHT" | "IMPOSSIBLE";
+  min_slack_min: number;
+  high_latitude_uncertainty: boolean;
+  skipped: boolean;
+}
+
+export interface SensitivityCityRow {
+  city: string;
+  lat: number;
+  lon: number;
+  tz: string;
+  method: string;
+  days_evaluated: number;
+  feasible_days: number;
+  first_failure_day: number | null;
+  min_eating_window_min: number;
+  max_eating_window_min: number;
+  min_slack_min: number;
+  high_latitude_days: number;
+  phase_label: "ALL_FEASIBLE" | "TIGHT_FIT" | "PHASE_TRANSITION" | "INFEASIBLE";
+  days: SensitivityDay[];
+}
+
+export interface SensitivityMatrixResponse {
+  start_date: string;
+  days: number;
+  regimen: Array<{
+    profile_id: string;
+    name_en: string;
+    name_ar: string;
+    doses_per_day: number;
+  }>;
+  phase_summary: {
+    all_feasible: number;
+    tight_fit: number;
+    phase_transition: number;
+    infeasible: number;
+  };
+  cities: SensitivityCityRow[];
+  advisory: string;
+  notice: string;
+}
+
+export interface SensitivityPreset {
+  id: string;
+  label: string;
+  label_ar: string;
+  description: string;
+  start_date: string;
+  days: number;
+  cities: string[];
+  medication_ids: string[];
+  demo_mode: boolean;
+}
+
+export interface SensitivityRequest {
+  start_date?: string;
+  days?: number;
+  cities?: string[];
+  medication_ids: string[];
+  prescription_rules?: ScanBody["prescription_rules"];
+  demo_mode?: boolean;
+  method?: string | null;
+}
+
 export const api = {
   authCapabilities: () => j<AuthCapabilities>("/api/auth/capabilities"),
   login: (email: string, password: string) =>
@@ -1062,4 +1136,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  sensitivityPresets: () =>
+    j<{ presets: SensitivityPreset[] }>("/api/schedule/sensitivity/presets"),
+  fetchSensitivityMatrix: (body: SensitivityRequest) =>
+    j<SensitivityMatrixResponse>("/api/schedule/sensitivity", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };
+
+export const fetchSensitivityMatrix = api.fetchSensitivityMatrix;
