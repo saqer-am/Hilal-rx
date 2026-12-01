@@ -298,13 +298,6 @@ function ResultPage() {
 
       {status === "TIGHT" && <RequirementsPanel p={p} />}
       {status === "IMPOSSIBLE" && <ImpossibleProof p={p} month={m} />}
-      <LatitudeSensitivityMatrix
-        startDate={start_date}
-        days={days}
-        medicationIds={medicationIds}
-        prescriptionRules={prescriptionRules}
-        demoMode={demoMode}
-      />
       {status !== "FITS" && (
         <MusConflictDiagram
           fitStatus={status}
@@ -318,6 +311,13 @@ function ResultPage() {
           fastDurationMin={m.first_failure?.fast_duration_min}
         />
       )}
+      <LatitudeSensitivityMatrix
+        startDate={start_date}
+        days={days}
+        medicationIds={medicationIds}
+        prescriptionRules={prescriptionRules}
+        demoMode={demoMode}
+      />
 
       <DecisionLedger
         status={status}
@@ -1115,7 +1115,7 @@ function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] })
 
   return (
     <section className="instrument-panel overflow-hidden rounded-lg" data-print-hide>
-      <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--cyan)_8%,white)] px-5 py-5 md:px-6">
+      <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--brass)_10%,white)] px-5 py-5 md:px-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <BellRing className="h-5 w-5" />

@@ -117,6 +117,26 @@ const dict = {
     mus_bound_spacing: "Drug separation bound",
     mus_no_auto_relax:
       "CP-SAT never silently drops a clinical constraint; pharmacist review required.",
+    mus_deadlock_title: "Plain-English arithmetic deadlock",
+    mus_deadlock_sub:
+      "Why no clock-time shuffle can satisfy both fasting hours and safe dose spacing.",
+    mus_available_label: "Available Eating Window (Maghrib → Fajr)",
+    mus_required_label: "Minimum Required Dose Span",
+    mus_shortfall_note: "{diff} short — doses physically cannot fit without breaking safe spacing.",
+    mus_node_window_title: "Fasting Eating-Window Rule",
+    mus_node_window_desc: "Oral doses allowed only between Maghrib and Fajr",
+    mus_node_min_interval_title: "Minimum Inter-Dose Interval",
+    mus_node_min_interval_desc: "Safety floor requires ≥ {hours} between consecutive doses",
+    mus_node_min_interval_desc_generic:
+      "Safety floor requires minimum spacing between consecutive doses",
+    mus_node_max_interval_title: "Maximum Inter-Dose Interval",
+    mus_node_max_interval_desc: "Clinical ceiling limits the overnight fasting gap between doses",
+    mus_node_food_title: "Meal & Empty-Stomach Cushion",
+    mus_node_food_desc: "Absorption requires separation or co-timing with Iftar / Suhoor meals",
+    mus_node_spacing_title: "Drug-Drug Separation Rule",
+    mus_node_spacing_desc: "Minimum hours required between interacting medications",
+    mus_unsat_title: "Proven Unsatisfiable (CP-SAT MUS)",
+    mus_unsat_desc: "Pharmacist or prescriber review required",
     sensitivity_title: "Multi-latitude 30-day sensitivity",
     sensitivity_sub: "Compare fasting compression and phase transitions across six latitude bands.",
     sensitivity_run: "Run sensitivity matrix",
@@ -129,12 +149,40 @@ const dict = {
     sensitivity_window_range: "Window range",
     sensitivity_min_slack: "Min slack",
     sensitivity_heatmap: "30-day phase strip",
-    sandbox_title: "1-Click Clinical Sandbox",
+    sensitivity_current_regimen: "Current Regimen",
+    sensitivity_takeaway_all:
+      "All 6 latitude bands stay feasible across {days} nights — highest latitude tightens to {tightest}.",
+    sensitivity_takeaway_mixed:
+      "Phase transition detected: {feasibleCount}/6 latitudes cover all {days} nights while {failingCities} break as eating windows compress.",
+    sensitivity_takeaway_none:
+      "Arithmetically infeasible across all 6 latitudes ({days} nights) — prescriber frequency or formulation review needed.",
+    sandbox_title: "Interactive Clinical Scenarios",
     sandbox_sub:
-      "Switch instantly between verified regimens to inspect CP-SAT scheduling and proofs.",
+      "Click a real-world Ramadan regimen to inspect the live CP-SAT schedule, 24h cycle, and proof.",
     sandbox_preset_clean: "Clean BID Fit",
     sandbox_preset_spacing: "Levothyroxine + Calcium 4h Spacing",
     sandbox_preset_conflict: "Q8H Fasting Conflict -> MUS Proof",
+    sandbox_card_clean_badge: "✓ 30/30 Feasible",
+    sandbox_card_clean_title: "Metformin BD + Atorvastatin OD in Riyadh",
+    sandbox_card_clean_tension:
+      "Fits all 30 nights as Iftar-to-Fajr shrinks — zero prescription changes needed.",
+    sandbox_card_spacing_badge: "⚡ 4h Gap Solved",
+    sandbox_card_spacing_title: "Levothyroxine + Calceos in Riyadh",
+    sandbox_card_spacing_tension:
+      "Avoids calcium chelation with ≥4h separation and an empty-stomach pre-Suhoor cushion.",
+    sandbox_card_conflict_badge: "✗ MUS Proof Triggered",
+    sandbox_card_conflict_title: "Cefalexin q8h in London",
+    sandbox_card_conflict_tension:
+      "Three q8h doses require a 16h 00m span inside an 11h 54m night — arithmetic deadlock proven.",
+    sandbox_cta_inspect: "Inspect live solve",
+    sandbox_cta_active: "Active scenario",
+    hero_eyebrow: "Kanz AI Hackathon · 7th Place Globally / 4,500+ · Built by Saqer Al-Dathan",
+    hero_title:
+      "Safe Ramadan medication schedules—proven by constraint math, never guessed by a chatbot.",
+    hero_story_1:
+      "As Ramadan advances and nights shrink to 10–12 hours, generic LLM timetables silently violate meal cushions, drug separation rules, or minimum dose intervals.",
+    hero_story_2:
+      "HILAL Rx uses Google OR-Tools CP-SAT to compute either a verified 30-night schedule or a Minimal Unsatisfiable Subset (MUS) arithmetic proof your pharmacist can audit in seconds.",
   },
   ar: {
     brand: "هلال Rx",
@@ -246,6 +294,25 @@ const dict = {
     mus_bound_food: "هامش الوجبة / الطعام",
     mus_bound_spacing: "حد التباعد الدوائي",
     mus_no_auto_relax: "لا يُسقط المحلل أي قيد سريري تلقائياً؛ تلزم مراجعة الصيدلي.",
+    mus_deadlock_title: "التعارض الحسابي بلغة واضحة",
+    mus_deadlock_sub:
+      "لماذا لا يمكن لأي إعادة ترتيب للوقت الجمع بين ساعات الصيام والتباعد الدوائي الآمن.",
+    mus_available_label: "نافذة الأكل المتاحة (المغرب ← الفجر)",
+    mus_required_label: "المدى الزمني الأدنى المطلوب للجرعات",
+    mus_shortfall_note: "نقص بمقدار {diff} — لا تتسع النافذة للجرعات دون كسر التباعد الآمن.",
+    mus_node_window_title: "قاعدة نافذة الإفطار",
+    mus_node_window_desc: "تُؤخذ الجرعات الفموية بين المغرب والفجر فقط",
+    mus_node_min_interval_title: "الحد الأدنى للفاصل بين الجرعات",
+    mus_node_min_interval_desc: "حد الأمان يتطلب {hours} على الأقل بين كل جرعتين متتاليتين",
+    mus_node_min_interval_desc_generic: "حد الأمان يتطلب فاصلاً زمنياً أدنى بين الجرعات المتتالية",
+    mus_node_max_interval_title: "الحد الأقصى للفاصل بين الجرعات",
+    mus_node_max_interval_desc: "السقف السريري يقيّد طول فجوة الصيام الليلية بين الجرعات",
+    mus_node_food_title: "هامش الوجبة والمعدة الفارغة",
+    mus_node_food_desc: "يتطلب الامتصاص فاصلاً زمنياً أو تزامناً مع وجبتي الإفطار والسحور",
+    mus_node_spacing_title: "قاعدة التباعد بين الأدوية",
+    mus_node_spacing_desc: "ساعات فصل إلزامية بين الأدوية المتداخلة امتصاصياً",
+    mus_unsat_title: "ثابت الاستحالة حسابياً (CP-SAT MUS)",
+    mus_unsat_desc: "يلزم مراجعة الصيدلي أو الطبيب الواصف",
     sensitivity_title: "تحليل الحساسية متعدد خطوط العرض (٣٠ يوماً)",
     sensitivity_sub: "قارن تقلص نافذة الصيام وانتقالات الطور عبر ست مناطق جغرافية.",
     sensitivity_run: "تشغيل مصفوفة الحساسية",
@@ -258,11 +325,38 @@ const dict = {
     sensitivity_window_range: "مدى النافذة",
     sensitivity_min_slack: "أقل هامش",
     sensitivity_heatmap: "شريط الطور لـ ٣٠ يوماً",
-    sandbox_title: "بيئة العرض السريري بنقرة واحدة",
-    sandbox_sub: "انتقل فوراً بين أنظمة علاجية موثّقة لمعاينة الجدولة والبراهين الحسابية.",
+    sensitivity_current_regimen: "الوصفة الحالية",
+    sensitivity_takeaway_all:
+      "تبقى جميع خطوط العرض الستة متوافقة طوال {days} ليلة — وتضيق النافذة في أقصى الشمال إلى {tightest}.",
+    sensitivity_takeaway_mixed:
+      "انتقال طور جغرافي: {feasibleCount}/٦ مدن تغطي {days} ليلة كاملة بينما يتعذّر الصيام في {failingCities} مع ضيق الليل.",
+    sensitivity_takeaway_none:
+      "غير قابل للجدولة حسابياً عبر جميع خطوط العرض الستة ({days} ليلة) — تلزم مراجعة التكرار أو الصيغة الدوائية.",
+    sandbox_title: "سيناريوهات سريرية تفاعلية",
+    sandbox_sub:
+      "اختر نظاماً علاجياً حقيقياً لمعاينة جدول CP-SAT ودورة ٢٤ ساعة والبرهان الحسابي فوراً.",
     sandbox_preset_clean: "توافق ثنائي يومياً",
     sandbox_preset_spacing: "ليفوثيروكسين + كالسيوم (٤ ساعات)",
     sandbox_preset_conflict: "تعارض كل ٨ ساعات -> برهان MUS",
+    sandbox_card_clean_badge: "✓ ٣٠/٣٠ متوافق",
+    sandbox_card_clean_title: "ميتفورمين مرتين + أتورفاستاتين في الرياض",
+    sandbox_card_clean_tension: "يتسع لجميع الليالي الـ ٣٠ رغم تقلص الليل دون أي تغيير في الوصفة.",
+    sandbox_card_spacing_badge: "⚡ حُلّ فاصل ٤ ساعات",
+    sandbox_card_spacing_title: "ليفوثيروكسين + كالسيوس في الرياض",
+    sandbox_card_spacing_tension: "يمنع تداخل الكالسيوم بفصل ٤ ساعات وهامش معدة فارغة قبل السحور.",
+    sandbox_card_conflict_badge: "✗ إثبات تعارض MUS",
+    sandbox_card_conflict_title: "سيفاليكسين كل ٨ ساعات في لندن",
+    sandbox_card_conflict_tension:
+      "٣ جرعات كل ٨ ساعات تتطلب ١٦ ساعة داخل ليل طوله ١١س ٥٤د — استحالة حسابية مُثبتة.",
+    sandbox_cta_inspect: "معاينة الحل المباشر",
+    sandbox_cta_active: "السيناريو النشط",
+    hero_eyebrow:
+      "هاكاثون كنز للذكاء الاصطناعي · المركز السابع عالمياً من +٤,٥٠٠ · تطوير صقر الدثان",
+    hero_title: "جداول دوائية آمنة في رمضان — مُثبتة برياضيات القيود، لا بتخمينات روبوتات الدردشة.",
+    hero_story_1:
+      "مع تقلص ساعات الليل إلى ١٠–١٢ ساعة، تخفق التخمينات اللغوية العامة في احترام هوامش الوجبات والتباعد الدوائي والحد الأدنى بين الجرعات.",
+    hero_story_2:
+      "يستخدم هلال Rx محرك Google OR-Tools CP-SAT لإنتاج جدول موثّق لـ ٣٠ ليلة أو برهان استحالة حسابي (MUS) يراجعه الصيدلي في ثوانٍ.",
   },
 } as const;
 

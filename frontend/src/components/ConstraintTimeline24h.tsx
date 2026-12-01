@@ -108,8 +108,8 @@ export function ConstraintTimeline24h({
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <LegendChip color="var(--verified)" label={t("timeline_eating_window")} />
           <LegendChip color="var(--sand-deep)" label={t("timeline_iftar_meal")} />
-          <LegendChip color="var(--cyan)" label={t("timeline_empty_stomach")} />
-          <LegendChip color="var(--warn)" label={t("timeline_fast_arc")} />
+          <LegendChip color="var(--primary)" label={t("timeline_empty_stomach")} />
+          <LegendChip color="var(--brass)" label={t("timeline_fast_arc")} />
         </div>
       </div>
 
@@ -131,23 +131,23 @@ export function ConstraintTimeline24h({
             y={trackY}
             width={Math.max(0, trackRight - eatEndX)}
             height={trackH}
-            rx={4}
-            fill="color-mix(in oklab, var(--warn) 22%, transparent)"
-            stroke="color-mix(in oklab, var(--warn) 55%, transparent)"
+            rx={5}
+            fill="color-mix(in oklab, var(--brass) 18%, var(--sand))"
+            stroke="color-mix(in oklab, var(--brass) 58%, transparent)"
             strokeWidth={1}
           />
           <path
             d={`M ${eatEndX + 2} ${trackY - 4} Q ${(eatEndX + trackRight) / 2} ${trackY - 26} ${trackRight - 2} ${trackY - 4}`}
             fill="none"
-            stroke="var(--warn)"
-            strokeWidth={2}
+            stroke="var(--brass)"
+            strokeWidth={2.25}
             strokeDasharray="4 4"
           />
           <text
             x={(eatEndX + trackRight) / 2}
             y={trackY - 22}
             textAnchor="middle"
-            className="fill-muted-foreground text-[10px] font-medium"
+            className="fill-[color:var(--brass-ink)] text-[10px] font-semibold"
           >
             {t("timeline_fast_arc")}
           </text>
@@ -158,10 +158,10 @@ export function ConstraintTimeline24h({
             y={trackY}
             width={Math.max(0, eatEndX - trackLeft)}
             height={trackH}
-            rx={4}
-            fill="color-mix(in oklab, var(--verified) 18%, transparent)"
-            stroke="color-mix(in oklab, var(--verified) 50%, transparent)"
-            strokeWidth={1}
+            rx={5}
+            fill="color-mix(in oklab, var(--verified) 22%, white)"
+            stroke="color-mix(in oklab, var(--verified) 62%, transparent)"
+            strokeWidth={1.2}
           />
 
           {/* Empty-stomach cushion band */}
@@ -172,7 +172,7 @@ export function ConstraintTimeline24h({
               width={emptyEndX - emptyStartX}
               height={trackH - 8}
               rx={3}
-              fill="color-mix(in oklab, var(--cyan) 42%, transparent)"
+              fill="color-mix(in oklab, var(--primary) 42%, transparent)"
             />
           )}
 
@@ -207,7 +207,7 @@ export function ConstraintTimeline24h({
             x={trackLeft}
             y={trackY - 16}
             textAnchor="start"
-            className="fill-primary text-[10px] font-semibold"
+            className="mono fill-primary text-[10px] font-bold"
           >
             {`${t("timeline_iftar")} ${iftar}`}
           </text>
@@ -217,14 +217,14 @@ export function ConstraintTimeline24h({
             x2={eatEndX}
             y1={trackY - 12}
             y2={trackY + trackH + 10}
-            stroke="var(--warn)"
+            stroke="var(--brass)"
             strokeWidth={2}
           />
           <text
             x={eatEndX}
             y={trackY - 16}
             textAnchor="middle"
-            className="fill-foreground text-[10px] font-semibold"
+            className="mono fill-foreground text-[10px] font-bold"
           >
             {`${t("timeline_suhoor")} ${suhoor}`}
           </text>
@@ -240,7 +240,7 @@ export function ConstraintTimeline24h({
                   x2={pin.x}
                   y1={stemTop + 11}
                   y2={trackY}
-                  stroke={feasible ? "var(--primary)" : "var(--warn)"}
+                  stroke={feasible ? "var(--primary)" : "var(--destructive)"}
                   strokeWidth={1.75}
                 />
                 <circle
@@ -248,14 +248,14 @@ export function ConstraintTimeline24h({
                   cy={stemTop}
                   r={11}
                   fill="var(--card)"
-                  stroke={feasible ? "var(--primary)" : "var(--warn)"}
+                  stroke={feasible ? "var(--primary)" : "var(--destructive)"}
                   strokeWidth={2}
                 />
                 <text
                   x={pin.x}
                   y={stemTop + 3.5}
                   textAnchor="middle"
-                  className="fill-foreground text-[10px] font-bold"
+                  className="mono fill-foreground text-[10px] font-bold"
                 >
                   {pin.idx + 1}
                 </text>
@@ -263,7 +263,7 @@ export function ConstraintTimeline24h({
                   x={pin.x}
                   y={stemTop - 15}
                   textAnchor="middle"
-                  className="fill-muted-foreground text-[9px] font-medium"
+                  className="mono fill-foreground text-[9.5px] font-semibold"
                 >
                   {pin.time || formatOffsetLabel(pin.offset)}
                 </text>

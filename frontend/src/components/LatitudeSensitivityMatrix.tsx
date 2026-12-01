@@ -1,6 +1,6 @@
-import { useId, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Globe2, LoaderCircle, Play, TriangleAlert } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Globe2, LoaderCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 import {
   api,
   fetchSensitivityMatrix,
@@ -40,13 +40,13 @@ function phaseBadge(phase: SensitivityCityRow["phase_label"]) {
       return {
         label: "TIGHT FIT",
         className:
-          "border-[color:color-mix(in_oklab,var(--warn)_40%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_12%,white)] text-[color:var(--warn)]",
+          "border-[color:color-mix(in_oklab,var(--brass)_45%,transparent)] bg-[color:color-mix(in_oklab,var(--brass)_13%,white)] text-[color:var(--brass-ink)]",
       };
     case "PHASE_TRANSITION":
       return {
         label: "PHASE TRANSITION",
         className:
-          "border-[color:color-mix(in_oklab,var(--warn)_45%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_14%,white)] text-[color:var(--warn)]",
+          "border-[color:color-mix(in_oklab,var(--brass)_50%,transparent)] bg-[color:color-mix(in_oklab,var(--brass)_16%,white)] text-[color:var(--brass-ink)]",
       };
     case "INFEASIBLE":
       return {
@@ -66,7 +66,6 @@ export function LatitudeSensitivityMatrix({
   const { t, lang } = useI18n();
   const headingId = useId();
   const [selectedPresetId, setSelectedPresetId] = useState<string>("active");
-  const [matrix, setMatrix] = useState<SensitivityMatrixResponse | null>(null);
 
   const presetsQuery = useQuery({
     queryKey: ["sensitivity-presets"],
@@ -76,17 +75,31 @@ export function LatitudeSensitivityMatrix({
   });
 
   const presets = presetsQuery.data?.presets ?? [];
+  const selectedPreset = presets.find((p) => p.id === selectedPresetId);
+  const hasActiveRegimen = medicationIds.length + (prescriptionRules?.length ?? 0) > 0;
+  const queryEnabled = selectedPresetId === "active" ? hasActiveRegimen : Boolean(selectedPreset);
 
-  const runMutation = useMutation({
-    mutationFn: async () => {
-      const preset = presets.find((p) => p.id === selectedPresetId);
-      if (preset) {
+  const matrixQuery = useQuery<SensitivityMatrixResponse>({
+    queryKey:
+      selectedPresetId === "active"
+        ? [
+            "sensitivity-matrix",
+            "active",
+            startDate,
+            days,
+            medicationIds,
+            prescriptionRules,
+            demoMode,
+          ]
+        : ["sensitivity-matrix", "preset", selectedPresetId],
+    queryFn: async () => {
+      if (selectedPreset) {
         return fetchSensitivityMatrix({
-          start_date: preset.start_date,
-          days: preset.days,
-          cities: preset.cities,
-          medication_ids: preset.medication_ids,
-          demo_mode: preset.demo_mode,
+          start_date: selectedPreset.start_date,
+          days: selectedPreset.days,
+          cities: selectedPreset.cities,
+          medication_ids: selectedPreset.medication_ids,
+          demo_mode: selectedPreset.demo_mode,
         });
       }
       return fetchSensitivityMatrix({
@@ -98,24 +111,57 @@ export function LatitudeSensitivityMatrix({
         demo_mode: demoMode,
       });
     },
-    onSuccess: (data) => {
-      setMatrix(data);
-    },
+    enabled: queryEnabled,
+    staleTime: 5 * 60_000,
+    retry: false,
   });
+
+  const matrix = matrixQuery.data;
+
+  const phaseTakeaway = useMemo(() => {
+    if (!matrix || matrix.cities.length === 0) return null;
+    const allFeasibleCities = matrix.cities.filter((c) => c.feasible_days === c.days_evaluated);
+    const failingCities = matrix.cities.filter((c) => c.feasible_days < c.days_evaluated);
+    const minWindow = Math.min(...matrix.cities.map((c) => c.min_eating_window_min));
+
+    if (allFeasibleCities.length === matrix.cities.length) {
+      return {
+        tone: "verified" as const,
+        text: t("sensitivity_takeaway_all", {
+          days: matrix.days,
+          tightest: formatMinutes(minWindow),
+        }),
+      };
+    }
+    if (allFeasibleCities.length === 0) {
+      return {
+        tone: "conflict" as const,
+        text: t("sensitivity_takeaway_none", { days: matrix.days }),
+      };
+    }
+    return {
+      tone: "brass" as const,
+      text: t("sensitivity_takeaway_mixed", {
+        feasibleCount: allFeasibleCities.length,
+        days: matrix.days,
+        failingCities: failingCities.map((c) => c.city).join(", "),
+      }),
+    };
+  }, [matrix, t]);
 
   return (
     <section
-      className="instrument-panel overflow-hidden rounded-lg"
+      className="instrument-panel overflow-hidden rounded-xl"
       aria-labelledby={headingId}
       data-print-hide
     >
-      <div className="flex flex-col gap-4 border-b border-border bg-secondary/35 px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
+      <div className="flex flex-col gap-4 border-b border-border bg-secondary/50 px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Globe2 className="h-5 w-5" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+            <Globe2 className="h-5 w-5 text-[color:var(--brass)]" />
           </span>
           <div>
-            <h2 id={headingId} className="text-lg font-semibold text-foreground">
+            <h2 id={headingId} className="font-serif text-lg font-bold text-foreground">
               {t("sensitivity_title")}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">{t("sensitivity_sub")}</p>
@@ -132,7 +178,9 @@ export function LatitudeSensitivityMatrix({
             onChange={(event) => setSelectedPresetId(event.target.value)}
             className="h-10 rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <option value="active">Current Regimen ({startDate})</option>
+            <option value="active">
+              {t("sensitivity_current_regimen")} ({startDate})
+            </option>
             {presets.map((preset) => (
               <option key={preset.id} value={preset.id}>
                 {lang === "ar" ? preset.label_ar : preset.label}
@@ -142,34 +190,50 @@ export function LatitudeSensitivityMatrix({
 
           <Button
             type="button"
-            onClick={() => runMutation.mutate()}
-            disabled={runMutation.isPending}
-            className="h-10 gap-2"
+            variant="outline"
+            onClick={() => void matrixQuery.refetch()}
+            disabled={matrixQuery.isFetching || !queryEnabled}
+            className="h-10 gap-2 bg-card"
           >
-            {runMutation.isPending ? (
+            {matrixQuery.isFetching ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : (
-              <Play className="h-4 w-4" />
+              <RefreshCw className="h-4 w-4" />
             )}
-            {runMutation.isPending ? t("sensitivity_running") : t("sensitivity_run")}
+            {matrixQuery.isFetching ? t("sensitivity_running") : t("sensitivity_run")}
           </Button>
         </div>
       </div>
 
-      {runMutation.error && (
+      {matrixQuery.error && (
         <div className="flex items-center gap-2 border-b border-destructive/20 bg-destructive/8 px-5 py-3 text-sm text-destructive md:px-6">
           <TriangleAlert className="h-4 w-4 shrink-0" />
-          <span>{(runMutation.error as Error).message}</span>
+          <span>{(matrixQuery.error as Error).message}</span>
         </div>
       )}
 
       {matrix ? (
-        <div className="p-5 md:p-6">
+        <div className="space-y-4 p-5 md:p-6">
+          {phaseTakeaway && (
+            <div
+              className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm font-medium ${
+                phaseTakeaway.tone === "verified"
+                  ? "border-[color:var(--verified)]/30 bg-[color:color-mix(in_oklab,var(--verified)_8%,white)] text-[color:var(--verified)]"
+                  : phaseTakeaway.tone === "conflict"
+                    ? "border-destructive/30 bg-destructive/8 text-destructive"
+                    : "border-[color:var(--brass)]/40 bg-[color:color-mix(in_oklab,var(--brass)_10%,white)] text-[color:var(--brass-ink)]"
+              }`}
+            >
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{phaseTakeaway.text}</span>
+            </div>
+          )}
+
           <div
             tabIndex={0}
             role="region"
             aria-labelledby={headingId}
-            className="max-h-[460px] overflow-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="max-h-[460px] overflow-auto rounded-lg border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <table className="w-full border-collapse text-start text-sm">
               <caption className="sr-only">
@@ -273,7 +337,7 @@ export function LatitudeSensitivityMatrix({
                             const cellColor = !day.feasible
                               ? "bg-destructive/80"
                               : day.fit_status === "TIGHT"
-                                ? "bg-[color:var(--warn)]"
+                                ? "bg-[color:var(--brass)]"
                                 : "bg-[color:var(--verified)]";
                             return (
                               <span
@@ -292,7 +356,15 @@ export function LatitudeSensitivityMatrix({
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">{matrix.notice}</p>
+          <p className="text-xs leading-5 text-muted-foreground">{matrix.notice}</p>
+        </div>
+      ) : matrixQuery.isPending && queryEnabled ? (
+        <div className="space-y-3 p-5 md:p-6" role="status">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
+            <span>{t("sensitivity_running")}</span>
+          </div>
+          <div className="h-44 animate-pulse rounded-lg bg-muted" />
         </div>
       ) : (
         <div className="px-5 py-4 text-sm text-muted-foreground md:px-6">

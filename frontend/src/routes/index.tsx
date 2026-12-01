@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
+  Award,
   Building2,
   CalendarRange,
   ChevronDown,
@@ -14,6 +15,7 @@ import {
   Sunrise,
   type LucideIcon,
 } from "lucide-react";
+import { Crescent } from "@/components/Crescent";
 import { api } from "@/lib/api";
 import { useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
@@ -74,7 +76,7 @@ function Sparkline({ values }: { values: number[] }) {
       <path
         d={path}
         fill="none"
-        stroke="var(--cyan)"
+        stroke="var(--brass)"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -108,13 +110,50 @@ function Calibrate() {
 
   return (
     <div className="page-enter space-y-8">
-      <header className="flex flex-col gap-4 border-b border-border/80 pb-7 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <div className="mono mb-3 flex items-center gap-2 text-[10px] uppercase text-cyan">
-            <span className="h-px w-7 bg-cyan" /> 01 / Place and method
+      <section
+        className="relative overflow-hidden rounded-2xl border border-primary/20 bg-ink px-6 py-7 text-primary-foreground shadow-lg sm:px-8 sm:py-9"
+        aria-label={t("hero_title")}
+      >
+        <div
+          className="pointer-events-none absolute -end-10 -top-12 h-48 w-48 rounded-full opacity-15 blur-2xl"
+          style={{ background: "radial-gradient(circle, var(--brass), transparent 70%)" }}
+          aria-hidden
+        />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[color:var(--brass)]/40 bg-[color:var(--brass)]/12 px-3 py-1 text-xs font-semibold text-[#F4D193]">
+              <Award className="h-3.5 w-3.5 shrink-0 text-[color:var(--brass)]" />
+              <span>{t("hero_eyebrow")}</span>
+            </div>
+
+            <h1 className="font-serif text-2xl font-semibold leading-tight tracking-tight text-[#FAF6EE] sm:text-3xl md:text-4xl">
+              {t("hero_title")}
+            </h1>
+
+            <p className="max-w-2xl text-sm leading-6 text-[#FAF6EE]/85 sm:text-base sm:leading-7">
+              {t("hero_story_1")} {t("hero_story_2")}
+            </p>
           </div>
-          <h1 className="text-3xl font-bold text-ink md:text-4xl">{t("set_once")}</h1>
-          <p className="mt-3 text-base leading-7 text-muted-foreground">{t("set_once_sub")}</p>
+
+          <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-[#FAF6EE]/80 lg:flex">
+            <Crescent className="h-5 w-5 text-[color:var(--brass)]" />
+            <div>
+              <div className="font-semibold text-[#FAF6EE]">OR-Tools CP-SAT</div>
+              <div className="mono text-[10px] text-[#F4D193]">30-night + MUS proofs</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <RecruiterSandboxBar />
+
+      <header className="flex flex-col gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <div className="mono mb-2.5 flex items-center gap-2 text-[10px] font-semibold uppercase text-[color:var(--brass-ink)]">
+            <span className="h-px w-7 bg-[color:var(--brass)]" /> 01 / Place and method
+          </div>
+          <h2 className="font-serif text-2xl font-bold text-ink md:text-3xl">{t("set_once")}</h2>
+          <p className="mt-2 text-base leading-7 text-muted-foreground">{t("set_once_sub")}</p>
         </div>
         <div className="flex items-center gap-2 self-start">
           <div className="hidden items-center gap-2 rounded-md border border-verified/20 bg-verified/8 px-3 py-2 text-xs font-medium text-verified sm:inline-flex">
@@ -122,8 +161,6 @@ function Calibrate() {
           </div>
         </div>
       </header>
-
-      <RecruiterSandboxBar />
 
       {(cities.error || methods.error) && (
         <section className="rounded-lg border border-destructive/20 bg-destructive/6 p-4">
@@ -287,25 +324,25 @@ function Calibrate() {
               key={`${preview.data.city}-${preview.data.method}-${preview.data.first.date}`}
               className="data-refresh"
             >
-              <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--ink)_96%,white)] px-5 pb-7 pt-5 text-primary-foreground sm:px-6">
-                <div className="flex items-center justify-between text-cyan">
+              <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--ink)_94%,var(--primary))] px-5 pb-7 pt-5 text-primary-foreground sm:px-6">
+                <div className="flex items-center justify-between text-[#F4D193]">
                   <div className="flex items-center gap-2">
-                    <Moon className="h-4 w-4" />
+                    <Moon className="h-4 w-4 text-[color:var(--brass)]" />
                     <span className="mono text-sm font-bold">{preview.data.first.maghrib}</span>
                   </div>
-                  <span className="mono text-[9px] uppercase text-primary-foreground/55">
+                  <span className="mono text-[9px] uppercase text-primary-foreground/65">
                     Day 01 / {preview.data.first.date}
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="mono text-sm font-bold">{preview.data.first.fajr}</span>
-                    <Sunrise className="h-4 w-4 text-warn" />
+                    <Sunrise className="h-4 w-4 text-[color:var(--brass)]" />
                   </div>
                 </div>
-                <div className="relative mt-7 h-2 rounded-full bg-white/12">
-                  <div className="absolute inset-0 rounded-full bg-cyan/70" />
-                  <span className="absolute start-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-4 border-ink bg-cyan" />
-                  <span className="absolute end-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-4 border-ink bg-warn" />
-                  <span className="mono absolute start-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-white/10 bg-ink px-3 py-1.5 text-xs font-bold text-white shadow-lg">
+                <div className="relative mt-7 h-2 rounded-full bg-white/15">
+                  <div className="absolute inset-0 rounded-full bg-[color:var(--verified)]/85" />
+                  <span className="absolute start-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-4 border-ink bg-[color:var(--verified)]" />
+                  <span className="absolute end-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-4 border-ink bg-[color:var(--brass)]" />
+                  <span className="mono absolute start-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-white/15 bg-ink px-3 py-1.5 text-xs font-bold text-[#FAF6EE] shadow-lg">
                     {fmtMin(preview.data.first.eating_window_min)}
                   </span>
                 </div>
@@ -338,7 +375,7 @@ function Calibrate() {
                     {preview.data.all_days.length} nights
                   </span>
                 </div>
-                <div className="mt-3 rounded-md border border-border bg-secondary/35 px-3 py-2 text-cyan">
+                <div className="mt-3 rounded-md border border-border bg-secondary/45 px-3 py-2 text-[color:var(--brass)]">
                   <Sparkline values={preview.data.all_days.map((day) => day.eating_window_min)} />
                   <div className="mono flex justify-between text-[9px] text-muted-foreground">
                     <span>{preview.data.first.date}</span>
@@ -416,7 +453,7 @@ function Stat({
     <div className="min-w-0 border-e border-border px-4 py-4 last:border-e-0">
       <div className="mono truncate text-[8px] uppercase text-muted-foreground">{label}</div>
       <div
-        className={`mono mt-1 text-lg font-bold ${tone === "cyan" ? "text-cyan" : tone === "warn" ? "text-warn" : "text-foreground"}`}
+        className={`mono mt-1 text-lg font-bold ${tone === "cyan" ? "text-primary" : tone === "warn" ? "text-[color:var(--brass-ink)]" : "text-foreground"}`}
       >
         {value}
       </div>

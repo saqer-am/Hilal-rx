@@ -34,53 +34,58 @@
   --color-verified: var(--verified);
   --color-warn: var(--warn);
   --color-cyan: var(--cyan);
+  --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
   --color-coral: var(--coral);
   --color-ink: var(--ink);
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-arabic: "Noto Naskh Arabic", "Amiri", serif;
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
-  /* Cool clinical canvas with distinct evidence and decision tones. */
-  --background: oklch(0.975 0.006 205);
-  --foreground: oklch(0.22 0.025 172);
+  /* Hijazi Limestone, Palm Emerald & Celestial Crescent Brass */
+  --background: #faf6ee;
+  --foreground: #132a26;
 
-  --card: oklch(0.998 0.002 195);
-  --card-foreground: oklch(0.22 0.025 172);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.025 172);
+  --card: #ffffff;
+  --card-foreground: #132a26;
+  --popover: #ffffff;
+  --popover-foreground: #132a26;
 
-  --primary: oklch(0.36 0.085 166);
-  --primary-foreground: oklch(0.985 0.004 170);
-  --ink: oklch(0.265 0.045 178);
-  --cyan: oklch(0.63 0.105 202);
-  --coral: oklch(0.64 0.17 32);
+  --primary: #0c4a3b;
+  --primary-foreground: #faf6ee;
+  --ink: #132a26;
+  --brass: #c88a2b;
+  --brass-ink: #8e5b12;
+  --cyan: #c88a2b;
+  --coral: #b8332a;
 
-  --sand: oklch(0.94 0.018 84);
-  --sand-deep: oklch(0.84 0.04 78);
+  --sand: #f2ebd9;
+  --sand-deep: #e0d2b4;
 
-  --secondary: oklch(0.93 0.025 205);
-  --secondary-foreground: oklch(0.28 0.045 185);
+  --secondary: #f2ebd9;
+  --secondary-foreground: #132a26;
 
-  --muted: oklch(0.945 0.012 205);
-  --muted-foreground: oklch(0.49 0.025 175);
+  --muted: #f5efe3;
+  --muted-foreground: #4c635d;
 
-  --accent: oklch(0.92 0.035 195);
-  --accent-foreground: oklch(0.27 0.05 180);
+  --accent: #efe7d4;
+  --accent-foreground: #0c4a3b;
 
-  --destructive: oklch(0.58 0.2 28);
-  --destructive-foreground: oklch(0.99 0.002 30);
+  --destructive: #b8332a;
+  --destructive-foreground: #ffffff;
 
-  --border: oklch(0.875 0.014 200);
-  --input: oklch(0.86 0.018 200);
-  --ring: oklch(0.52 0.1 188);
+  --border: #e3dac6;
+  --input: #d8ceb8;
+  --ring: #0c4a3b;
 
-  --verified: oklch(0.52 0.13 155);
-  --warn: oklch(0.67 0.145 72);
+  --verified: #1e6b52;
+  --warn: #b57518;
 }
 
 @layer base {
@@ -94,25 +99,36 @@
   html[lang="ar"] {
     font-family: var(--font-arabic), var(--font-sans);
   }
+  html[lang="ar"] .font-serif {
+    font-family: var(--font-arabic), var(--font-serif);
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     min-height: 100vh;
     overflow-x: hidden;
     background-image:
-      linear-gradient(color-mix(in oklab, var(--primary) 3%, transparent) 1px, transparent 1px),
+      radial-gradient(
+        circle at 18% 0%,
+        color-mix(in oklab, var(--brass) 9%, transparent) 0%,
+        transparent 44%
+      ),
+      linear-gradient(color-mix(in oklab, var(--primary) 3.5%, transparent) 1px, transparent 1px),
       linear-gradient(
         90deg,
-        color-mix(in oklab, var(--primary) 3%, transparent) 1px,
+        color-mix(in oklab, var(--primary) 3.5%, transparent) 1px,
         transparent 1px
       );
-    background-size: 32px 32px;
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px;
     background-attachment: fixed;
     text-rendering: optimizeLegibility;
     -webkit-tap-highlight-color: transparent;
   }
   ::selection {
-    background: color-mix(in oklab, var(--cyan) 28%, white);
+    background: color-mix(in oklab, var(--brass) 28%, white);
     color: var(--foreground);
   }
   .mono {
