@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { I18nProvider } from "@/lib/i18n";
 import { Header } from "@/components/Header";
-import { WorkflowRail } from "@/components/WorkflowRail";
+import { ThemeProvider, themeBootstrap } from "@/lib/theme";
 import { PatientAppNav } from "@/components/PatientAppNav";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 
@@ -68,7 +68,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      { name: "theme-color", content: "#0C4A3B" },
+      { name: "color-scheme", content: "light dark" },
+      { name: "theme-color", content: "#edf0f8" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
@@ -93,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "manifest", href: "/manifest.webmanifest" },
@@ -108,9 +109,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body>
         {children}
@@ -124,16 +126,17 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <I18nProvider>
-        <Header />
-        <ConnectivityBanner />
-        <WorkflowRail />
-        <main className="mx-auto min-h-[calc(100vh-10rem)] max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:py-10">
-          <Outlet />
-        </main>
-        <PatientAppNav />
-        <ServiceWorkerRegistration />
-      </I18nProvider>
+      <ThemeProvider>
+        <I18nProvider>
+          <Header />
+          <ConnectivityBanner />
+          <main className="mx-auto min-h-[calc(100vh-10rem)] max-w-[1520px] px-4 pb-28 pt-5 sm:px-6 md:py-7 xl:px-10">
+            <Outlet />
+          </main>
+          <PatientAppNav />
+          <ServiceWorkerRegistration />
+        </I18nProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

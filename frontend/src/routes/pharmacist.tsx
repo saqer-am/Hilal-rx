@@ -301,9 +301,9 @@ function VerifiedPortal() {
 
   return (
     <div className="page-enter space-y-6">
-      <header className="overflow-hidden rounded-lg bg-ink text-white">
+      <header className="glass-console text-foreground">
         <div className="grid lg:grid-cols-[1.3fr_0.7fr]">
-          <div className="border-b border-white/10 p-6 lg:border-b-0 lg:border-e lg:p-8">
+          <div className="border-b border-border p-6 lg:border-b-0 lg:border-e lg:p-8">
             <div className="mono flex items-center gap-2 text-[9px] uppercase text-cyan">
               <span className="h-px w-7 bg-cyan" /> Pharmacist portal
             </div>
@@ -315,13 +315,13 @@ function VerifiedPortal() {
                 <h1 className="text-2xl font-bold sm:text-3xl">
                   {dashboard.data?.pharmacist.legal_name ?? "Verified pharmacist"}
                 </h1>
-                <p className="mt-1 text-sm text-white/55">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Review patient fasting plans and record decisions
                 </p>
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-3 divide-x divide-white/10">
+          <div className="grid grid-cols-3 divide-x divide-border">
             <DarkMetric
               label="Assigned reviews"
               value={String(dashboard.data?.counts.review_required ?? 0)}
@@ -556,12 +556,12 @@ function PortalOverview({
         className="overflow-hidden rounded-lg border border-border bg-card"
         aria-label="n8n automation operations"
       >
-        <div className="flex flex-col gap-3 border-b border-border bg-ink px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between md:px-6">
+        <div className="flex flex-col gap-3 border-b border-border bg-glass-deep px-5 py-5 text-foreground sm:flex-row sm:items-center sm:justify-between md:px-6">
           <div>
             <div className="mono text-[9px] uppercase text-cyan">Connected workflows</div>
             <h2 className="mt-1 text-lg font-semibold">Automated notifications</h2>
           </div>
-          <span className="inline-flex w-fit items-center gap-2 rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-white/80">
+          <span className="inline-flex w-fit items-center gap-2 rounded-md bg-wash px-3 py-2 text-xs font-semibold text-muted-foreground">
             <ShieldCheck className="h-4 w-4 text-cyan" /> Notification only
           </span>
         </div>
@@ -740,7 +740,7 @@ function PharmacistMedicineDesk() {
 
   return (
     <section className="instrument-panel overflow-hidden rounded-lg">
-      <div className="border-b border-border bg-ink px-5 py-6 text-white md:px-6">
+      <div className="border-b border-border bg-glass-deep px-5 py-6 text-foreground md:px-6">
         <div className="flex items-start gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-cyan text-ink">
             <BookOpenCheck className="h-5 w-5" />
@@ -748,7 +748,7 @@ function PharmacistMedicineDesk() {
           <div>
             <div className="text-sm font-semibold text-cyan">Medicine evidence desk</div>
             <h2 className="mt-1 text-2xl font-semibold">Search an exact product</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/65">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
               Open source-linked product information while reviewing a patient case.
             </p>
           </div>
@@ -942,8 +942,8 @@ function DarkMetric({
 }) {
   return (
     <div className="flex min-h-24 flex-col justify-center px-5 text-center">
-      <div className="mono text-[8px] uppercase text-white/40">{label}</div>
-      <div className={`mono mt-2 text-2xl font-bold ${danger ? "text-red-300" : "text-cyan"}`}>
+      <div className="mono text-[8px] uppercase text-muted-foreground">{label}</div>
+      <div className={`mono mt-2 text-2xl font-bold ${danger ? "text-destructive" : "text-cyan"}`}>
         {value}
       </div>
     </div>

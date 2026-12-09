@@ -131,7 +131,7 @@ function ShowcasePage() {
 
   return (
     <div className="page-enter space-y-6">
-      <header className="border-b border-border pb-6">
+      <header className="glass-console p-5 md:p-7">
         <div className="mono flex items-center gap-2 text-[9px] uppercase text-primary">
           <span className="h-px w-8 bg-primary" /> Demo workspace
         </div>

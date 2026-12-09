@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { ScheduleDose } from "@/lib/api";
 
@@ -56,11 +56,21 @@ export function ConstraintTimeline24h({
   );
   const iftarWall = parseClockMinutes(iftar);
 
-  const svgWidth = 760;
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [svgWidth, setSvgWidth] = useState(600);
+  const [highlight, setHighlight] = useState<number | null>(null);
+  useEffect(() => {
+    if (!chartRef.current) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setSvgWidth(Math.max(1, entry.contentRect.width)),
+    );
+    observer.observe(chartRef.current);
+    return () => observer.disconnect();
+  }, []);
   const trackLeft = 28;
   const trackRight = svgWidth - 28;
   const trackWidth = trackRight - trackLeft;
-  const trackY = 92;
+  const trackY = 108;
   const trackH = 18;
 
   const toX = (minute: number) =>
@@ -84,19 +94,32 @@ export function ConstraintTimeline24h({
     })
     .sort((a, b) => a.offset - b.offset);
 
-  // Stagger vertical pin stems when doses sit close together on the 24h track.
-  const staggeredPins = pins.map((pin, index) => {
-    const prev = pins[index - 1];
-    const closeToPrev = prev ? pin.x - prev.x < 46 : false;
-    const lane = closeToPrev ? index % 2 : 0;
-    return { ...pin, lane };
-  });
+  // Stagger vertical + horizontal pin badges when doses sit close together on the 24h track.
+  const staggeredPins = pins.reduce<
+    Array<{
+      idx: number;
+      time: string;
+      name: string;
+      offset: number;
+      x: number;
+      badgeX: number;
+      lane: number;
+    }>
+  >((acc, pin, index) => {
+    const prev = acc[index - 1];
+    const closeToPrev = prev ? pin.x - prev.x < 54 : false;
+    const lane = closeToPrev ? (prev.lane === 0 ? 1 : 0) : 0;
+    const minBadgeX = prev && closeToPrev ? prev.badgeX + 38 : pin.x;
+    const badgeX = Math.min(trackRight - 14, Math.max(trackLeft + 14, minBadgeX));
+    acc.push({ ...pin, badgeX, lane });
+    return acc;
+  }, []);
 
   const hourTicks = [0, 240, 480, 720, 960, 1200, cycleMin];
 
   return (
-    <div className="border-t border-foreground/10 bg-secondary/20 px-5 py-5 md:px-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div className="min-w-0 border-t border-border bg-wash/35 px-5 py-5 md:px-6">
+      <div className="flex flex-col gap-2 2xl:flex-row 2xl:items-end 2xl:justify-between">
         <div>
           <h3 id={titleId} className="text-sm font-semibold text-foreground">
             {t("timeline_24h_title")}
@@ -107,16 +130,16 @@ export function ConstraintTimeline24h({
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <LegendChip color="var(--verified)" label={t("timeline_eating_window")} />
-          <LegendChip color="var(--sand-deep)" label={t("timeline_iftar_meal")} />
+          <LegendChip color="var(--brass)" label={t("timeline_iftar_meal")} />
           <LegendChip color="var(--primary)" label={t("timeline_empty_stomach")} />
           <LegendChip color="var(--brass)" label={t("timeline_fast_arc")} />
         </div>
       </div>
 
-      <div className="mt-4 overflow-x-auto" dir="ltr">
+      <div ref={chartRef} className="mt-4 rounded-xl border border-border bg-glass-deep" dir="ltr">
         <svg
-          viewBox={`0 0 ${svgWidth} 164`}
-          className="h-auto min-w-[540px] w-full"
+          viewBox={`0 0 ${svgWidth} 186`}
+          className="mono block h-auto w-full"
           role="img"
           aria-labelledby={`${titleId} ${descId}`}
         >
@@ -147,7 +170,7 @@ export function ConstraintTimeline24h({
             x={(eatEndX + trackRight) / 2}
             y={trackY - 22}
             textAnchor="middle"
-            className="fill-[color:var(--brass-ink)] text-[10px] font-semibold"
+            className="hidden md:block fill-[color:var(--brass-ink)] text-[10px] font-semibold"
           >
             {t("timeline_fast_arc")}
           </text>
@@ -159,7 +182,7 @@ export function ConstraintTimeline24h({
             width={Math.max(0, eatEndX - trackLeft)}
             height={trackH}
             rx={5}
-            fill="color-mix(in oklab, var(--verified) 22%, white)"
+            fill="color-mix(in oklab, var(--verified) 22%, var(--glass-top))"
             stroke="color-mix(in oklab, var(--verified) 62%, transparent)"
             strokeWidth={1.2}
           />
@@ -183,7 +206,8 @@ export function ConstraintTimeline24h({
             width={Math.max(4, iftarMealEndX - trackLeft)}
             height={trackH}
             rx={4}
-            fill="var(--sand-deep)"
+            fill="var(--brass)"
+            fillOpacity={0.75}
           />
           <rect
             x={suhoorMealStartX}
@@ -191,21 +215,22 @@ export function ConstraintTimeline24h({
             width={Math.max(4, eatEndX - suhoorMealStartX)}
             height={trackH}
             rx={4}
-            fill="var(--sand-deep)"
+            fill="var(--brass)"
+            fillOpacity={0.75}
           />
 
           {/* Boundary markers */}
           <line
             x1={trackLeft}
             x2={trackLeft}
-            y1={trackY - 12}
+            y1={trackY - 8}
             y2={trackY + trackH + 10}
             stroke="var(--primary)"
             strokeWidth={2}
           />
           <text
             x={trackLeft}
-            y={trackY - 16}
+            y={trackY + trackH + 34}
             textAnchor="start"
             className="mono fill-primary text-[10px] font-bold"
           >
@@ -215,14 +240,14 @@ export function ConstraintTimeline24h({
           <line
             x1={eatEndX}
             x2={eatEndX}
-            y1={trackY - 12}
+            y1={trackY - 8}
             y2={trackY + trackH + 10}
             stroke="var(--brass)"
             strokeWidth={2}
           />
           <text
             x={eatEndX}
-            y={trackY - 16}
+            y={trackY + trackH + 34}
             textAnchor="middle"
             className="mono fill-foreground text-[10px] font-bold"
           >
@@ -231,12 +256,17 @@ export function ConstraintTimeline24h({
 
           {/* Dose pins */}
           {staggeredPins.map((pin) => {
-            const stemTop = pin.lane === 0 ? 30 : 48;
+            const stemTop = pin.lane === 0 ? 30 : 64;
             return (
-              <g key={`${pin.idx}-${pin.time}-${pin.name}`}>
+              <g
+                key={`${pin.idx}-${pin.time}-${pin.name}`}
+                onMouseEnter={() => setHighlight(pin.idx)}
+                onMouseLeave={() => setHighlight(null)}
+                opacity={highlight === null || highlight === pin.idx ? 1 : 0.35}
+              >
                 <title>{`${pin.name} • ${pin.time} (${formatOffsetLabel(pin.offset)})`}</title>
                 <line
-                  x1={pin.x}
+                  x1={pin.badgeX}
                   x2={pin.x}
                   y1={stemTop + 11}
                   y2={trackY}
@@ -244,24 +274,24 @@ export function ConstraintTimeline24h({
                   strokeWidth={1.75}
                 />
                 <circle
-                  cx={pin.x}
+                  cx={pin.badgeX}
                   cy={stemTop}
                   r={11}
-                  fill="var(--card)"
+                  fill={highlight === pin.idx ? "var(--primary)" : "var(--glass-deep)"}
                   stroke={feasible ? "var(--primary)" : "var(--destructive)"}
                   strokeWidth={2}
                 />
                 <text
-                  x={pin.x}
+                  x={pin.badgeX}
                   y={stemTop + 3.5}
                   textAnchor="middle"
-                  className="mono fill-foreground text-[10px] font-bold"
+                  className={`mono text-[10px] font-bold ${highlight === pin.idx ? "fill-primary-foreground" : "fill-foreground"}`}
                 >
                   {pin.idx + 1}
                 </text>
                 <text
-                  x={pin.x}
-                  y={stemTop - 15}
+                  x={pin.badgeX}
+                  y={stemTop - 14}
                   textAnchor="middle"
                   className="mono fill-foreground text-[9.5px] font-semibold"
                 >
@@ -305,15 +335,22 @@ export function ConstraintTimeline24h({
           aria-label={t("timeline_dose_pins")}
         >
           {pins.map((pin) => (
-            <li
-              key={`pill-${pin.idx}-${pin.time}-${pin.name}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1"
-            >
-              <span className="mono font-semibold text-primary">#{pin.idx + 1}</span>
-              <span className="font-medium text-foreground">{pin.name}</span>
-              <span className="mono text-muted-foreground" dir="ltr">
-                {pin.time} ({formatOffsetLabel(pin.offset)})
-              </span>
+            <li key={`pill-${pin.idx}-${pin.time}-${pin.name}`} className="max-w-full">
+              <button
+                type="button"
+                onMouseEnter={() => setHighlight(pin.idx)}
+                onMouseLeave={() => setHighlight(null)}
+                onFocus={() => setHighlight(pin.idx)}
+                onBlur={() => setHighlight(null)}
+                onClick={() => setHighlight(pin.idx)}
+                className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-start ${highlight === pin.idx ? "border-primary bg-wash" : "border-border bg-glass-top"}`}
+              >
+                <span className="mono font-semibold text-primary">#{pin.idx + 1}</span>
+                <span className="min-w-0 break-words font-medium text-foreground">{pin.name}</span>
+                <bdi className="mono text-muted-foreground" dir="ltr">
+                  {pin.time} ({formatOffsetLabel(pin.offset)})
+                </bdi>
+              </button>
             </li>
           ))}
         </ul>

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { api, type Calibration, type MedicineSearchResult } from "@/lib/api";
 import { useApp, type MyMedicine } from "@/store";
+import { StudioConsole } from "@/components/StudioConsole";
 import { useI18n } from "@/lib/i18n";
 import { medicineHasSolverRule, prescriptionTimingSummary } from "@/lib/prescription";
 import { Input } from "@/components/ui/input";
@@ -71,7 +72,7 @@ function useDebounced<T>(value: T, delay = 250) {
 }
 
 function Medicines() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const {
     medicines,
@@ -164,94 +165,17 @@ function Medicines() {
   };
 
   return (
-    <div className="page-enter space-y-8">
-      <header className="flex flex-col gap-4 border-b border-border/80 pb-7 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <div className="mono mb-3 flex items-center gap-2 text-[10px] uppercase text-cyan">
-            <span className="h-px w-7 bg-cyan" /> 02 / Prescription mirror
-          </div>
-          <h1 className="text-3xl font-bold text-ink md:text-4xl">{t("what_taking")}</h1>
-          <p className="mt-3 text-base leading-7 text-muted-foreground">{t("what_taking_sub")}</p>
-        </div>
-        <div className="inline-flex items-center gap-2 self-start rounded-md border border-primary/15 bg-primary/8 px-3 py-2 text-xs font-medium text-primary">
-          <ShieldCheck className="h-4 w-4" /> Prescription preserved
-        </div>
-      </header>
-
-      <section className="border-y border-border bg-card/70 py-5">
-        <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-          <div className="mono text-[9px] uppercase text-muted-foreground">
-            {t("demo_section_label")}
-          </div>
-          <p className="text-sm font-medium text-foreground sm:text-end">{t("demo_section_sub")}</p>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          <DemoPreset
-            icon={CheckCircle2}
-            label={t("demo_clean")}
-            detail="29 / 29 nights"
-            tone="good"
-            onClick={() =>
-              runDemo({
-                ids: ["metformin_500_bd", "atorvastatin_20_od"],
-                calibration: {
-                  city: "Riyadh",
-                  method: "UmmAlQura",
-                  fajr_offset_min: 0,
-                  maghrib_offset_min: 0,
-                },
-                startDate: "2027-02-07",
-                demoDays: 29,
-              })
-            }
-          />
-          <DemoPreset
-            icon={AlertTriangle}
-            label={t("demo_pharmacist")}
-            detail="Constraint binds"
-            tone="warn"
-            onClick={() =>
-              runDemo({
-                ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
-                calibration: {
-                  city: "Riyadh",
-                  method: "UmmAlQura",
-                  fajr_offset_min: 0,
-                  maghrib_offset_min: 0,
-                },
-                startDate: "2027-02-07",
-                demoDays: 29,
-              })
-            }
-          />
-          <DemoPreset
-            icon={XCircle}
-            label={t("demo_impossible")}
-            detail="London long fast"
-            tone="bad"
-            onClick={() =>
-              runDemo({
-                ids: ["metformin_500_bd", "cefalexin_500_q8h"],
-                calibration: {
-                  city: "London",
-                  method: "MWL",
-                  fajr_offset_min: 0,
-                  maghrib_offset_min: 0,
-                },
-                startDate: "2026-07-15",
-                demoDays: 30,
-              })
-            }
-          />
-          <DemoPreset
-            icon={Link2}
-            label="Interaction-aware fit"
-            detail="Levothyroxine + calcium"
-            tone="info"
-            onClick={runInteractionDemo}
-          />
-        </div>
-      </section>
+    <div className="page-enter space-y-5">
+      <StudioConsole
+        title={t("nav_medicines")}
+        description={t("what_taking_sub")}
+        badge={
+          <>
+            <Pill className="size-4" />
+            {lang === "ar" ? "الوصفة الطبية" : "Prescription"}
+          </>
+        }
+      />
 
       <a
         href="#current-regimen"
@@ -262,7 +186,7 @@ function Medicines() {
             {medicines.length}
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-semibold">My prescription</span>
+            <span className="block text-sm font-semibold">{t("regimen_dossier")}</span>
             <span className="block truncate text-xs text-muted-foreground">
               {medicines.length === 0
                 ? "No medicines saved"
@@ -275,18 +199,16 @@ function Medicines() {
         </span>
       </a>
 
-      <div className="grid items-start gap-7 lg:grid-cols-[1.35fr_0.65fr]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
         <section className="min-w-0 space-y-4">
-          <div className="instrument-panel overflow-hidden rounded-lg">
+          <div className="glass-panel overflow-hidden">
             <div className="flex items-center gap-3 border-b border-border bg-secondary/45 px-5 py-4">
               <span className="flex h-9 w-9 items-center justify-center rounded-md bg-cyan/15 text-cyan">
                 <FileSearch className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-sm font-bold">UK medicine catalogue</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Exact products with source-linked medicine information
-                </p>
+                <h2 className="text-lg font-bold">{t("catalogue")}</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t("catalogue_sub")}</p>
               </div>
             </div>
             <div className="p-5">
@@ -295,6 +217,7 @@ function Medicines() {
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
+                  aria-label={t("catalogue")}
                   placeholder={t("search_placeholder")}
                   className="h-12 ps-10 pe-10 text-base"
                 />
@@ -370,23 +293,92 @@ function Medicines() {
               />
             ))}
           </div>
+          <section className="glass-panel p-5">
+            <h2 className="mb-4 text-lg font-bold">{t("quick_cases")}</h2>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <DemoPreset
+                icon={CheckCircle2}
+                label={t("demo_clean")}
+                detail={lang === "ar" ? "٢٩ ليلة · الرياض" : "29 nights · Riyadh"}
+                tone="good"
+                onClick={() =>
+                  runDemo({
+                    ids: ["metformin_500_bd", "atorvastatin_20_od"],
+                    calibration: {
+                      city: "Riyadh",
+                      method: "UmmAlQura",
+                      fajr_offset_min: 0,
+                      maghrib_offset_min: 0,
+                    },
+                    startDate: "2027-02-07",
+                    demoDays: 29,
+                  })
+                }
+              />
+              <DemoPreset
+                icon={AlertTriangle}
+                label={t("demo_pharmacist")}
+                detail={lang === "ar" ? "مراجعة التوقيت · الرياض" : "Timing review · Riyadh"}
+                tone="warn"
+                onClick={() =>
+                  runDemo({
+                    ids: ["metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"],
+                    calibration: {
+                      city: "Riyadh",
+                      method: "UmmAlQura",
+                      fajr_offset_min: 0,
+                      maghrib_offset_min: 0,
+                    },
+                    startDate: "2027-02-07",
+                    demoDays: 29,
+                  })
+                }
+              />
+              <DemoPreset
+                icon={XCircle}
+                label={t("demo_impossible")}
+                detail={lang === "ar" ? "صيام طويل · لندن" : "Long fast · London"}
+                tone="bad"
+                onClick={() =>
+                  runDemo({
+                    ids: ["metformin_500_bd", "cefalexin_500_q8h"],
+                    calibration: {
+                      city: "London",
+                      method: "MWL",
+                      fajr_offset_min: 0,
+                      maghrib_offset_min: 0,
+                    },
+                    startDate: "2026-07-15",
+                    demoDays: 30,
+                  })
+                }
+              />
+              <DemoPreset
+                icon={Link2}
+                label={lang === "ar" ? "فاصل بين دواءين" : "Drug separation"}
+                detail={lang === "ar" ? "ليفوثيروكسين وكالسيوم" : "Levothyroxine + calcium"}
+                tone="info"
+                onClick={runInteractionDemo}
+              />
+            </div>
+          </section>
         </section>
 
         <aside
           id="current-regimen"
-          className="instrument-panel scroll-mt-24 overflow-hidden rounded-lg lg:sticky lg:top-24"
+          className="glass-panel scroll-mt-20 overflow-hidden lg:sticky lg:top-20"
         >
-          <div className="flex items-center justify-between border-b border-border bg-ink px-5 py-4 text-primary-foreground">
+          <div className="flex items-center justify-between border-b border-border bg-wash px-5 py-4 text-foreground">
             <div className="flex items-center gap-3">
               <Pill className="h-4 w-4 text-cyan" />
               <div>
-                <div className="mono text-[9px] uppercase text-primary-foreground/55">
+                <div className="mono text-[9px] uppercase text-muted-foreground">
                   {t("my_list")}
                 </div>
-                <div className="mt-0.5 text-sm font-bold">Current regimen</div>
+                <h2 className="mt-0.5 text-lg font-bold">{t("regimen_dossier")}</h2>
               </div>
             </div>
-            <span className="mono flex h-7 min-w-7 items-center justify-center rounded-md bg-white/10 px-2 text-xs font-bold">
+            <span className="mono flex h-7 min-w-7 items-center justify-center rounded-md bg-glass-top px-2 text-xs font-bold">
               {medicines.length}
             </span>
           </div>
@@ -413,9 +405,14 @@ function Medicines() {
                     <div className="mt-1 text-xs leading-5 text-muted-foreground">
                       Take {medicine.times_per_day}{" "}
                       {medicine.times_per_day === 1 ? "time" : "times"} a day
-                      {medicine.prescribed_times?.length
-                        ? ` at ${medicine.prescribed_times.join(", ")}`
-                        : ""}
+                      {medicine.prescribed_times?.length ? (
+                        <>
+                          {" "}
+                          <bdi className="mono">{medicine.prescribed_times.join(", ")}</bdi>
+                        </>
+                      ) : (
+                        ""
+                      )}
                       {medicine.instructions ? `. ${medicine.instructions}` : ""}
                     </div>
                     {prescriptionTimingSummary(medicine).map((line) => (
@@ -452,14 +449,14 @@ function Medicines() {
           <div className="border-t border-border bg-muted/30 p-4">
             <Button
               size="lg"
-              className="h-12 w-full justify-between px-5"
+              className="primary-cta h-12 w-full justify-between px-5"
               disabled={medicines.length === 0}
               onClick={() => {
                 setDemoIds(null);
                 navigate({ to: "/result" });
               }}
             >
-              {t("check_my_fast")} <ArrowRight className="h-4 w-4" />
+              {t("run_fast_check")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </Button>
           </div>
         </aside>
@@ -513,15 +510,14 @@ function DemoPreset({
     <button
       type="button"
       onClick={onClick}
-      className="group flex min-h-24 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4 text-start shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"
+      className="group flex items-center gap-3 rounded-lg border border-border bg-card p-4 text-start shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"
     >
-      <span className="flex w-full items-center justify-between">
+      <span className="flex items-center">
         <span
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${toneClasses[tone]}`}
         >
           <Icon className="h-4 w-4" />
         </span>
-        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       </span>
       <span className="block min-w-0">
         <span className="block text-sm font-bold leading-5 text-foreground">{label}</span>

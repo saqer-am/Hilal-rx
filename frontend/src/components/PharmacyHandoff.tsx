@@ -77,27 +77,22 @@ export function PharmacyHandoff({
     : "";
 
   return (
-    <section
-      id="pharmacy-connect"
-      className="instrument-panel scroll-mt-24 overflow-hidden rounded-lg bg-card"
-    >
-      <div className="grid gap-5 border-b border-border bg-primary px-5 py-5 text-primary-foreground md:grid-cols-[1fr_auto] md:items-center md:px-6">
+    <section id="pharmacy-connect" className="glass-panel scroll-mt-24 overflow-hidden">
+      <div className="grid gap-5 border-b border-border bg-wash px-5 py-5 text-foreground md:grid-cols-[1fr_auto] md:items-center md:px-6">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white/12">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-glass-top text-primary">
             <Mail className="h-5 w-5" />
           </span>
           <div>
-            <div className="mono text-[9px] uppercase text-primary-foreground/65">
-              Pharmacy Connect
-            </div>
+            <div className="mono text-[9px] uppercase text-primary">Pharmacy Connect</div>
             <h2 className="mt-1 text-xl font-semibold">Your pharmacy does not need HILAL</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-primary-foreground/75">
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               Prepare a standalone pharmacist review request from this fasting check. You stay in
               control of what is shared and when it is sent.
             </p>
           </div>
         </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-md border border-white/20 bg-white/8 px-3 py-2 text-xs font-semibold">
+        <span className="inline-flex w-fit items-center gap-2 rounded-md border border-border bg-glass-top px-3 py-2 text-xs font-semibold">
           <ShieldCheck className="h-4 w-4" /> Patient-controlled
         </span>
       </div>

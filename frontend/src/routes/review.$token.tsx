@@ -169,7 +169,7 @@ function PharmacistCaseReview() {
         </span>
       </div>
 
-      <header className="overflow-hidden rounded-lg bg-ink text-white">
+      <header className="glass-console text-foreground">
         <div className="grid md:grid-cols-[1fr_auto]">
           <div className="p-6 md:p-8">
             <div className="mono flex items-center gap-2 text-[9px] uppercase text-cyan">
@@ -181,18 +181,18 @@ function PharmacistCaseReview() {
                   ? "A valid timing plan is available"
                   : "No valid fasting timetable was found")}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
               {data.demo_story ||
                 "Review the prescription facts and arithmetic, then send one clear outcome back to the patient. HILAL does not change the prescribed dose or frequency."}
             </p>
           </div>
-          <div className="flex min-w-48 items-center border-t border-white/10 px-6 py-5 md:border-s md:border-t-0">
+          <div className="flex min-w-48 items-center border-t border-border px-6 py-5 md:border-s md:border-t-0">
             <div>
-              <div className="mono text-[8px] uppercase text-white/40">Eating window</div>
+              <div className="mono text-[8px] uppercase text-muted-foreground">Eating window</div>
               <div className="mono mt-2 text-2xl font-bold text-cyan">
                 {formatMinutes(data.window?.eating_window_min ?? 0)}
               </div>
-              <div className="mt-1 text-xs text-white/50">
+              <div className="mt-1 text-xs text-muted-foreground">
                 {data.window?.iftar} to {data.window?.suhoor_end}
               </div>
             </div>
@@ -443,14 +443,14 @@ function PharmacistCaseReview() {
 
 function CaseLensPanel({ data, loading }: { data?: SimilarCases; loading: boolean }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-cyan/25 bg-ink text-white">
+    <section className="overflow-hidden rounded-lg border border-cyan/25 bg-glass-deep text-foreground">
       <div className="grid lg:grid-cols-[0.72fr_1.28fr]">
-        <div className="border-b border-white/10 p-5 lg:border-b-0 lg:border-e lg:p-6">
+        <div className="border-b border-border p-5 lg:border-b-0 lg:border-e lg:p-6">
           <div className="mono flex items-center gap-2 text-[9px] uppercase text-cyan">
             <BrainCircuit className="h-4 w-4" /> CaseLens assistant
           </div>
           <h2 className="mt-3 text-xl font-bold">Recall relevant reviewed cases</h2>
-          <p className="mt-2 text-sm leading-6 text-white/60">
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Evidence-bounded retrieval compares medicines, binding rules, fit outcome and fasting
             window. It never copies a previous decision.
           </p>
@@ -461,7 +461,7 @@ function CaseLensPanel({ data, loading }: { data?: SimilarCases; loading: boolea
 
         <div className="p-5 lg:p-6">
           {loading ? (
-            <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-white/55">
+            <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin text-cyan" /> Searching this pharmacy's case
               memory
             </div>
@@ -470,11 +470,11 @@ function CaseLensPanel({ data, loading }: { data?: SimilarCases; loading: boolea
               {data.matches.map((match) => (
                 <article
                   key={match.case_id}
-                  className="rounded-md border border-white/10 bg-white/5 p-4"
+                  className="rounded-md border border-border bg-wash p-4"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="mono text-[9px] uppercase text-cyan">Previous review</span>
-                    <span className="mono rounded-sm bg-white/10 px-2 py-1 text-[9px] text-white/70">
+                    <span className="mono rounded-sm bg-wash px-2 py-1 text-[9px] text-muted-foreground">
                       {match.similarity_score}% match
                     </span>
                   </div>
@@ -484,7 +484,10 @@ function CaseLensPanel({ data, loading }: { data?: SimilarCases; loading: boolea
                   </p>
                   <ul className="mt-3 space-y-2">
                     {match.shared_factors.slice(0, 3).map((factor) => (
-                      <li key={factor} className="flex gap-2 text-xs leading-5 text-white/58">
+                      <li
+                        key={factor}
+                        className="flex gap-2 text-xs leading-5 text-muted-foreground"
+                      >
                         <History className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan" /> {factor}
                       </li>
                     ))}
@@ -493,13 +496,13 @@ function CaseLensPanel({ data, loading }: { data?: SimilarCases; loading: boolea
               ))}
             </div>
           ) : (
-            <div className="flex min-h-28 items-center gap-3 rounded-md border border-dashed border-white/15 px-4 text-sm text-white/55">
+            <div className="flex min-h-28 items-center gap-3 rounded-md border border-dashed border-border px-4 text-sm text-muted-foreground">
               <History className="h-5 w-5 text-cyan" />
               No sufficiently similar completed review is available yet. Assess this case from its
               own prescription facts and arithmetic.
             </div>
           )}
-          {data && <p className="mt-4 text-xs leading-5 text-white/45">{data.notice}</p>}
+          {data && <p className="mt-4 text-xs leading-5 text-muted-foreground">{data.notice}</p>}
         </div>
       </div>
     </section>
@@ -683,10 +686,10 @@ function ClinicalAuthorityTools({
 
   return (
     <section className="instrument-panel overflow-hidden rounded-lg bg-card">
-      <div className="border-b border-border bg-ink px-5 py-6 text-white md:px-7">
+      <div className="border-b border-border bg-glass-deep px-5 py-6 text-foreground md:px-7">
         <div className="mono text-[9px] uppercase text-cyan">Bounded clinical authority</div>
         <h2 className="mt-2 text-2xl font-bold">Resolve the timing conflict</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/65">
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           The arithmetic never bends. You may change one documented patient-specific timing premise
           and re-run it, record times you own on clinical judgement, or return the regimen for
           prescriber review. Dose and frequency cannot be changed here.
@@ -813,7 +816,7 @@ function ClinicalAuthorityTools({
 
         <div className="p-5 md:p-6">
           <div className="flex items-start gap-3">
-            <span className="mono flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[color:var(--warn)] text-xs font-bold text-white">
+            <span className="mono flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-warn/15 text-xs font-bold text-warn">
               02
             </span>
             <div>

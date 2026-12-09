@@ -97,7 +97,7 @@ function IntelligenceWorkspace() {
 
   return (
     <div className="intelligence-workspace page-enter min-w-0 space-y-6 overflow-hidden">
-      <header className="instrument-panel overflow-hidden rounded-lg !bg-ink text-primary-foreground">
+      <header className="glass-console text-foreground">
         <div className="relative overflow-hidden px-6 py-7 md:px-8 md:py-8">
           <div className="absolute end-6 top-6 grid grid-cols-3 gap-1 opacity-25" aria-hidden>
             {Array.from({ length: 9 }).map((_, index) => (
@@ -108,12 +108,14 @@ function IntelligenceWorkspace() {
             <span className="h-px w-7 bg-cyan" /> Patient support
           </div>
           <div className="mt-4 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-cyan">
+            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-wash text-cyan">
               <LifeBuoy className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-2xl font-bold text-white md:text-3xl">Help when plans change</h1>
-              <p className="mt-1 text-sm text-primary-foreground/60">
+              <h1 className="text-2xl font-bold text-foreground md:text-3xl">
+                Help when plans change
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Read a prescription, check a delayed dose, or prepare for travel
               </p>
             </div>

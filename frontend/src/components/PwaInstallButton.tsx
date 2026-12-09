@@ -35,7 +35,7 @@ export function PwaInstallButton() {
     <button
       type="button"
       onClick={() => void install()}
-      className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-primary transition-colors hover:bg-accent"
+      className="tool-button"
       title="Install HILAL Rx"
       aria-label="Install HILAL Rx"
     >

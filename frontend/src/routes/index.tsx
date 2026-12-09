@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Building2,
@@ -9,13 +9,16 @@ import {
   Clock4,
   MapPinned,
   Moon,
+  Orbit,
+  Sunset,
+  Timer,
   RefreshCw,
   Settings2,
   Sunrise,
   type LucideIcon,
 } from "lucide-react";
-import { Crescent } from "@/components/Crescent";
-import { api } from "@/lib/api";
+import { StudioConsole } from "@/components/StudioConsole";
+import { api, type DayWindow } from "@/lib/api";
 import { useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -52,35 +55,94 @@ function fmtMin(n: number) {
   return `${h}h ${m.toString().padStart(2, "0")}m`;
 }
 
-function Sparkline({ values }: { values: number[] }) {
-  const path = useMemo(() => {
-    if (values.length < 2) return "";
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const range = max - min || 1;
-    const w = 520;
-    const h = 72;
-    return values
-      .map((value, index) => {
-        const x = (index / (values.length - 1)) * w;
-        const y = h - 8 - ((value - min) / range) * (h - 16);
-        return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
-  }, [values]);
-
+function Sparkline({ nights }: { nights: DayWindow[] }) {
+  const id = useId();
+  const { t } = useI18n();
+  const [index, setIndex] = useState(0);
+  if (!nights.length) return null;
+  const selected = Math.min(index, nights.length - 1);
+  const values = nights.map((night) => night.eating_window_min);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const x = (i: number) => (nights.length === 1 ? 50 : 2 + (96 * i) / (nights.length - 1));
+  const y = (v: number) => (max === min ? 50 : 83 - (66 * (v - min)) / (max - min));
+  const line = values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ");
+  const current = nights[selected];
   return (
-    <svg viewBox="0 0 520 72" className="h-16 w-full" preserveAspectRatio="none" aria-hidden>
-      <line x1="0" x2="520" y1="64" y2="64" stroke="currentColor" opacity="0.12" />
-      <path
-        d={path}
-        fill="none"
-        stroke="var(--brass)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <figure className="rounded-xl border border-border bg-wash/45 p-4">
+      <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-medium text-muted-foreground">
+          {t("night")} <b className="mono text-foreground">{selected + 1}</b> ·{" "}
+          <bdi className="mono">{current.date}</bdi>
+        </span>
+        <bdi className="mono font-semibold text-primary">{fmtMin(current.eating_window_min)}</bdi>
+      </figcaption>
+      <div className="relative mt-3" dir="ltr">
+        <svg
+          className="block h-28 w-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <defs>
+            <linearGradient id={id} x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stopColor="var(--primary)" stopOpacity=".32" />
+              <stop offset="1" stopColor="var(--primary)" stopOpacity=".02" />
+            </linearGradient>
+          </defs>
+          {[17, 50, 83].map((tick) => (
+            <line
+              key={tick}
+              x1="0"
+              x2="100"
+              y1={tick}
+              y2={tick}
+              stroke="var(--border)"
+              strokeDasharray="3 5"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          <path d={`${line} L${x(values.length - 1)},100 L${x(0)},100Z`} fill={`url(#${id})`} />
+          <path
+            d={line}
+            stroke="var(--primary)"
+            strokeWidth="2.5"
+            fill="none"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1={x(selected)}
+            x2={x(selected)}
+            y1="0"
+            y2="100"
+            stroke="var(--brass)"
+            strokeDasharray="3 4"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <span
+          className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-glass-top bg-brass shadow-sm"
+          style={{ left: `${x(selected)}%`, top: `${y(current.eating_window_min)}%` }}
+        />
+        {nights.length > 1 && (
+          <input
+            className="chart-scrubber absolute inset-0 h-full w-full cursor-crosshair opacity-0"
+            type="range"
+            min={0}
+            max={nights.length - 1}
+            value={selected}
+            onChange={(event) => setIndex(Number(event.target.value))}
+            aria-label={t("night_windows")}
+            aria-valuetext={`${current.date}, ${fmtMin(current.eating_window_min)}`}
+          />
+        )}
+      </div>
+      <div dir="ltr" className="mono mt-1 flex justify-between text-[10px] text-muted-foreground">
+        <span>{nights[0].date}</span>
+        <span>{nights[nights.length - 1].date}</span>
+      </div>
+    </figure>
   );
 }
 
@@ -107,38 +169,45 @@ function Calibrate() {
     staleTime: 30_000,
   });
 
+  const first = preview.data?.first;
   return (
-    <div className="page-enter space-y-8">
-      <header className="flex flex-col gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <div className="mono mb-2.5 flex items-center gap-2 text-[10px] font-semibold uppercase text-[color:var(--brass-ink)]">
-            <span className="h-px w-7 bg-[color:var(--brass)]" /> 01 / Place and method
-          </div>
-          <h1 className="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            {t("hero_title")}
-          </h1>
-          <p className="mt-2 text-base leading-7 text-muted-foreground">{t("hero_subtitle")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
-          <span className="mono inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground">
-            <Crescent className="h-3.5 w-3.5 text-[color:var(--brass)]" />
+    <div className="page-enter space-y-5">
+      <StudioConsole
+        title={t("hero_title")}
+        description={t("hero_subtitle")}
+        badge={
+          <>
+            <Orbit className="size-4" />
             OR-Tools CP-SAT
-          </span>
-          <div className="hidden items-center gap-2 rounded-md border border-verified/20 bg-verified/8 px-3 py-1.5 text-xs font-medium text-verified sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-verified" /> Saved automatically
-          </div>
+          </>
+        }
+      >
+        <div className="relative px-3 pb-3 sm:px-5 sm:pb-5">
+          <RecruiterSandboxBar />
         </div>
-      </header>
-
-      <RecruiterSandboxBar />
+      </StudioConsole>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat
+          label={t("eating_window")}
+          icon={Moon}
+          value={first ? fmtMin(first.eating_window_min) : "…"}
+        />
+        <Stat
+          label={t("fast_span")}
+          icon={Timer}
+          value={first ? fmtMin(first.fast_duration_min) : "…"}
+        />
+        <Stat label={t("iftar_maghrib")} icon={Sunset} value={first?.maghrib ?? "…"} gold />
+        <Stat label={t("suhoor_fajr")} icon={Sunrise} value={first?.fajr ?? "…"} gold />
+      </div>
 
       {(cities.error || methods.error) && (
         <section className="rounded-lg border border-destructive/20 bg-destructive/6 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold">Location settings did not load</p>
+              <p className="text-sm font-semibold">{t("locations_failed")}</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Check your connection and try again.
+                {t("check_connection")}
               </p>
             </div>
             <Button
@@ -149,21 +218,20 @@ function Calibrate() {
                 void methods.refetch();
               }}
             >
-              <RefreshCw className="h-4 w-4" /> Try again
+              <RefreshCw className="h-4 w-4" /> {t("retry")}
             </Button>
           </div>
         </section>
       )}
 
-      <div className="grid items-start gap-7 lg:grid-cols-[0.88fr_1.12fr]">
-        <section className="instrument-panel overflow-hidden rounded-lg">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,.86fr)_minmax(0,1.14fr)]">
+        <section className="glass-panel overflow-hidden">
           <div className="flex items-center gap-3 border-b border-border bg-secondary/55 px-5 py-4">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <span className="studio-icon">
               <MapPinned className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-bold text-foreground">Your fasting calendar</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">One setup for the full period</p>
+              <h2 className="text-lg font-bold text-foreground">{t("calendar_settings")}</h2>
             </div>
           </div>
 
@@ -179,7 +247,7 @@ function Calibrate() {
                   });
                 }}
               >
-                <SelectTrigger className="h-11 bg-card">
+                <SelectTrigger aria-label={t("city")} className="h-11 w-full bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -200,7 +268,7 @@ function Calibrate() {
                 value={calibration.method}
                 onValueChange={(value) => setCalibration({ method: value })}
               >
-                <SelectTrigger className="h-11 bg-card">
+                <SelectTrigger aria-label={t("method")} className="h-11 w-full bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -215,6 +283,7 @@ function Calibrate() {
 
             <Field label={t("start_date")} icon={CalendarRange}>
               <Input
+                aria-label={t("start_date")}
                 type="date"
                 value={start_date}
                 onChange={(event) => setStartDate(event.target.value)}
@@ -224,6 +293,7 @@ function Calibrate() {
 
             <Field label={t("days")} icon={Clock4}>
               <Input
+                aria-label={t("days")}
                 type="number"
                 min={1}
                 max={45}
@@ -270,96 +340,55 @@ function Calibrate() {
           </Collapsible>
         </section>
 
-        <section className="instrument-panel overflow-hidden rounded-lg lg:sticky lg:top-24">
-          <div className="bg-ink px-5 py-5 text-primary-foreground sm:px-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="mono text-[9px] uppercase text-primary-foreground/60">
-                  {t("live_preview")}
-                </div>
-                <h2 className="mt-1 text-lg font-bold">{calibration.city} night window</h2>
-                <p className="mono mt-1 text-[10px] text-primary-foreground/55">
-                  {calibration.method} / {days} days
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/8 px-2.5 py-1.5 text-[10px] font-medium">
-                <RefreshCw className={`h-3 w-3 ${preview.isFetching ? "animate-spin" : ""}`} />
-                {preview.isFetching ? "Recalculating" : "Live"}
+        <section className="glass-panel overflow-hidden lg:sticky lg:top-20">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="studio-icon">
+                <Moon className="size-4" />
               </span>
+              <div>
+                <h2 className="text-lg font-bold">{t("night_windows")}</h2>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {calibration.city} · <bdi className="mono">{calibration.method}</bdi>
+                </div>
+              </div>
             </div>
+            {preview.data && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-verified/10 px-2 py-1 text-xs font-medium text-verified">
+                <span className="size-1.5 rounded-full bg-verified" />
+                {t("live_preview")}
+              </span>
+            )}
           </div>
-
           {preview.data ? (
-            <div
-              key={`${preview.data.city}-${preview.data.method}-${preview.data.first.date}`}
-              className="data-refresh"
-            >
-              <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--ink)_94%,var(--primary))] px-5 pb-7 pt-5 text-primary-foreground sm:px-6">
-                <div className="flex items-center justify-between text-[#F4D193]">
-                  <div className="flex items-center gap-2">
-                    <Moon className="h-4 w-4 text-[color:var(--brass)]" />
-                    <span className="mono text-sm font-bold">{preview.data.first.maghrib}</span>
+            <div className="space-y-4 p-5">
+              <Sparkline nights={preview.data.all_days} />
+              <dl className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    [t("shortest"), preview.data.shortest],
+                    [t("longest"), preview.data.longest],
+                  ] as const
+                ).map(([label, night]) => (
+                  <div key={label} className="border-s-2 border-soft-edge ps-3">
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="mono mt-1 text-sm font-bold">
+                      <bdi>{fmtMin(night.eating_window_min)}</bdi>{" "}
+                      <bdi className="text-[10px] font-normal text-muted-foreground">
+                        {night.date}
+                      </bdi>
+                    </dd>
                   </div>
-                  <span className="mono text-[9px] uppercase text-primary-foreground/65">
-                    Day 01 / {preview.data.first.date}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="mono text-sm font-bold">{preview.data.first.fajr}</span>
-                    <Sunrise className="h-4 w-4 text-[color:var(--brass)]" />
-                  </div>
-                </div>
-                <div className="relative mt-7 h-2 rounded-full bg-white/15">
-                  <div className="absolute inset-0 rounded-full bg-[color:var(--verified)]/85" />
-                  <span className="absolute start-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-4 border-ink bg-[color:var(--verified)]" />
-                  <span className="absolute end-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-4 border-ink bg-[color:var(--brass)]" />
-                  <span className="mono absolute start-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-white/15 bg-ink px-3 py-1.5 text-xs font-bold text-[#FAF6EE] shadow-lg">
-                    {fmtMin(preview.data.first.eating_window_min)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 border-b border-border sm:grid-cols-4">
-                <Stat label={t("first_iftar")} value={preview.data.first.maghrib} tone="cyan" />
-                <Stat label={t("first_suhoor")} value={preview.data.first.fajr} tone="warn" />
-                <Stat
-                  label={t("window_length")}
-                  value={fmtMin(preview.data.first.eating_window_min)}
-                />
-                <Stat
-                  label="Tightest night"
-                  value={fmtMin(preview.data.shortest.eating_window_min)}
-                />
-              </div>
-
-              <div className="p-5 sm:p-6">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <div className="mono text-[9px] uppercase text-muted-foreground">
-                      Window drift
-                    </div>
-                    <p className="mt-1 text-sm font-semibold text-foreground">
-                      {t("shrinks_by", { n: preview.data.window_shrinks_by_min })}
-                    </p>
-                  </div>
-                  <span className="mono rounded-md bg-secondary px-2 py-1 text-[10px] text-secondary-foreground">
-                    {preview.data.all_days.length} nights
-                  </span>
-                </div>
-                <div className="mt-3 rounded-md border border-border bg-secondary/45 px-3 py-2 text-[color:var(--brass)]">
-                  <Sparkline values={preview.data.all_days.map((day) => day.eating_window_min)} />
-                  <div className="mono flex justify-between text-[9px] text-muted-foreground">
-                    <span>{preview.data.first.date}</span>
-                    <span>{preview.data.last.date}</span>
-                  </div>
-                </div>
-                <Button
-                  size="lg"
-                  className="mt-5 h-12 w-full justify-between px-5"
-                  onClick={() => navigate({ to: "/medicines" })}
-                >
-                  {t("continue")} <ArrowRight className="h-4 w-4" />
-                </Button>
-              </div>
+                ))}
+              </dl>
+              <Button
+                size="lg"
+                className="primary-cta h-11 w-full justify-between px-5"
+                onClick={() => navigate({ to: "/medicines" })}
+              >
+                {t("next_medicines")}
+                <ArrowRight className="size-4 rtl:rotate-180" />
+              </Button>
             </div>
           ) : preview.isLoading ? (
             <div className="space-y-4 p-6" role="status">
@@ -371,9 +400,9 @@ function Calibrate() {
             </div>
           ) : preview.error ? (
             <div className="p-6">
-              <p className="text-sm font-semibold text-destructive">Live preview did not load</p>
+              <p className="text-sm font-semibold text-destructive">{t("preview_failed")}</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Your setup is still saved. Check the connection and try again.
+                {t("check_connection")}
               </p>
               <Button
                 type="button"
@@ -381,7 +410,7 @@ function Calibrate() {
                 className="mt-4"
                 onClick={() => void preview.refetch()}
               >
-                <RefreshCw className="h-4 w-4" /> Try again
+                <RefreshCw className="h-4 w-4" /> {t("retry")}
               </Button>
             </div>
           ) : null}
@@ -402,7 +431,7 @@ function Field({
 }) {
   return (
     <div className="space-y-2">
-      <Label className="mono flex items-center gap-2 text-[9px] uppercase text-muted-foreground">
+      <Label className="mono flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Icon className="h-3.5 w-3.5 text-primary" /> {label}
       </Label>
       {children}
@@ -413,20 +442,27 @@ function Field({
 function Stat({
   label,
   value,
-  tone = "default",
+  icon: Icon,
+  gold = false,
 }: {
   label: string;
   value: string;
-  tone?: "default" | "cyan" | "warn";
+  icon: LucideIcon;
+  gold?: boolean;
 }) {
   return (
-    <div className="min-w-0 border-e border-border px-4 py-4 last:border-e-0">
-      <div className="mono truncate text-[8px] uppercase text-muted-foreground">{label}</div>
-      <div
-        className={`mono mt-1 text-lg font-bold ${tone === "cyan" ? "text-primary" : tone === "warn" ? "text-[color:var(--brass-ink)]" : "text-foreground"}`}
-      >
-        {value}
+    <div className="glass-kpi flex flex-col-reverse justify-between gap-2 p-4 sm:flex-row sm:items-center sm:p-5">
+      <div>
+        <div className="text-xs font-medium text-muted-foreground">{label}</div>
+        <bdi className="mono mt-2 block text-xl font-semibold leading-none tracking-tight sm:text-2xl">
+          {value}
+        </bdi>
       </div>
+      <span
+        className={`flex size-8 items-center justify-center rounded-lg ${gold ? "bg-brass/10 text-brass-ink" : "bg-wash text-primary"}`}
+      >
+        <Icon className="size-4" />
+      </span>
     </div>
   );
 }

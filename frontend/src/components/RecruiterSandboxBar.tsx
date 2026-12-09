@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, FlaskConical, ShieldAlert, Zap } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, FlaskConical, ShieldAlert, Zap } from "lucide-react";
 import { useApp, type MyMedicine } from "@/store";
 import { useI18n } from "@/lib/i18n";
 import type { Calibration } from "@/lib/api";
@@ -13,9 +13,6 @@ interface SandboxPreset {
     "sandbox_card_clean_badge" | "sandbox_card_spacing_badge" | "sandbox_card_conflict_badge";
   titleKey:
     "sandbox_card_clean_title" | "sandbox_card_spacing_title" | "sandbox_card_conflict_title";
-  tensionKey:
-    "sandbox_card_clean_tension" | "sandbox_card_spacing_tension" | "sandbox_card_conflict_tension";
-  metaChip: string;
   calibration: Calibration;
   startDate: string;
   days: number;
@@ -28,8 +25,6 @@ const SANDBOX_PRESETS: SandboxPreset[] = [
     tone: "verified",
     badgeKey: "sandbox_card_clean_badge",
     titleKey: "sandbox_card_clean_title",
-    tensionKey: "sandbox_card_clean_tension",
-    metaChip: "UmmAlQura · 30 nights",
     calibration: {
       city: "Riyadh",
       method: "UmmAlQura",
@@ -70,8 +65,6 @@ const SANDBOX_PRESETS: SandboxPreset[] = [
     tone: "brass",
     badgeKey: "sandbox_card_spacing_badge",
     titleKey: "sandbox_card_spacing_title",
-    tensionKey: "sandbox_card_spacing_tension",
-    metaChip: "UmmAlQura · ≥4h gap",
     calibration: {
       city: "Riyadh",
       method: "UmmAlQura",
@@ -112,8 +105,6 @@ const SANDBOX_PRESETS: SandboxPreset[] = [
     tone: "conflict",
     badgeKey: "sandbox_card_conflict_badge",
     titleKey: "sandbox_card_conflict_title",
-    tensionKey: "sandbox_card_conflict_tension",
-    metaChip: "MWL · 30 nights",
     calibration: {
       city: "London",
       method: "MWL",
@@ -139,40 +130,10 @@ const SANDBOX_PRESETS: SandboxPreset[] = [
   },
 ];
 
-const TONE_STYLES: Record<
-  Tone,
-  {
-    badge: string;
-    activeRing: string;
-    hoverBorder: string;
-    accentText: string;
-    Icon: typeof CheckCircle2;
-  }
-> = {
-  verified: {
-    badge:
-      "border-[color:color-mix(in_oklab,var(--verified)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--verified)_11%,white)] text-[color:var(--verified)]",
-    activeRing: "border-[color:var(--verified)] ring-2 ring-[color:var(--verified)]/25",
-    hoverBorder: "hover:border-[color:var(--verified)]/55",
-    accentText: "text-[color:var(--verified)]",
-    Icon: CheckCircle2,
-  },
-  brass: {
-    badge:
-      "border-[color:color-mix(in_oklab,var(--brass)_45%,transparent)] bg-[color:color-mix(in_oklab,var(--brass)_13%,white)] text-[color:var(--brass-ink)]",
-    activeRing: "border-[color:var(--brass)] ring-2 ring-[color:var(--brass)]/30",
-    hoverBorder: "hover:border-[color:var(--brass)]/65",
-    accentText: "text-[color:var(--brass-ink)]",
-    Icon: Zap,
-  },
-  conflict: {
-    badge:
-      "border-[color:color-mix(in_oklab,var(--destructive)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--destructive)_10%,white)] text-destructive",
-    activeRing: "border-destructive ring-2 ring-destructive/25",
-    hoverBorder: "hover:border-destructive/55",
-    accentText: "text-destructive",
-    Icon: ShieldAlert,
-  },
+const tones = {
+  verified: { className: "bg-verified/10 text-verified", Icon: CheckCircle2 },
+  brass: { className: "bg-brass/10 text-brass-ink", Icon: Zap },
+  conflict: { className: "bg-destructive/10 text-destructive", Icon: ShieldAlert },
 };
 
 interface RecruiterSandboxBarProps {
@@ -201,31 +162,22 @@ export function RecruiterSandboxBar({ stayOnResult = false }: RecruiterSandboxBa
 
   return (
     <section
-      className="instrument-panel overflow-hidden rounded-xl border-s-4 border-s-[color:var(--brass)]"
+      className="rounded-xl border border-border bg-glass px-3 py-3 sm:px-4"
       aria-label={t("sandbox_title")}
       data-print-hide
     >
-      <div className="flex flex-col gap-2 border-b border-border/80 bg-secondary/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-            <FlaskConical className="h-4 w-4 text-[color:var(--brass)]" />
-          </span>
-          <div>
-            <h2 className="text-sm font-bold text-foreground">{t("sandbox_title")}</h2>
-            <p className="text-xs leading-5 text-muted-foreground">{t("sandbox_sub")}</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-3.5 p-4 sm:p-5 md:grid-cols-3">
+      <div className="grid items-center gap-2 sm:grid-cols-3 xl:grid-cols-[auto_repeat(3,minmax(0,1fr))]">
+        <h2 className="flex items-center gap-2 px-1 text-xs font-semibold text-muted-foreground sm:col-span-3 xl:col-span-1 xl:pe-3">
+          <FlaskConical className="size-4 text-primary" />
+          {t("sandbox_title")}
+        </h2>
         {SANDBOX_PRESETS.map((preset) => {
           const presetKey = preset.medicines
             .map((m) => m.solver_profile_id || m.id)
             .sort()
             .join("+");
           const active = activeProfileKey === presetKey;
-          const style = TONE_STYLES[preset.tone];
-          const Icon = style.Icon;
+          const { className, Icon } = tones[preset.tone];
 
           return (
             <button
@@ -233,39 +185,20 @@ export function RecruiterSandboxBar({ stayOnResult = false }: RecruiterSandboxBa
               type="button"
               onClick={() => applyPreset(preset)}
               aria-pressed={active}
-              className={`group flex h-full flex-col justify-between rounded-lg border bg-card p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                active
-                  ? `${style.activeRing} bg-[color:color-mix(in_oklab,var(--sand)_38%,white)] shadow-sm`
-                  : `border-border ${style.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm`
-              }`}
+              className={`group flex min-w-0 items-center gap-3 rounded-xl border bg-glass-top p-2.5 text-start transition-colors hover:border-soft-edge hover:bg-wash ${active ? "border-soft-edge ring-1 ring-primary/25" : "border-border"}`}
             >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${style.badge}`}
-                  >
-                    <Icon className="h-3 w-3 shrink-0" />
-                    {t(preset.badgeKey)}
-                  </span>
-                  <span className="mono text-[10px] text-muted-foreground" dir="ltr">
-                    {preset.metaChip}
-                  </span>
-                </div>
-
-                <h3 className="mt-3 text-sm font-bold leading-snug text-foreground">
-                  {t(preset.titleKey)}
-                </h3>
-                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                  {t(preset.tensionKey)}
-                </p>
-              </div>
-
-              <div
-                className={`mt-4 flex items-center justify-between border-t border-border/70 pt-2.5 text-xs font-semibold ${style.accentText}`}
-              >
-                <span>{active ? t("sandbox_cta_active") : t("sandbox_cta_inspect")}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
-              </div>
+              <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${className}`}>
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-bold leading-5">{t(preset.titleKey)}</span>
+                <span
+                  className={`inline-block rounded px-1.5 text-[10px] font-medium ${className}`}
+                >
+                  {t(preset.badgeKey)}
+                </span>
+              </span>
+              <ArrowUpRight className="ms-auto size-3.5 shrink-0 text-muted-foreground group-hover:text-primary rtl:-rotate-90" />
             </button>
           );
         })}

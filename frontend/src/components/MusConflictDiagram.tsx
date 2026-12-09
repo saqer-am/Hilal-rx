@@ -250,7 +250,7 @@ export function MusConflictDiagram({
 
   return (
     <section
-      className="instrument-panel overflow-hidden rounded-xl border-s-4 border-s-destructive"
+      className="glass-panel min-w-0 overflow-hidden border-s-4 border-s-destructive"
       aria-label={t("mus_title")}
     >
       <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--destructive)_7%,var(--sand))] px-5 py-4 md:px-6">
@@ -265,7 +265,7 @@ export function MusConflictDiagram({
 
       <div className="space-y-6 p-5 md:p-6">
         {deadlock && (
-          <div className="rounded-xl border border-border bg-[color:color-mix(in_oklab,var(--sand)_42%,white)] p-4 sm:p-5">
+          <div className="rounded-xl border border-border bg-[color:color-mix(in_oklab,var(--wash)_42%,var(--glass-top))] p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <Clock className="h-4 w-4 text-[color:var(--brass-ink)]" />
@@ -292,7 +292,7 @@ export function MusConflictDiagram({
                     {formatDurationHm(deadlock.availableMin)}
                   </span>
                 </div>
-                <div className="h-5 w-full overflow-hidden rounded-md border border-primary/20 bg-white/80 p-0.5">
+                <div className="h-5 w-full overflow-hidden rounded-md border border-primary/20 bg-glass-top p-0.5">
                   <div
                     className="h-full rounded-sm bg-[color:var(--verified)] transition-all"
                     style={{ width: `${Math.max(8, availPct)}%` }}
@@ -317,7 +317,7 @@ export function MusConflictDiagram({
                     {formatDurationHm(deadlock.requiredMin)}
                   </span>
                 </div>
-                <div className="h-5 w-full overflow-hidden rounded-md border border-destructive/25 bg-white/80 p-0.5">
+                <div className="h-5 w-full overflow-hidden rounded-md border border-destructive/25 bg-glass-top p-0.5">
                   <div
                     className="h-full rounded-sm bg-destructive/85 transition-all"
                     style={{ width: `${Math.max(8, reqPct)}%` }}
@@ -339,7 +339,7 @@ export function MusConflictDiagram({
             <div className="mono mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {t("mus_blocking_constraints")}
             </div>
-            <div className="flex flex-col items-stretch gap-2.5 lg:flex-row lg:flex-wrap lg:items-center">
+            <div className="flex flex-col items-stretch gap-2.5 xl:flex-row xl:items-center">
               {nodes.map((node, index) => {
                 const badgeClass =
                   node.tone === "destructive"
@@ -349,30 +349,40 @@ export function MusConflictDiagram({
                       : "text-primary";
                 const borderClass =
                   node.tone === "destructive"
-                    ? "border-destructive/30 bg-[color:color-mix(in_oklab,var(--destructive)_4%,white)]"
+                    ? "border-destructive/30 bg-[color:color-mix(in_oklab,var(--destructive)_6%,transparent)]"
                     : "border-[color:var(--brass)]/35 bg-card";
                 return (
                   <div
                     key={`${node.raw}-${index}`}
-                    className="flex flex-col items-stretch gap-2 lg:flex-row lg:items-center"
+                    className="flex min-w-0 flex-1 flex-col items-stretch gap-2 xl:flex-row xl:items-center"
                   >
-                    <div
-                      className={`min-w-[210px] rounded-lg border px-3.5 py-2.5 shadow-xs ${borderClass}`}
+                    <details
+                      className={`min-w-0 flex-1 rounded-xl border px-3.5 py-3 hover:border-soft-edge focus-within:border-primary ${borderClass}`}
                     >
-                      <div className={`mono text-[10px] font-semibold uppercase ${badgeClass}`}>
-                        {node.badge}
-                      </div>
-                      <div className="mt-0.5 text-sm font-bold text-foreground">{node.title}</div>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      <summary className="cursor-pointer text-sm font-bold text-foreground">
+                        <span
+                          className={`mono me-2 text-[10px] font-semibold uppercase ${badgeClass}`}
+                        >
+                          {node.badge}
+                        </span>
+                        {node.title}
+                        <span className="mono mt-1 block break-words text-xs font-medium text-muted-foreground">
+                          {node.medicineLabel}
+                        </span>
+                      </summary>
+                      <p className="mt-2 text-xs leading-5 text-muted-foreground">
                         {node.explanation}
                       </p>
-                      <div className="mono mt-1.5 inline-block rounded bg-secondary/70 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
-                        {node.medicineLabel}
-                      </div>
-                    </div>
+                      <code
+                        dir="ltr"
+                        className="mono mt-2 block break-all text-[11px] text-foreground"
+                      >
+                        {node.raw}
+                      </code>
+                    </details>
                     {index < nodes.length - 1 && (
                       <ArrowRight
-                        className="mx-auto h-4 w-4 shrink-0 rotate-90 text-muted-foreground lg:mx-0 lg:rotate-0 rtl:lg:rotate-180"
+                        className="mx-auto h-4 w-4 shrink-0 rotate-90 text-muted-foreground xl:mx-0 xl:rotate-0 rtl:xl:rotate-180"
                         aria-hidden
                       />
                     )}
@@ -381,11 +391,11 @@ export function MusConflictDiagram({
               })}
 
               <ArrowRight
-                className="mx-auto h-4 w-4 shrink-0 rotate-90 text-destructive lg:mx-0 lg:rotate-0 rtl:lg:rotate-180"
+                className="mx-auto h-4 w-4 shrink-0 rotate-90 text-destructive xl:mx-0 xl:rotate-0 rtl:xl:rotate-180"
                 aria-hidden
               />
 
-              <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3">
+              <div className="min-w-0 flex-1 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3">
                 <div className="mono text-[10px] font-bold uppercase text-destructive">
                   {t("mus_unsat_eyebrow")}
                 </div>
@@ -405,7 +415,7 @@ export function MusConflictDiagram({
               {t("mus_arithmetic_proof")}
             </div>
             <div
-              className="space-y-1.5 rounded-lg border border-border bg-muted/45 p-4 text-sm leading-6 text-foreground"
+              className="break-words space-y-1.5 rounded-lg border border-border bg-muted/45 p-4 text-sm leading-6 text-foreground"
               dir="ltr"
             >
               {proofLines.map((line, index) => (

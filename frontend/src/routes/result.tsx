@@ -176,7 +176,7 @@ function ResultPage() {
   if (prescan.error || month.error || !prescan.data || !month.data || !status) {
     const error = (prescan.error || month.error) as Error | null;
     return (
-      <div className="instrument-panel rounded-lg p-6 md:p-8">
+      <div className="glass-panel rounded-lg p-6 md:p-8">
         <div className="flex items-start gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive">
             <ShieldAlert className="h-5 w-5" />
@@ -241,8 +241,6 @@ function ResultPage() {
 
   return (
     <div className="result-workspace page-enter space-y-6">
-      <RecruiterSandboxBar stayOnResult />
-
       <OutcomeHeader
         status={status}
         p={p}
@@ -256,61 +254,70 @@ function ResultPage() {
         medicineCount={demoIds?.length ? medicationIds.length : medicines.length}
       />
 
-      {activeReferral && (
-        <PatientReviewTracker
-          caseId={activeReferral.case_id}
-          onStartAgain={() => setActiveReferral(null)}
-        />
-      )}
+      <RecruiterSandboxBar stayOnResult />
 
-      {!demoIds?.length && medicines.length > 0 && <PrescriptionSummary medicines={medicines} />}
+      <div className="result-columns grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)]">
+        <div className="min-w-0 space-y-5">
+          <MonthForecast
+            days={calendar}
+            selectedDayIndex={selectedDay?.day_index ?? 1}
+            firstFailureDay={m.first_failure?.day_index}
+            tightestDay={m.tightest_day.day_index}
+            onSelect={setSelectedDayIndex}
+          />
 
-      <MonthForecast
-        days={calendar}
-        selectedDayIndex={selectedDay?.day_index ?? 1}
-        firstFailureDay={m.first_failure?.day_index}
-        tightestDay={m.tightest_day.day_index}
-        onSelect={setSelectedDayIndex}
-      />
+          {activeReferral && (
+            <PatientReviewTracker
+              caseId={activeReferral.case_id}
+              onStartAgain={() => setActiveReferral(null)}
+            />
+          )}
 
-      {selectedDay && (
-        <DayInspector
-          day={selectedDay}
-          allDays={calendar}
-          schedule={selectedSchedule}
-          referenceDay={selectedDay.feasible ? undefined : referenceDay}
-          referenceSchedule={referenceSchedule}
-          loading={!!dayCaseBody && dayCase.isPending}
-          error={dayCase.error}
-          onSelect={setSelectedDayIndex}
-        />
-      )}
+          {!demoIds?.length && medicines.length > 0 && (
+            <PrescriptionSummary medicines={medicines} />
+          )}
 
-      {selectedDay?.feasible && reminderDoses.length > 0 && (
-        <ReminderPanel date={selectedDay.date} doses={reminderDoses} />
-      )}
+          {status === "TIGHT" && <RequirementsPanel p={p} />}
+          {status === "IMPOSSIBLE" && <ImpossibleProof p={p} month={m} />}
+          {status !== "FITS" && (
+            <MusConflictDiagram
+              fitStatus={status}
+              blockingConstraints={
+                m.first_failure?.blocking_constraints?.length
+                  ? m.first_failure.blocking_constraints
+                  : dayCase.data?.blocking_constraints
+              }
+              proof={m.first_failure?.proof || dayCase.data?.proof}
+              eatingWindowMin={m.first_failure?.eating_window_min ?? selectedDay?.eating_window_min}
+              fastDurationMin={m.first_failure?.fast_duration_min}
+            />
+          )}
+        </div>
+        <div className="min-w-0 space-y-5 xl:sticky xl:top-20">
+          {selectedDay && (
+            <DayInspector
+              day={selectedDay}
+              allDays={calendar}
+              schedule={selectedSchedule}
+              referenceDay={selectedDay.feasible ? undefined : referenceDay}
+              referenceSchedule={referenceSchedule}
+              loading={!!dayCaseBody && dayCase.isPending}
+              error={dayCase.error}
+              onSelect={setSelectedDayIndex}
+            />
+          )}
 
-      {selectedDay && !selectedDay.feasible && referralBody && (
-        <TimingReviewCallout>
-          <SendToPharmacist body={referralBody} primary label="Ask a pharmacist" />
-        </TimingReviewCallout>
-      )}
+          {selectedDay?.feasible && reminderDoses.length > 0 && (
+            <ReminderPanel date={selectedDay.date} doses={reminderDoses} />
+          )}
 
-      {status === "TIGHT" && <RequirementsPanel p={p} />}
-      {status === "IMPOSSIBLE" && <ImpossibleProof p={p} month={m} />}
-      {status !== "FITS" && (
-        <MusConflictDiagram
-          fitStatus={status}
-          blockingConstraints={
-            m.first_failure?.blocking_constraints?.length
-              ? m.first_failure.blocking_constraints
-              : dayCase.data?.blocking_constraints
-          }
-          proof={m.first_failure?.proof || dayCase.data?.proof}
-          eatingWindowMin={m.first_failure?.eating_window_min ?? selectedDay?.eating_window_min}
-          fastDurationMin={m.first_failure?.fast_duration_min}
-        />
-      )}
+          {selectedDay && !selectedDay.feasible && referralBody && (
+            <TimingReviewCallout>
+              <SendToPharmacist body={referralBody} primary label="Ask a pharmacist" />
+            </TimingReviewCallout>
+          )}
+        </div>
+      </div>
       <LatitudeSensitivityMatrix
         startDate={start_date}
         days={days}
@@ -426,7 +433,7 @@ function PrescriptionOnlyResult({
 
   return (
     <div className="result-workspace page-enter space-y-6">
-      <header className="instrument-panel overflow-hidden rounded-lg border-s-4 border-s-primary px-5 py-6 md:px-7">
+      <header className="glass-panel overflow-hidden rounded-lg border-s-4 border-s-primary px-5 py-6 md:px-7">
         <div className="flex items-start gap-4">
           <ClipboardCheck className="mt-0.5 h-7 w-7 shrink-0 text-primary" />
           <div>
@@ -445,7 +452,7 @@ function PrescriptionOnlyResult({
       <PrescriptionSummary medicines={medicines} />
 
       {preview.data?.first && (
-        <section className="instrument-panel rounded-lg p-5 md:p-6">
+        <section className="glass-panel rounded-lg p-5 md:p-6">
           <h2 className="text-lg font-semibold text-foreground">Your first fasting night</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <SimpleMetric label="Iftar" value={preview.data.first.maghrib} />
@@ -465,7 +472,7 @@ function PrescriptionOnlyResult({
       {reminderDoses.length > 0 ? (
         <ReminderPanel date={startDate} doses={reminderDoses} />
       ) : (
-        <section className="instrument-panel rounded-lg p-5 md:p-6">
+        <section className="glass-panel rounded-lg p-5 md:p-6">
           <h2 className="text-lg font-semibold text-foreground">Medicine reminders</h2>
           <p className="mt-2 text-base leading-7 text-muted-foreground">
             Add the exact clock times written on your prescription to turn on notifications.
@@ -497,7 +504,7 @@ function PrescriptionOnlyResult({
 function PrescriptionSummary({ medicines }: { medicines: MyMedicine[] }) {
   if (medicines.length === 0) return null;
   return (
-    <section className="instrument-panel overflow-hidden rounded-lg" aria-label="Your prescription">
+    <section className="glass-panel overflow-hidden rounded-lg" aria-label="Your prescription">
       <div className="border-b border-border bg-secondary/35 px-5 py-4 md:px-6">
         <div className="flex items-center gap-3">
           <ClipboardCheck className="h-5 w-5 text-primary" />
@@ -515,7 +522,7 @@ function PrescriptionSummary({ medicines }: { medicines: MyMedicine[] }) {
             key={medicine.id}
             className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 px-5 py-4 md:px-6"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
+            <span className="mono flex size-8 items-center justify-center rounded-lg bg-wash text-sm font-bold text-primary">
               {index + 1}
             </span>
             <div>
@@ -590,7 +597,7 @@ function OutcomeHeader({
     IMPOSSIBLE: {
       icon: AlertTriangle,
       title: "Your prescription needs a timing review",
-      tone: "var(--warn)",
+      tone: "var(--destructive)",
       subtitle: `HILAL found a timing conflict. Your prescription is still saved, and a pharmacist can review the options.`,
     },
   }[status];
@@ -598,17 +605,14 @@ function OutcomeHeader({
 
   return (
     <header
-      className="instrument-panel overflow-hidden rounded-lg border-s-4 px-5 py-6 md:px-7"
+      className="glass-console border-s-4 px-5 py-7 md:px-8 md:py-8"
       style={{ borderInlineStartColor: config.tone }}
     >
       <div className="flex items-start gap-4">
         <Icon className="mt-0.5 h-7 w-7 shrink-0" style={{ color: config.tone }} />
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-muted-foreground">Your fasting plan</div>
-          <h1
-            className="mt-2 text-2xl font-semibold tracking-normal md:text-3xl"
-            style={{ color: config.tone }}
-          >
+          <div className="console-label">Fast Check</div>
+          <h1 className="mt-2 text-2xl font-bold md:text-4xl" style={{ color: config.tone }}>
             {config.title}
           </h1>
           <p className="mt-2 max-w-3xl text-base leading-7 text-foreground/75">{config.subtitle}</p>
@@ -667,15 +671,9 @@ function MetricsStrip({
   ];
 
   return (
-    <section
-      className="instrument-panel grid grid-cols-2 overflow-hidden rounded-lg md:grid-cols-4"
-      aria-label="Result summary"
-    >
-      {metrics.map(({ icon: Icon, label, value, detail }, index) => (
-        <div
-          key={label}
-          className={`min-w-0 px-3 py-4 md:px-5 ${index % 2 === 0 ? "border-e border-foreground/10" : ""} ${index === 1 ? "md:border-e" : ""}`}
-        >
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Result summary">
+      {metrics.map(({ icon: Icon, label, value, detail }) => (
+        <div key={label} className="glass-kpi p-4 md:px-5">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Icon className="h-3.5 w-3.5" />
             <span className="text-sm font-medium">{label}</span>
@@ -702,7 +700,7 @@ function MonthForecast({
   onSelect: (day: number) => void;
 }) {
   return (
-    <section className="instrument-panel rounded-lg p-5 md:p-6">
+    <section className="glass-panel rounded-lg p-5 md:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="text-sm font-semibold text-muted-foreground">Your fasting calendar</div>
@@ -720,20 +718,20 @@ function MonthForecast({
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-7 gap-2 sm:grid-cols-10 lg:grid-cols-15">
+      <div className="mt-5 grid grid-cols-7 gap-1.5 sm:grid-cols-10 sm:gap-2">
         {days.map((day) => {
           const selected = day.day_index === selectedDayIndex;
           const firstFailure = day.day_index === firstFailureDay;
           const tightest = day.day_index === tightestDay;
           const tone = day.feasible
-            ? "border-[color:color-mix(in_oklab,var(--verified)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--verified)_10%,white)] text-[color:var(--verified)]"
-            : "border-[color:color-mix(in_oklab,var(--warn)_40%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_9%,white)] text-[color:var(--warn)]";
+            ? "border-[color:color-mix(in_oklab,var(--verified)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--verified)_10%,transparent)] text-[color:var(--verified)]"
+            : "border-[color:color-mix(in_oklab,var(--warn)_40%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_9%,transparent)] text-[color:var(--warn)]";
           return (
             <button
               key={day.day_index}
               type="button"
               onClick={() => onSelect(day.day_index)}
-              className={`relative aspect-square min-h-10 rounded-md border text-center transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone} ${selected ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
+              className={`relative min-h-10 sm:aspect-square rounded-md border text-center transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone} ${selected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
               title={`Day ${day.day_index}: ${day.feasible ? "times available" : "needs pharmacist review"}, ${formatDuration(day.eating_window_min)} eating window`}
               aria-label={`Inspect Day ${day.day_index}, ${day.feasible ? "times available" : "needs pharmacist review"}`}
               aria-pressed={selected}
@@ -799,7 +797,7 @@ function DayInspector({
   const referenceDoses = referenceSchedule[0]?.doses ?? [];
 
   return (
-    <section className="instrument-panel overflow-hidden rounded-lg">
+    <section className="glass-panel overflow-hidden rounded-lg">
       <div className="flex flex-col gap-4 border-b border-foreground/10 px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <div className="mono flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-foreground text-sm font-semibold text-background">
@@ -811,7 +809,7 @@ function DayInspector({
                 {formatDate(day.date, lang)}
               </h2>
               <span
-                className={`rounded-full px-2 py-1 text-xs font-semibold ${day.feasible ? "bg-[color:color-mix(in_oklab,var(--verified)_10%,white)] text-[color:var(--verified)]" : "bg-[color:color-mix(in_oklab,var(--warn)_10%,white)] text-[color:var(--warn)]"}`}
+                className={`rounded-full px-2 py-1 text-xs font-semibold ${day.feasible ? "bg-[color:color-mix(in_oklab,var(--verified)_10%,transparent)] text-[color:var(--verified)]" : "bg-[color:color-mix(in_oklab,var(--warn)_10%,transparent)] text-[color:var(--warn)]"}`}
               >
                 {day.feasible ? "Times available" : "Needs pharmacist review"}
               </span>
@@ -867,7 +865,7 @@ function DayInspector({
         )}
         {!day.feasible && (
           <div className="space-y-5">
-            <div className="flex items-start gap-3 rounded-lg bg-[color:color-mix(in_oklab,var(--warn)_8%,white)] p-4 text-base leading-7 text-foreground">
+            <div className="flex items-start gap-3 rounded-lg bg-[color:color-mix(in_oklab,var(--warn)_8%,transparent)] p-4 text-base leading-7 text-foreground">
               <ShieldAlert className="mt-1 h-5 w-5 shrink-0 text-[color:var(--warn)]" />
               <div>
                 <div className="font-semibold">Your prescription has not been changed.</div>
@@ -1029,13 +1027,13 @@ function groupTimelineMarkers(markers: ReturnType<typeof timelineMarkers>) {
 
 function DoseList({ doses }: { doses: ScheduleDose[] }) {
   return (
-    <ol className="divide-y divide-foreground/8">
+    <ol className="space-y-2">
       {doses.map((dose, index) => (
         <li
           key={`${doseName(dose)}-${doseTime(dose)}-${index}`}
-          className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-4 first:pt-0 last:pb-0"
+          className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-glass-top p-3"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
+          <span className="mono flex size-8 items-center justify-center rounded-lg bg-wash text-sm font-bold text-primary">
             {index + 1}
           </span>
           <div className="min-w-0">
@@ -1048,7 +1046,7 @@ function DoseList({ doses }: { doses: ScheduleDose[] }) {
               </div>
             )}
           </div>
-          <time className="text-xl font-bold text-primary" dir="ltr">
+          <time className="mono text-xl font-bold text-primary" dir="ltr">
             {doseTime(dose)}
           </time>
         </li>
@@ -1114,8 +1112,8 @@ function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] })
   };
 
   return (
-    <section className="instrument-panel overflow-hidden rounded-lg" data-print-hide>
-      <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--brass)_10%,white)] px-5 py-5 md:px-6">
+    <section className="glass-panel overflow-hidden rounded-lg" data-print-hide>
+      <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--brass)_10%,transparent)] px-5 py-5 md:px-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <BellRing className="h-5 w-5" />
@@ -1182,7 +1180,7 @@ function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] })
 
 function TimingReviewCallout({ children }: { children: ReactNode }) {
   return (
-    <section className="rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_6%,white)] p-5 md:p-6">
+    <section className="rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_6%,transparent)] p-5 md:p-6">
       <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
         <div>
           <h2 className="text-xl font-semibold text-foreground">Need a different time?</h2>
@@ -1200,7 +1198,7 @@ function TimingReviewCallout({ children }: { children: ReactNode }) {
 function RequirementsPanel({ p }: { p: PrescanResponse }) {
   if (!p.requirements?.length) return null;
   return (
-    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-card">
+    <section className="glass-panel overflow-hidden border-warn/35">
       <div className="border-b border-foreground/10 px-5 py-5 md:px-6">
         <div className="text-sm font-semibold text-[color:var(--warn)]">Pharmacist check</div>
         <h2 className="mt-1 text-xl font-semibold tracking-normal text-foreground">
@@ -1237,7 +1235,7 @@ function RequirementsPanel({ p }: { p: PrescanResponse }) {
           </div>
         ))}
       </div>
-      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--warn)_7%,white)] px-5 py-4 text-base leading-7 text-foreground/80 md:px-6">
+      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--warn)_7%,transparent)] px-5 py-4 text-base leading-7 text-foreground/80 md:px-6">
         HILAL has measured the problem. It has not changed your prescription. A pharmacist decides
         whether a different time is suitable for you.
       </div>
@@ -1248,7 +1246,7 @@ function RequirementsPanel({ p }: { p: PrescanResponse }) {
 function ImpossibleProof({ p, month }: { p: PrescanResponse; month: MonthSolveResponse }) {
   const proof = month.first_failure?.proof || p.summary;
   return (
-    <section className="overflow-hidden rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-card">
+    <section className="glass-panel overflow-hidden border-warn/35">
       <div className="px-5 py-6 md:px-6">
         <div className="text-sm font-semibold text-[color:var(--warn)]">Timing review needed</div>
         <h2 className="mt-2 text-xl font-semibold tracking-normal text-foreground">
@@ -1271,7 +1269,7 @@ function ImpossibleProof({ p, month }: { p: PrescanResponse; month: MonthSolveRe
           </pre>
         </details>
       </div>
-      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--warn)_7%,white)] px-5 py-4 text-base font-medium leading-7 text-foreground md:px-6">
+      <div className="border-t border-foreground/10 bg-[color:color-mix(in_oklab,var(--warn)_7%,transparent)] px-5 py-4 text-base font-medium leading-7 text-foreground md:px-6">
         Send the result to a pharmacist before changing when you take anything.
       </div>
     </section>
@@ -1316,7 +1314,7 @@ function DecisionLedger({
     },
   ];
   return (
-    <section className="border-y border-foreground/10 py-1" aria-label="Decision provenance">
+    <section className="glass-panel overflow-hidden py-1" aria-label="Decision provenance">
       <div className="grid md:grid-cols-3">
         {items.map(({ icon: Icon, title, body }, index) => (
           <div
@@ -1351,7 +1349,7 @@ function Escalations({ items, prominent }: { items?: string[]; prominent?: boole
     <section
       className={
         prominent
-          ? "rounded-md border-2 border-destructive bg-[color:color-mix(in_oklab,var(--destructive)_8%,white)] p-5"
+          ? "rounded-md border-2 border-destructive bg-[color:color-mix(in_oklab,var(--destructive)_8%,transparent)] p-5"
           : "hairline rounded-md bg-card p-5"
       }
     >
@@ -1535,7 +1533,7 @@ function PatientReviewTracker({
   );
   if (missingReview) {
     return (
-      <section className="instrument-panel max-w-2xl overflow-hidden rounded-lg bg-card">
+      <section className="glass-panel max-w-2xl overflow-hidden rounded-lg bg-card">
         <div className="px-5 py-5 md:px-6">
           <div className="flex items-start gap-3">
             <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--warn)]" />
@@ -1556,7 +1554,7 @@ function PatientReviewTracker({
   }
 
   return (
-    <section className="instrument-panel max-w-2xl overflow-hidden rounded-lg bg-card">
+    <section className="glass-panel max-w-2xl overflow-hidden rounded-lg bg-card">
       <div className="border-b border-border bg-secondary/40 px-5 py-4">
         <div className="mono text-[9px] uppercase text-primary">Pharmacy handoff</div>
         <h3 className="mt-1 text-lg font-semibold">{review.data?.label ?? "Sent to pharmacy"}</h3>

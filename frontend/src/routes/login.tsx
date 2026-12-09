@@ -115,15 +115,15 @@ function LoginPage() {
             </p>
           )}
         </div>
-        <div className="bg-ink p-6 text-white md:p-8">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/10 text-cyan">
+        <div className="bg-glass-deep p-6 text-foreground md:p-8">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-wash text-cyan">
             <Stethoscope className="h-5 w-5" />
           </div>
           <h2 className="mt-5 text-xl font-semibold">Open the pharmacist portal</h2>
-          <div className="mt-3 inline-flex items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-cyan">
+          <div className="mt-3 inline-flex items-center gap-2 rounded-md bg-wash px-2.5 py-1 text-[11px] font-semibold text-cyan">
             <BadgeCheck className="h-3.5 w-3.5" /> Professional account
           </div>
-          <p className="mt-2 text-sm leading-6 text-white/60">
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Review assigned cases, message patients and record a decision with a complete audit
             trail. Professional access requires verification.
           </p>
@@ -138,14 +138,14 @@ function LoginPage() {
             </Button>
             <Button
               variant="ghost"
-              className="text-white hover:bg-white/10 hover:text-white"
+              className="text-foreground hover:bg-wash hover:text-foreground"
               onClick={scrollToAccountAccess}
             >
               Sign in
             </Button>
           </div>
           {!checkingDemo && !demoAvailable && (
-            <p className="mt-3 text-xs text-white/50">
+            <p className="mt-3 text-xs text-muted-foreground">
               The pharmacist demo is currently unavailable on this server.
             </p>
           )}

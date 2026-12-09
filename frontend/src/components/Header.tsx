@@ -1,31 +1,27 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import {
-  Activity,
-  LifeBuoy,
-  Languages,
-  LogIn,
-  LogOut,
-  Pill,
-  Presentation,
-  ShieldCheck,
-  SlidersHorizontal,
-  type LucideIcon,
-} from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { LogIn, LogOut, Monitor, Moon, Presentation, ShieldCheck, Sun } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import { Crescent } from "./Crescent";
+import { PatientLinks } from "./PatientAppNav";
 import { useAuth } from "@/auth-store";
 import { api } from "@/lib/api";
 import { PwaInstallButton } from "./PwaInstallButton";
 
+const schemes = [
+  { value: "system", en: "Auto", ar: "تلقائي", icon: Monitor },
+  { value: "light", en: "Light", ar: "فاتح", icon: Sun },
+  { value: "dark", en: "Dark", ar: "داكن", icon: Moon },
+] as const;
+
 export function Header() {
-  const { t, lang, setLang } = useI18n();
-  const loc = useLocation();
+  const { lang, setLang } = useI18n();
+  const { scheme, setScheme } = useTheme();
   const navigate = useNavigate();
   const user = useAuth((state) => state.user);
   const clearAuth = useAuth((state) => state.clear);
   const pharmacistPortal = user?.role === "PHARMACIST" || user?.role === "CLINIC_ADMIN";
-
+  const ar = lang === "ar";
   const signOut = async () => {
     try {
       await api.logout();
@@ -35,92 +31,107 @@ export function Header() {
     }
   };
 
-  const navLink = (to: string, label: string, Icon: LucideIcon) => {
-    const active = loc.pathname === to;
-    return (
-      <Link
-        to={to}
-        className={cn(
-          "inline-flex h-9 items-center justify-center gap-2 rounded-md px-2.5 text-xs font-semibold transition-colors",
-          active
-            ? "bg-primary text-primary-foreground shadow-sm"
-            : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-        )}
-        aria-label={label}
-        title={label}
-      >
-        <Icon className="h-4 w-4" />
-        <span className="hidden lg:inline">{label}</span>
-      </Link>
-    );
-  };
-
   return (
-    <header
-      className="sticky top-0 z-40 border-b border-primary/15 bg-card/92 backdrop-blur-xl"
-      data-print-hide
-    >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="studio-bar sticky top-0 z-40 border-b border-border" data-print-hide>
+      <div className="mx-auto grid h-[62px] max-w-[1600px] grid-cols-[1fr_auto] items-center gap-2 px-3 sm:px-6 md:grid-cols-[1fr_auto_1fr] xl:px-9">
         <Link
           to={pharmacistPortal ? "/pharmacist" : "/"}
-          className="flex min-w-0 items-center gap-3"
-          aria-label="HILAL Rx home"
+          className="flex w-fit items-center gap-2 whitespace-nowrap"
+          aria-label={ar ? "هلال، الرئيسية" : "HILAL Rx home"}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
-            <Crescent className="h-5 w-5" />
-          </span>
-          <div className="hidden min-w-0 flex-col leading-none min-[480px]:flex">
-            <span className="text-base font-bold text-primary">{t("brand")}</span>
-            <span className="mono hidden truncate text-[9px] uppercase text-muted-foreground sm:block">
-              {t("tagline")}
-            </span>
-          </div>
-        </Link>
-
-        <nav className="hidden items-center gap-1 rounded-lg border border-border/80 bg-background/75 p-1 md:flex">
-          {pharmacistPortal ? (
-            navLink("/pharmacist", "Pharmacist portal", ShieldCheck)
-          ) : (
-            <>
-              {navLink("/", t("nav_calibrate"), SlidersHorizontal)}
-              {navLink("/medicines", t("nav_medicines"), Pill)}
-              {navLink("/result", lang === "ar" ? "النتيجة" : "Result", Activity)}
-              {navLink("/intelligence", lang === "ar" ? "مساعدة الآن" : "Help now", LifeBuoy)}
-            </>
-          )}
-        </nav>
-
-        <div className="flex items-center gap-1">
-          {user?.demo_account && navLink("/showcase", "Demos", Presentation)}
-          <PwaInstallButton />
-          <button
-            onClick={() => setLang(lang === "en" ? "ar" : "en")}
-            className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
-            title={t("lang_toggle")}
-            aria-label={t("lang_toggle")}
+          <Crescent className="size-8 shrink-0 text-primary" />
+          <span
+            dir="ltr"
+            className="hidden text-lg font-bold tracking-[-.055em] min-[400px]:inline"
           >
-            <Languages className="h-4 w-4 text-primary" />
-            <span className="hidden sm:inline">{lang === "en" ? "AR" : "EN"}</span>
-          </button>
+            HILAL <span className="text-primary">Rx</span>
+          </span>
+          <span className="edition ms-1 hidden min-[1440px]:inline-flex" dir="ltr">
+            CP-SAT Studio
+          </span>
+        </Link>
+        <nav
+          className="segment segment-shell hidden text-xs md:inline-flex"
+          aria-label={ar ? "التنقل الرئيسي" : "Primary navigation"}
+        >
+          <PatientLinks />
+        </nav>
+        <div className="flex items-center justify-end gap-1 sm:gap-2">
+          <div role="group" aria-label={ar ? "المظهر" : "Color scheme"} className="segment-shell">
+            {schemes.map(({ value, icon: Icon, en, ar: arabic }) => (
+              <button
+                key={value}
+                type="button"
+                className="segment-item text-[11px]"
+                title={ar ? arabic : en}
+                aria-label={ar ? arabic : en}
+                aria-pressed={scheme === value}
+                onClick={() => setScheme(value)}
+              >
+                <Icon className="size-3.5" aria-hidden />
+                <span className="hidden xl:inline">{ar ? arabic : en}</span>
+              </button>
+            ))}
+          </div>
+          <div
+            className="segment-shell"
+            role="group"
+            aria-label={ar ? "اللغة" : "Language"}
+            dir="ltr"
+          >
+            {(["en", "ar"] as const).map((language) => (
+              <button
+                type="button"
+                className="segment-item px-1.5 text-[11px]"
+                lang={language}
+                key={language}
+                onClick={() => setLang(language)}
+                aria-pressed={language === lang}
+              >
+                {language === "en" ? "EN" : "العربية"}
+              </button>
+            ))}
+          </div>
+          <PwaInstallButton />
+          {user?.demo_account && (
+            <Link
+              to="/showcase"
+              className="tool-button"
+              title={ar ? "الحالات التجريبية" : "Demo cases"}
+              aria-label={ar ? "الحالات التجريبية" : "Demo cases"}
+            >
+              <Presentation className="size-4" />
+            </Link>
+          )}
+          {pharmacistPortal && (
+            <Link
+              to="/pharmacist"
+              className="tool-button"
+              title={ar ? "بوابة الصيدلي" : "Pharmacist portal"}
+              aria-label={ar ? "بوابة الصيدلي" : "Pharmacist portal"}
+            >
+              <ShieldCheck className="size-4" />
+            </Link>
+          )}
           {user ? (
             <button
               type="button"
+              className="tool-button"
               onClick={() => void signOut()}
-              className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
-              title="Sign out"
-              aria-label="Sign out"
+              title={ar ? "تسجيل الخروج" : "Sign out"}
+              aria-label={ar ? "تسجيل الخروج" : "Sign out"}
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="size-4" />
             </button>
           ) : (
             <Link
               to="/login"
               search={{ next: undefined, intent: undefined }}
-              className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
-              title="Optional patient sign-in or pharmacist portal"
-              aria-label="Optional patient sign-in or pharmacist portal"
+              className="tool-button"
+              title={ar ? "تسجيل الدخول" : "Patient or pharmacist sign-in"}
+              aria-label={ar ? "تسجيل الدخول" : "Patient or pharmacist sign-in"}
             >
-              <LogIn className="h-4 w-4" />
+              <LogIn className="size-4" />
             </Link>
           )}
         </div>
