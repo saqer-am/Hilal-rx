@@ -2,9 +2,27 @@
 
 **Deterministic Constraint-Programming Engine for Fasting-Aware Medication Scheduling**
 
-> **Recognition:** Placed **7th out of 4,500+ participants** at the **Kanz AI Hackathon**.
+[![CI](https://img.shields.io/badge/CI-213%20pytest%20%2B%20TypeScript%20%2B%20Vite-146c53?style=flat-square)](#testing)
+[![Solver](https://img.shields.io/badge/Solver-OR--Tools%20CP--SAT-443696?style=flat-square)](#architecture)
+[![UI](https://img.shields.io/badge/UI-EN%20%2F%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20RTL%20%C2%B7%20Light%2FDark-1e293b?style=flat-square)](#core-capabilities)
+[![Recognition](https://img.shields.io/badge/Kanz%20AI%20Hackathon-7th%20%2F%204%2C500%2B-945f10?style=flat-square)](#hilal-rx-v20)
 
-HILAL Rx models medication dosing during Ramadan and religious fasting as an exact integer constraint-satisfaction problem (**OR-Tools CP-SAT**) over a **minutes-from-iftar** domain (`[0, W]`). Every schedule, mid-month infeasibility prediction, and Minimal Unsatisfiable Subset (MUS) conflict proof is produced deterministically—never hallucinated by a language model—and enforced behind server-side clinical authority gates.
+HILAL Rx models medication dosing during Ramadan and religious fasting as an exact integer constraint-satisfaction problem (**OR-Tools CP-SAT**) over a **minutes-from-iftar** domain (`[0, W]`). Every schedule, mid-month infeasibility prediction, and Minimal Unsatisfiable Subset (MUS) conflict proof is computed deterministically and enforced behind server-side clinical authority gates.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/studio-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="./docs/assets/studio-light.png">
+  <img alt="HILAL Rx Clinical Scheduling Studio — 30-Night Solved Schedule" src="./docs/assets/studio-dark.png" width="100%">
+</picture>
+
+<details>
+<summary>More UI previews: 6-City Riyadh → Tromsø Latitude Sensitivity Matrix &amp; MUS Arithmetic Conflict Proof</summary>
+
+![HILAL Rx — 6-City Multi-Latitude Sensitivity Matrix](./docs/assets/latitude-matrix-dark.png)
+
+![HILAL Rx — Cefalexin q8h Minimal Unsatisfiable Subset Conflict Proof](./docs/assets/conflict-proof-light.png)
+
+</details>
 
 ---
 
@@ -68,7 +86,7 @@ Hilal-rx/
 │   ├── data/                # Verified/source-reviewed profiles, fixtures, medicine catalogs
 │   ├── n8n/                 # Notification-only workflow templates
 │   ├── scripts/             # NHS dm+d & SFDA catalog importers
-│   ├── tests/               # 212 pytest tests (gates, solver, DST, sensitivity, ops)
+│   ├── tests/               # 213 pytest tests (gates, solver, DST, sensitivity, ops)
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
