@@ -5,9 +5,11 @@
 [![CI](https://img.shields.io/badge/CI-213%20pytest%20%2B%20TypeScript%20%2B%20Vite-146c53?style=flat-square)](#testing)
 [![Solver](https://img.shields.io/badge/Solver-OR--Tools%20CP--SAT-443696?style=flat-square)](#architecture)
 [![UI](https://img.shields.io/badge/UI-EN%20%2F%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20RTL%20%C2%B7%20Light%2FDark-1e293b?style=flat-square)](#core-capabilities)
-[![Recognition](https://img.shields.io/badge/Kanz%20AI%20Hackathon-7th%20%2F%204%2C500%2B-945f10?style=flat-square)](#hilal-rx-v20)
+[![Recognition](https://img.shields.io/badge/Kanz%20AI%20Hackathon-7th%20Globally%20%2F%204%2C500%2B%20%C2%B7%20170%20Countries-945f10?style=flat-square)](#hilal-rx-v20)
 
 HILAL Rx models medication dosing during Ramadan and religious fasting as an exact integer constraint-satisfaction problem (**OR-Tools CP-SAT**) over a **minutes-from-iftar** domain (`[0, W]`). Every schedule, mid-month infeasibility prediction, and Minimal Unsatisfiable Subset (MUS) conflict proof is computed deterministically and enforced behind server-side clinical authority gates.
+
+> **Recognition:** Ranked **7th Globally of 4,500+ projects** (*14,000+ participants across 170 countries*) and selected for the **Kanz AI Showroom**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/studio-dark.png">
