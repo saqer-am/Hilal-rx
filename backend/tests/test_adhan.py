@@ -1,13 +1,11 @@
-"""
-HILAL Rx - adhan engine, drift, and month-wide solve.
+"""Prayer times, elapsed fasting and eating windows, and monthly feasibility."""
 
-The eating window MOVES every day. Feasibility MOVES every day.
-These tests lock that behaviour down.
-"""
-
+import socket
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -15,18 +13,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core.adhan import (
     CITIES,
-    METHODS,
     Calibration,
-    WindowImplausible,
     day_window,
     drift,
     month_windows,
 )
 from core.month import solve_month
 from core.profiles import UnverifiedProfileError, load_profiles
+from core.window import hhmm_to_min
 
 P = load_profiles()
-RAMADAN_2027 = date(2027, 2, 7)      # approx
+RAMADAN_2027 = date(2027, 2, 7)  # Approximate start for the test period
 SUMMER = date(2027, 7, 15)
 
 
@@ -34,57 +31,74 @@ def pick(*ids):
     return [P[i] for i in ids]
 
 
-# ------------------------------------------------------------------- engine
+def test_engine_is_offline(monkeypatch):
+    def reject_network(*args, **kwargs):
+        pytest.fail("Prayer time calculation attempted network access")
 
-def test_engine_is_offline():
-    """No network. The demo must never depend on an external API."""
+    monkeypatch.setattr(socket, "getaddrinfo", reject_network)
+    monkeypatch.setattr(socket.socket, "connect", reject_network)
     dw = day_window(Calibration(city="Riyadh"), RAMADAN_2027)
     assert dw.window.eating_window_min > 0
 
 
-def test_fast_plus_window_is_a_true_solar_day_not_exactly_1440():
-    """
-    The dosing cycle is fajr(d) -> fajr(d+1). That is a SOLAR day, which drifts
-    a minute or two either side of 1440 as the seasons turn - and by a full hour
-    across a DST boundary.
-
-    `fast + window == 1440` was never a valid invariant. It is an approximation
-    that happens to hold in the tropics. Window.cycle_min carries the TRUE
-    elapsed length, and solve.py uses it in the overnight-wrap constraint -
-    which is the constraint the whole mid-month failure rests on.
-    """
+def test_cycle_includes_the_fast_and_the_following_eating_window():
+    """Daily changes in Fajr affect the interval between successive dawns."""
     riyadh = day_window(Calibration(city="Riyadh"), RAMADAN_2027).window
     assert riyadh.cycle_min == riyadh.fast_duration_min + riyadh.eating_window_min
-    assert abs(riyadh.cycle_min - 1440) <= 5          # tropics: near enough
+    assert abs(riyadh.cycle_min - 1440) <= 5
 
-    london = day_window(Calibration(city="London", method="MWL"),
-                        RAMADAN_2027).window
-    assert abs(london.cycle_min - 1440) <= 10         # solar drift, not a bug
+    london = day_window(Calibration(city="London", method="MWL"), RAMADAN_2027).window
+    assert abs(london.cycle_min - 1440) <= 10
 
 
-def test_dst_boundary_does_not_produce_a_wrong_window():
-    """
-    THE DEFECT CODEX FOUND. Wall-clock subtraction across a DST boundary gives
-    a plausible-looking window that is an hour out in real elapsed time - the
-    worst kind of wrong. We now compute from tz-aware instants.
-    """
+@pytest.mark.parametrize(
+    "transition, hours",
+    [(date(2027, 3, 28), 23), (date(2027, 10, 31), 25)],
+    ids=["spring-forward", "autumn-back"],
+)
+def test_fixed_local_times_span_the_clock_change(monkeypatch, transition, hours):
+    """An early fixed dawn puts the clock change inside the fasting interval."""
+    london = ZoneInfo("Europe/London")
+
+    def fixed_times(coords, day, calculation_method):
+        return SimpleNamespace(
+            fajr=day.replace(hour=0, minute=30, tzinfo=london),
+            maghrib=day.replace(hour=18, tzinfo=london),
+        )
+
+    monkeypatch.setattr("core.adhan.PrayerTimes", fixed_times)
+    w = day_window(Calibration(city="London", method="MWL"), transition).window
+    assert w.cycle_min == hours * 60
+    assert w.eating_window_min == 6 * 60 + 30
+    assert w.fast_duration_min == hours * 60 - (6 * 60 + 30)
+    assert w.to_wall(w.eating_window_min) == "00:30"
+
+
+@pytest.mark.parametrize(
+    "start, hours, before, after",
+    [
+        (date(2027, 3, 27), 23, "00:59", "02:00"),
+        (date(2027, 10, 30), 25, "01:59", "01:00"),
+    ],
+    ids=["spring-forward", "autumn-back"],
+)
+def test_london_eating_window_spans_the_clock_change(start, hours, before, after):
+    """Local Fajr shifts with both the season and the UTC offset."""
     cal = Calibration(city="London", method="MWL")
-    spring_forward = day_window(cal, date(2027, 3, 27)).window   # clocks change
-    # a 25-hour day: the true cycle MUST reflect it, not silently assume 1440
-    assert spring_forward.cycle_min > 1440
-    assert (spring_forward.cycle_min
-            == spring_forward.fast_duration_min
-            + spring_forward.eating_window_min)
+    day = day_window(cal, start)
+    tomorrow = day_window(cal, start + timedelta(days=1))
+    w = day.window
+    next_fajr = hhmm_to_min(tomorrow.fajr)
+    assert w.eating_window_min == hours * 60 - hhmm_to_min(day.maghrib) + next_fajr
+    assert w.cycle_min == hours * 60 - hhmm_to_min(day.fajr) + next_fajr
+    last_minute = 24 * 60 - hhmm_to_min(day.maghrib) + hhmm_to_min(before)
+    assert w.to_wall(last_minute) == before
+    assert w.to_wall(last_minute + 1) == after
+    assert w.to_wall(w.eating_window_min) == tomorrow.fajr
 
 
-def test_window_runs_maghrib_to_next_fajr_not_backwards():
-    """
-    The single easiest mistake here: the eating window is
-    maghrib(d) -> fajr(d+1), NOT fajr(d) -> maghrib(d). Getting it backwards
-    silently produces a plausible-looking wrong answer.
-    """
+def test_window_runs_maghrib_to_next_fajr():
     dw = day_window(Calibration(city="Riyadh"), RAMADAN_2027)
-    # in Riyadh in February the fast is ~12-13h, so the window is ~11-12h
     assert 10 * 60 < dw.window.eating_window_min < 13 * 60
     assert 11 * 60 < dw.window.fast_duration_min < 14 * 60
 
@@ -105,40 +119,24 @@ def test_unknown_method_raises():
         day_window(Calibration(city="Riyadh", method="MadeUp"), RAMADAN_2027)
 
 
-# ------------------------------------------------------- calibration offsets
-
 def test_offsets_shift_the_window():
-    """The user nudges the engine to match their actual mosque, ONCE."""
+    """A later Maghrib shortens the eating window by the same offset."""
     base = day_window(Calibration(city="London", method="MWL"), RAMADAN_2027)
     later = day_window(
         Calibration(city="London", method="MWL", maghrib_offset_min=10),
         RAMADAN_2027,
     )
-    # iftar 10 min later -> 10 min less eating window
     assert later.window.eating_window_min == base.window.eating_window_min - 10
 
 
-def test_methods_genuinely_disagree():
-    """
-    Fajr is a solar angle and the authorities pick different angles.
-    Same city, same day, different window. This is WHY the user must choose.
-    """
+def test_calculation_method_affects_window_length():
     a = day_window(Calibration(city="London", method="MWL"), RAMADAN_2027)
     b = day_window(Calibration(city="London", method="ISNA"), RAMADAN_2027)
     assert a.window.eating_window_min != b.window.eating_window_min
 
 
-# ------------------------------------------------------------ high latitude
-
-def test_high_latitude_summer_is_computed_and_flagged_not_refused():
-    """
-    Stockholm in July: the fast approaches 21 h and the eating window collapses
-    to ~3 h. That is NOT a bug. It is real, and it is brutal.
-
-    So HILAL computes it, FLAGS it as extreme, and lets the solver honestly
-    prove that most regimens cannot fit. Refusing to compute would be wrong;
-    guessing would be worse.
-    """
+def test_high_latitude_summer_is_computed_and_flagged():
+    """A short but usable window should still carry the extreme fast warning."""
     dw = day_window(Calibration(city="Stockholm", method="MWL"), SUMMER)
     assert dw.extreme
     assert dw.window.fast_duration_min > 19 * 60
@@ -164,10 +162,7 @@ def test_normal_window_is_not_flagged_extreme():
     assert dw.warning is None
 
 
-# ------------------------------------------------------------------- drift
-
 def test_window_shrinks_across_ramadan():
-    """THE FEATURE. The window is not constant."""
     d = drift(Calibration(city="Riyadh"), RAMADAN_2027, 29)
     assert d["shrinks_by_min"] > 20
     assert (
@@ -175,22 +170,24 @@ def test_window_shrinks_across_ramadan():
     )
 
 
-def test_month_windows_surfaces_skipped_days_instead_of_swallowing_them():
-    """
-    CODEX WAS RIGHT. The old month_windows() swallowed WindowImplausible with a
-    bare `continue`, so a day that could not be computed silently vanished and
-    the caller never knew. A missing day is NOT a feasible day.
-    """
+def test_month_windows_reports_all_computed_days():
     ws, skipped = month_windows(Calibration(city="Riyadh"), RAMADAN_2027, 29)
     assert len(ws) == 29
     assert skipped == []
 
 
+def test_month_windows_reports_skipped_days():
+    """A missing window needs a dated explanation for the reviewer."""
+    cal = Calibration(city="Riyadh", maghrib_offset_min=12 * 60)
+    windows, skipped = month_windows(cal, RAMADAN_2027, 1)
+    assert windows == []
+    assert len(skipped) == 1
+    assert skipped[0]["date"] == RAMADAN_2027.isoformat()
+    assert "computed eating window" in skipped[0]["reason"]
+
+
 def test_regimen_breaks_part_way_through_the_fast():
-    """
-    Feasible on day 1. PROVABLY IMPOSSIBLE later, as the window closes.
-    No reminder app can produce this. HILAL names the day BEFORE the fast.
-    """
+    """The synthetic regimen fits initially, then fails as the window narrows."""
     m = solve_month(
         pick("metformin_500_bd", "gliclazide_mr_od", "demo_tds_tight"),
         Calibration(city="Riyadh"),
@@ -199,13 +196,12 @@ def test_regimen_breaks_part_way_through_the_fast():
         demo_mode=True,
     )
     assert not m.all_feasible
-    assert not m.all_infeasible          # it works at first, then breaks
+    assert not m.all_infeasible
 
     f = m.first_failure
     assert f is not None
-    assert 2 <= f.day_index <= 28        # breaks mid-month, not day 1
+    assert 2 <= f.day_index <= 28
 
-    # every day before the failure is feasible
     assert all(d.feasible for d in m.days if d.day_index < f.day_index)
 
     assert "BREAKS PART-WAY" in m.summary()
@@ -240,13 +236,10 @@ def test_tightest_day_is_reported():
         RAMADAN_2027, 29, demo_mode=True,
     )
     t = m.tightest
-    assert t.day_index > 20          # the window closes toward the end
+    assert t.day_index > 20
 
-
-# ------------------------------------------------ THE GATE still holds here
 
 def test_month_solve_refuses_unverified_profiles():
-    """The verification gate applies to the month path too. No bypass."""
     with pytest.raises(UnverifiedProfileError):
         solve_month(
             pick("unverified_example"), Calibration(city="Riyadh"),

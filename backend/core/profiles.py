@@ -1,25 +1,15 @@
-"""
-HILAL Rx - core/profiles.py
+"""Medication timing constraints and their eligibility for scheduling.
 
-The drug constraint database and the verification gate.
+Dose frequency comes from the prescribed regimen. Each profile records how
+its timing constraints were established.
 
-THE ONE RULE IN THIS FILE:
-    The solver acts only on label-derived constraints with named provenance.
-    The patient's prescribed regimen is trusted input; HILAL never invents it.
+VERIFIED indicates pharmacist sign-off. SOURCE_REVIEWED records a check
+against the exact product's SmPC without pharmacist countersignature.
+PRESCRIPTION_RECORDED indicates patient-confirmed instructions copied from
+a current prescription or dispensing label.
 
-Statuses
---------
-VERIFIED         A pharmacist has signed off the rule against a named source.
-SOURCE_REVIEWED  Label facts were checked against an exact-product SmPC.
-                 These may solve, but are not pharmacist-countersigned.
-PRESCRIPTION_RECORDED  Structured timing facts were explicitly copied from a
-                 current prescription or dispensing label and patient-confirmed.
-PHARMACIST_VERIFY  Unsourced or incomplete placeholders. MUST NOT SOLVE.
-DEMO_SYNTHETIC   Illustrative values for the hackathon demo. Solves ONLY in
-                 demo mode, and every output is stamped as unverified.
-
-CODEX: do not invent clinical values. Scaffold with PHARMACIST_VERIFY and stop.
-Saqer sources and verifies every rule. That database is the moat.
+Keep incomplete or unsourced profiles at PHARMACIST_VERIFY. Synthetic values
+are restricted to demonstration mode and require a warning on the output.
 """
 
 from __future__ import annotations
@@ -82,7 +72,7 @@ class Profile:
     tags: list[str] = field(default_factory=list)
     spacing_conflicts: list[Spacing] = field(default_factory=list)
 
-    # provenance - MANDATORY
+    # Required provenance fields depend on the status.
     status: Status = Status.PHARMACIST_VERIFY
     source_document: str = ""
     source_section: str = ""
@@ -209,13 +199,10 @@ def load_profiles(directory: Path | None = None) -> dict[str, Profile]:
 
 
 def gate(profiles: list[Profile], *, demo_mode: bool = False) -> None:
-    """
-    THE GATE. Enforced server-side, before any solve.
+    """Block profiles without eligible provenance before solving.
 
-    Production: VERIFIED, SOURCE_REVIEWED, and explicitly patient-confirmed
-                PRESCRIPTION_RECORDED profiles may solve.
-    Demo mode:  DEMO_SYNTHETIC additionally permitted, output must be stamped.
-    PHARMACIST_VERIFY never solves, in any mode.
+    Demo mode also permits DEMO_SYNTHETIC profiles. PHARMACIST_VERIFY
+    remains blocked in every mode.
     """
     allowed = {
         Status.VERIFIED,

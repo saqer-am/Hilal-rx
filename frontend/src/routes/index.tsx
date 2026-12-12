@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { StudioConsole } from "@/components/StudioConsole";
 import { api, type DayWindow } from "@/lib/api";
-import { useApp } from "@/store";
+import { MAX_DAYS, useApp } from "@/store";
 import { useI18n } from "@/lib/i18n";
 import {
   Select,
@@ -296,11 +296,9 @@ function Calibrate() {
                 aria-label={t("days")}
                 type="number"
                 min={1}
-                max={45}
+                max={MAX_DAYS}
                 value={days}
-                onChange={(event) =>
-                  setDays(Math.max(1, Math.min(45, Number(event.target.value) || 1)))
-                }
+                onChange={(event) => setDays(Number(event.target.value) || 1)}
                 className="mono h-11"
               />
             </Field>

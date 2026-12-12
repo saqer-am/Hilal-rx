@@ -1,22 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, CheckCircle2, FlaskConical, ShieldAlert, Zap } from "lucide-react";
-import { useApp, type MyMedicine } from "@/store";
+import { useApp, type SandboxPlan } from "@/store";
 import { useI18n } from "@/lib/i18n";
-import type { Calibration } from "@/lib/api";
 
 type Tone = "verified" | "brass" | "conflict";
 
-interface SandboxPreset {
+interface SandboxPreset extends SandboxPlan {
   id: string;
   tone: Tone;
   badgeKey:
     "sandbox_card_clean_badge" | "sandbox_card_spacing_badge" | "sandbox_card_conflict_badge";
   titleKey:
     "sandbox_card_clean_title" | "sandbox_card_spacing_title" | "sandbox_card_conflict_title";
-  calibration: Calibration;
-  startDate: string;
-  days: number;
-  medicines: MyMedicine[];
 }
 
 const SANDBOX_PRESETS: SandboxPreset[] = [
@@ -143,7 +138,7 @@ interface RecruiterSandboxBarProps {
 export function RecruiterSandboxBar({ stayOnResult = false }: RecruiterSandboxBarProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { medicines, setCalibration, setStartDate, setDays, setMedicines } = useApp();
+  const { medicines, setSandboxPreset } = useApp();
 
   const activeProfileKey = medicines
     .map((m) => m.solver_profile_id || m.id)
@@ -151,10 +146,7 @@ export function RecruiterSandboxBar({ stayOnResult = false }: RecruiterSandboxBa
     .join("+");
 
   const applyPreset = (preset: SandboxPreset) => {
-    setCalibration(preset.calibration);
-    setStartDate(preset.startDate);
-    setDays(preset.days);
-    setMedicines(preset.medicines);
+    setSandboxPreset(preset);
     if (!stayOnResult) {
       void navigate({ to: "/result" });
     }

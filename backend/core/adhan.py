@@ -1,53 +1,15 @@
-"""
-HILAL Rx - core/adhan.py
+"""Calculate fasting and eating windows offline with adhanpy.
 
-The prayer-time engine. OFFLINE. No API, no network, no rate limit, no
-external dependency that can die during a demo or in a coach in Makkah.
-
-Uses adhanpy (a Python port of the Batoulapps Adhan library - the same
-calculation family that powers many adhan apps).
-
-    pip install adhanpy
-
-
-THE DESIGN, AND WHY IT IS RIGHT
--------------------------------
-The user does NOT log their prayer times. That would be absurd - a month of
-Ramadan is 30 pairs of times and they change every single day.
-
-Instead the user CALIBRATES ONCE:
-
-    city (or lat/lon)  +  calculation method  +  offsets
-
-The offsets exist because calculation methods disagree. Fajr is defined as the
-sun reaching an angle below the horizon, and the authorities pick different
-angles: Muslim World League 18 degrees, Umm al-Qura 18.5, ISNA 15, Egyptian
-19.5. Same city, same day, different Fajr - sometimes by twenty minutes.
-
-For an adhan app, twenty minutes is a rounding error on when you pray.
-For HILAL it is a medication constraint that moves. So the user nudges the
-engine to match the mosque they actually follow, ONCE, and from then on every
-day of the month is computed automatically.
-
-
-THE DRIFT - THIS IS THE IMPORTANT PART
---------------------------------------
-Fajr and Maghrib move every day, so the eating window moves every day.
-
-    Riyadh, Ramadan 2027:  day 1 window = 11 h 30
-                           day 29 window = 10 h 52
-
-The window SHRINKS by 38 minutes across the month. Therefore a regimen can be
-feasible on day 1 and PROVABLY IMPOSSIBLE by day 23.
-
-No reminder app can tell you that. HILAL can, before the fast begins.
+The location, calculation method and optional offsets match a local timetable.
+Recalculate each day because changes in dawn and sunset can affect whether a
+regimen fits. Keep local times for display and elapsed minutes for scheduling.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date as Date
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from adhanpy.calculation import CalculationMethod
@@ -55,7 +17,6 @@ from adhanpy.PrayerTimes import PrayerTimes
 
 from .window import Window, build_window_exact
 
-# Calculation methods the user can choose. The differences are real.
 METHODS = {
     "UmmAlQura": CalculationMethod.UMM_AL_QURA,      # Saudi default
     "MWL": CalculationMethod.MUSLIM_WORLD_LEAGUE,
@@ -69,8 +30,7 @@ METHODS = {
     "UOIF": CalculationMethod.UOIF,
 }
 
-# Bundled cities: lat, lon, tz, sensible default method.
-# Twenty cities covers the demo and most real users. No geocoding API needed.
+# Latitude, longitude, IANA time zone and default calculation method.
 CITIES = {
     "Riyadh":     (24.7136,  46.6753, "Asia/Riyadh",      "UmmAlQura"),
     "Makkah":     (21.3891,  39.8579, "Asia/Riyadh",      "UmmAlQura"),
@@ -98,23 +58,18 @@ CITIES = {
 
 
 class WindowImplausible(RuntimeError):
-    """The computed window is not something HILAL will schedule against."""
+    """The calculated times fail the checks for a usable scheduling window."""
 
 
 @dataclass(frozen=True)
 class Calibration:
-    """
-    Set ONCE by the user. Every day of the month is derived from it.
-
-    fajr_offset_min / maghrib_offset_min let the user match the mosque they
-    actually follow, which may not match any calculation method exactly.
-    """
+    """Local timetable settings with signed offsets in minutes for each prayer."""
 
     city: str
     method: str = "UmmAlQura"
     fajr_offset_min: int = 0
     maghrib_offset_min: int = 0
-    # optional manual override for a city not in the bundled list
+    # Specifying all three fields overrides the city lookup.
     lat: float | None = None
     lon: float | None = None
     tz: str | None = None
@@ -149,7 +104,7 @@ class DayWindow:
 
     @property
     def extreme(self) -> bool:
-        """A genuine, real, brutal high-latitude fast. Not an error. Flag it."""
+        """Whether the eating window is short enough to warrant a warning."""
         return self.window.eating_window_min < EXTREME_WINDOW_MIN
 
     @property
@@ -166,39 +121,27 @@ class DayWindow:
         )
 
 
-# A 3-hour eating window is not a bug. Stockholm in July genuinely has a
-# ~21 h fast. Refusing to compute it would be wrong. We compute it, FLAG it,
-# and let the solver honestly prove that most regimens cannot fit inside it.
-# Only a truly degenerate window (fajr not occurring, clock errors) is refused.
-# Below FLAG: the window is not WRONG - at 59N in July a 3-hour eating window
-# is real. But at high latitude the calculation methods diverge sharply and
-# WHICH times apply is a scholarly question, not a computational one. Some
-# authorities direct you to follow Makkah or the nearest moderate latitude.
-#
-# So HILAL computes it, FLAGS it, and BLOCKS APPROVAL until a human acknowledges
-# the window itself. It neither refuses (paternalistic) nor silently schedules
-# against a contested window (dangerous). And it never issues a religious ruling.
-HIGH_LATITUDE_FLAG_MIN = 240        # under 4 h -> flag, block approval
-IMPLAUSIBLE_WINDOW_MIN = 60         # under 1 h -> the data is broken, refuse
-MIN_SENSIBLE_WINDOW_MIN = 60        # retained: legacy alias
-EXTREME_WINDOW_MIN = 300          # under 5 h -> extreme high-latitude fast
+# Short windows can be valid at high latitude. Warn below five hours and
+# flag windows below four hours for review before schedule approval.
+HIGH_LATITUDE_FLAG_MIN = 240
+IMPLAUSIBLE_WINDOW_MIN = 60
+MIN_SENSIBLE_WINDOW_MIN = IMPLAUSIBLE_WINDOW_MIN  # Legacy alias
+EXTREME_WINDOW_MIN = 300
 
 
 def _hhmm(dt: datetime) -> str:
     return f"{dt.hour:02d}:{dt.minute:02d}"
 
 
+def _elapsed_minutes(start: datetime, end: datetime) -> int:
+    """Measure elapsed time even when the local UTC offset changes."""
+    # Direct subtraction with the same ZoneInfo object uses wall-clock time.
+    elapsed = end.astimezone(timezone.utc) - start.astimezone(timezone.utc)
+    return int(elapsed.total_seconds() // 60)
+
+
 def day_window(cal: Calibration, d: Date) -> DayWindow:
-    """
-    The eating window for ONE day.
-
-        fast          = fajr(d)      -> maghrib(d)     (dawn to sunset)
-        eating window = maghrib(d)   -> fajr(d + 1)    (sunset to next dawn)
-
-    Note it needs TOMORROW's fajr. Getting this backwards is the single easiest
-    mistake to make here, and it silently produces a plausible-looking wrong
-    answer.
-    """
+    """Measure the fast from Fajr to Maghrib and the eating window to the next Fajr."""
     lat, lon, tz = cal.resolve_place()
     z = ZoneInfo(tz)
 
@@ -212,12 +155,8 @@ def day_window(cal: Calibration, d: Date) -> DayWindow:
     fajr_next = tomorrow.fajr.astimezone(z) + timedelta(minutes=cal.fajr_offset_min)
     fajr_today = today.fajr.astimezone(z) + timedelta(minutes=cal.fajr_offset_min)
 
-    # TRUE elapsed minutes between tz-AWARE instants. DST-SAFE.
-    # Wall-clock subtraction (HH:MM difference, assume a 1440-min day) is an
-    # hour out across a DST boundary and produces a plausible-looking wrong
-    # answer - the worst kind.
-    eating = int((fajr_next - maghrib).total_seconds() // 60)
-    fast = int((maghrib - fajr_today).total_seconds() // 60)
+    eating = _elapsed_minutes(maghrib, fajr_next)
+    fast = _elapsed_minutes(fajr_today, maghrib)
 
     if eating < IMPLAUSIBLE_WINDOW_MIN or fast <= 0:
         raise WindowImplausible(
@@ -232,6 +171,7 @@ def day_window(cal: Calibration, d: Date) -> DayWindow:
         suhoor_end_wall_min=fajr_next.hour * 60 + fajr_next.minute,
         eating_window_min=eating,
         fast_duration_min=fast,
+        iftar_instant=maghrib,
     )
 
     hi_lat = eating < HIGH_LATITUDE_FLAG_MIN
@@ -262,13 +202,9 @@ def day_window(cal: Calibration, d: Date) -> DayWindow:
 def month_windows(
     cal: Calibration, start: Date, days: int = 30
 ) -> tuple[list[DayWindow], list[dict]]:
-    """
-    Every day of the fast. This is where the drift becomes visible.
+    """Return daily windows and the date and reason for each skipped day.
 
-    Returns (windows, skipped). CODEX WAS RIGHT: the old version swallowed
-    WindowImplausible with a bare `continue`, so a day that could not be
-    computed silently vanished and the caller never knew. A missing day is not
-    the same as a feasible day. Skipped days are now RETURNED and must be shown.
+    Report skipped days separately so missing windows cannot count as feasible.
     """
     out: list[DayWindow] = []
     skipped: list[dict] = []
@@ -282,13 +218,7 @@ def month_windows(
 
 
 def drift(cal: Calibration, start: Date, days: int = 30) -> dict:
-    """
-    How the eating window moves across the month.
-
-    THIS IS THE FEATURE. The window is not constant, so feasibility is not
-    constant. Returns the shortest day - the day the regimen is most likely
-    to break.
-    """
+    """Summarise the range of eating windows, flagged dates and skipped days."""
     ws, skipped = month_windows(cal, start, days)
     if not ws:
         raise WindowImplausible(f"no plausible windows for {cal.city} from {start}")

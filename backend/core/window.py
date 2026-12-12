@@ -15,13 +15,14 @@ Meal anchors within the window:
     iftar meal   : t = 0            .. IFTAR_MEAL_MIN
     suhoor meal  : t = W - SUHOOR_MEAL_MIN .. W
 
-The full dosing cycle is 1440 minutes. The overnight gap (last dose of day N to
-first dose of day N+1) is therefore  (t_first + 1440) - t_last.
+The overnight gap from the last dose to the next first dose is
+(t_first + cycle_min) - t_last. Manual clock-only windows assume a 24-hour cycle.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta, timezone
 
 DAY_MIN = 1440
 IFTAR_MEAL_MIN = 45     # duration of the iftar meal
@@ -58,6 +59,7 @@ class Window:
     iftar_meal_end: int
     suhoor_meal_start: int
     suhoor_meal_end: int
+    iftar_instant: datetime | None = None
 
     @property
     def n_slots(self) -> int:
@@ -65,22 +67,20 @@ class Window:
 
     @property
     def cycle_min(self) -> int:
-        """
-        The TRUE length of one dosing cycle: fast + eating window.
-
-        This is 1440 on a normal day, but 1380 or 1500 across a DST boundary.
-        The overnight-wrap constraint in solve.py MUST use this, not a
-        hardcoded 1440, or the wrap arithmetic is an hour out on two days a
-        year - and the wrap is exactly what the mid-month failure depends on.
-        """
+        """Elapsed minutes from one dawn to the next, including solar drift."""
         return self.fast_duration_min + self.eating_window_min
 
     def to_wall(self, t: int) -> str:
         """minutes-from-iftar -> wall clock 'HH:MM'."""
+        if self.iftar_instant is not None:
+            # Advance in UTC so a skipped or repeated hour maps to the correct clock time.
+            instant = self.iftar_instant.astimezone(timezone.utc) + timedelta(minutes=t)
+            return instant.astimezone(self.iftar_instant.tzinfo).strftime("%H:%M")
         return min_to_hhmm(self.iftar_wall + t)
 
     def as_dict(self) -> dict:
         d = asdict(self)
+        d.pop("iftar_instant")
         d["iftar"] = min_to_hhmm(self.iftar_wall)
         d["suhoor_end"] = min_to_hhmm(self.suhoor_end_wall)
         return d
@@ -91,6 +91,8 @@ def build_window_exact(
     suhoor_end_wall_min: int,
     eating_window_min: int,
     fast_duration_min: int,
+    *,
+    iftar_instant: datetime | None = None,
 ) -> Window:
     """
     Build a Window from TRUE elapsed minutes computed upstream from tz-aware
@@ -99,6 +101,8 @@ def build_window_exact(
     build_window() below derives the durations from wall-clock subtraction,
     which is correct only when the day is exactly 1440 minutes long.
     """
+    if iftar_instant is not None and iftar_instant.utcoffset() is None:
+        raise ValueError("iftar_instant must be timezone-aware")
     if eating_window_min <= 0 or fast_duration_min <= 0:
         raise ValueError(
             f"degenerate window: eating={eating_window_min} fast={fast_duration_min}"
@@ -116,6 +120,7 @@ def build_window_exact(
         iftar_meal_end=IFTAR_MEAL_MIN,
         suhoor_meal_start=eating_window_min - SUHOOR_MEAL_MIN,
         suhoor_meal_end=eating_window_min,
+        iftar_instant=iftar_instant,
     )
 
 

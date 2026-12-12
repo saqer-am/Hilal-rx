@@ -118,7 +118,7 @@ class _Model:
                 ).OnlyEnforceIf(lit)
 
     def add_max_interval(self) -> None:
-        """Includes the OVERNIGHT WRAP: (t_first + 1440) - t_last <= max."""
+        """Limit the gap from the last dose to the first dose of the next cycle."""
         for p in self.p:
             if p.max_interval_min is None:
                 continue
@@ -126,10 +126,7 @@ class _Model:
             ts = self.t[p.id]
             for i in range(p.doses_per_day - 1):
                 self.m.Add(ts[i + 1] - ts[i] <= p.max_interval_min).OnlyEnforceIf(lit)
-            # the wrap - this is the constraint everyone forgets.
-            # cycle_min is the TRUE day length (1440 normally, 1380/1500 across
-            # a DST boundary). Hardcoding 1440 here is an hour out on two days
-            # a year, and this constraint is what the mid-month failure rests on.
+            # Use the elapsed cycle because local dawn times and UTC offsets can change.
             self.m.Add(
                 (ts[0] + self.w.cycle_min) - ts[-1] <= p.max_interval_min
             ).OnlyEnforceIf(lit)

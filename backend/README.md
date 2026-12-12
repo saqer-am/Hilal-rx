@@ -1,10 +1,10 @@
 # HILAL Rx - Fasting-aware medication intelligence
 
-Deterministic constraint solver and bounded intelligence workspace. **192 tests green.**
+The backend includes a deterministic constraint solver and 217 tests covering scheduling, clinical safety gates and API behaviour.
 
 ## Run
 ```bash
-pip install ortools fastapi uvicorn pytest httpx
+pip install ortools fastapi uvicorn pytest httpx adhanpy
 python demo.py                 # the three patients, end to end
 python -m pytest tests/ -q     # solver, API and safety gates
 uvicorn api.main:app --reload  # the API

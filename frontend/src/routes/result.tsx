@@ -34,7 +34,6 @@ import { RecruiterSandboxBar } from "@/components/RecruiterSandboxBar";
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   BookOpenCheck,
   Bell,
   BellRing,
@@ -81,6 +80,7 @@ function ResultPage() {
   const { calibration, start_date, days, medicines, demoIds, isDemoCase } = useApp();
   const activeReferral = useApp((state) => state.activeReferral);
   const setActiveReferral = useApp((state) => state.setActiveReferral);
+  const userId = useAuth((state) => state.user?.id);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
   const [handoffPharmacy, setHandoffPharmacy] = useState<NearbyPharmacy | null>(null);
 
@@ -221,16 +221,9 @@ function ResultPage() {
     schedule.length > 0 ? schedule : referenceDay?.day_index === 1 ? extractSchedule(p) : [];
   const selectedSchedule = selectedDay?.feasible ? fallbackSchedule : [];
   const referenceSchedule = selectedDay?.feasible ? [] : fallbackSchedule;
-  const reminderDoses = selectedDay
-    ? [
-        ...(selectedSchedule[0]?.doses ?? []).map((dose) => ({
-          medicine: doseName(dose),
-          time: doseTime(dose),
-          note: plainDoseInstruction(dose.note || dose.instructions),
-        })),
-        ...prescriptionReminderDoses(prescriptionOnlyMedicines),
-      ].filter((dose) => dose.time)
-    : [];
+  // Day cases and prescan schedules are previews. Only a reviewed case can release events.
+  const approvalBlocked = m.approval_blocked !== false;
+  const manualDoses = prescriptionReminderDoses(prescriptionOnlyMedicines);
   const referralDay =
     calendar.find((day) => day.day_index === m.first_failure?.day_index) ??
     selectedDay ??
@@ -268,13 +261,20 @@ function ResultPage() {
 
           {activeReferral && (
             <PatientReviewTracker
+              key={`${userId}-${activeReferral.case_id}`}
               caseId={activeReferral.case_id}
+              userId={userId}
+              reminderDate={activeReferral.reminderDate ?? start_date}
+              approvalBlocked={approvalBlocked}
               onStartAgain={() => setActiveReferral(null)}
             />
           )}
 
           {!demoIds?.length && medicines.length > 0 && (
             <PrescriptionSummary medicines={medicines} />
+          )}
+          {!approvalBlocked && selectedDay && manualDoses.length > 0 && (
+            <ReminderPanel key={selectedDay.date} date={selectedDay.date} doses={manualDoses} />
           )}
 
           {status === "TIGHT" && <RequirementsPanel p={p} />}
@@ -307,13 +307,19 @@ function ResultPage() {
             />
           )}
 
-          {selectedDay?.feasible && reminderDoses.length > 0 && (
-            <ReminderPanel date={selectedDay.date} doses={reminderDoses} />
-          )}
-
-          {selectedDay && !selectedDay.feasible && referralBody && (
-            <TimingReviewCallout>
-              <SendToPharmacist body={referralBody} primary label="Ask a pharmacist" />
+          {(approvalBlocked || !activeReferral) && (
+            <TimingReviewCallout blocked={approvalBlocked}>
+              {approvalBlocked ? (
+                <Button asChild variant="outline">
+                  <Link to="/">Check fasting settings</Link>
+                </Button>
+              ) : referralBody && referralDay ? (
+                <SendToPharmacist
+                  key={JSON.stringify([userId, referralDay.date, referralBody])}
+                  body={referralBody}
+                  date={referralDay.date}
+                />
+              ) : null}
             </TimingReviewCallout>
           )}
         </div>
@@ -367,9 +373,6 @@ function ResultPage() {
           day={selectedDay}
           schedule={selectedSchedule}
         />
-        {m.referral_recommended && referralBody && selectedDay?.feasible && (
-          <SendToPharmacist body={referralBody} primary={status === "TIGHT"} />
-        )}
       </div>
 
       <DemoWarning text={m.demo_warning ?? p.demo_warning ?? dayCase.data?.demo_warning} />
@@ -1055,10 +1058,20 @@ function DoseList({ doses }: { doses: ScheduleDose[] }) {
   );
 }
 
-type ReminderDose = { medicine: string; time: string; note?: string };
+type ReminderDose = { medicine: string; time: string; note?: string; date?: string };
 
-function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] }) {
-  const storageKey = `hilal.reminders.${date}`;
+function ReminderPanel({
+  date,
+  doses,
+  reviewedCaseId,
+}: {
+  date: string;
+  doses: ReminderDose[];
+  reviewedCaseId?: string;
+}) {
+  const storageKey = reviewedCaseId
+    ? `hilal.reminders.${reviewedCaseId}.${date}`
+    : `hilal.reminders.${date}`;
   const [browserEnabled, setBrowserEnabled] = useState(false);
   const [message, setMessage] = useState("");
   const notificationSupported = typeof window !== "undefined" && "Notification" in window;
@@ -1119,9 +1132,12 @@ function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] })
             <BellRing className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-xl font-semibold text-foreground">Remind me to take my medicine</h2>
+            <h2 className="text-xl font-semibold text-foreground">
+              {reviewedCaseId ? "Reviewed medicine reminders" : "Reminders for times you entered"}
+            </h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Use the times shown for {formatDate(date, "en")}.
+              {reviewedCaseId ? "Reviewed night starting" : "Prescription times only for"}{" "}
+              {formatDate(date, "en")}.
             </p>
           </div>
         </div>
@@ -1139,6 +1155,7 @@ function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] })
             </div>
             <time className="text-lg font-bold text-primary" dir="ltr">
               {dose.time}
+              {dose.date && dose.date !== date && <span className="text-xs"> next day</span>}
             </time>
           </li>
         ))}
@@ -1162,7 +1179,7 @@ function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] })
           className="min-h-12 whitespace-normal"
           onClick={() => downloadReminderCalendar(date, doses)}
         >
-          <CalendarPlus /> Add to phone calendar
+          <CalendarPlus /> {reviewedCaseId ? "Add all to calendar" : "Add to phone calendar"}
         </Button>
         <p className="text-xs leading-5 text-muted-foreground sm:col-span-2">
           Phone-calendar reminders continue after HILAL is closed. Browser reminders work while
@@ -1178,15 +1195,18 @@ function ReminderPanel({ date, doses }: { date: string; doses: ReminderDose[] })
   );
 }
 
-function TimingReviewCallout({ children }: { children: ReactNode }) {
+function TimingReviewCallout({ blocked, children }: { blocked: boolean; children: ReactNode }) {
   return (
     <section className="rounded-lg border-2 border-[color:color-mix(in_oklab,var(--warn)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--warn)_6%,transparent)] p-5 md:p-6">
       <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
         <div>
-          <h2 className="text-xl font-semibold text-foreground">Need a different time?</h2>
+          <h2 className="text-xl font-semibold text-foreground">
+            {blocked ? "Check the fasting window" : "Request a pharmacist review"}
+          </h2>
           <p className="mt-2 max-w-2xl text-base leading-7 text-muted-foreground">
-            A pharmacist can review your saved prescription and fasting window. HILAL will not
-            change your timing automatically.
+            {blocked
+              ? "Some fasting windows are uncertain or missing. Reminders and calendar export are unavailable. Check your dates and location with a pharmacist."
+              : "This calculation is a preview. A pharmacist must approve the calculated times before you can set reminders or add them to your calendar."}
           </p>
         </div>
         <div>{children}</div>
@@ -1416,19 +1436,10 @@ function DemoWarning({ text }: { text?: string }) {
   );
 }
 
-function SendToPharmacist({
-  body,
-  primary,
-  label,
-}: {
-  body: CaseRequest;
-  primary?: boolean;
-  label?: string;
-}) {
+function SendToPharmacist({ body, date }: { body: CaseRequest; date: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const user = useAuth((state) => state.user);
-  const activeReferral = useApp((state) => state.activeReferral);
   const setActiveReferral = useApp((state) => state.setActiveReferral);
 
   const mutation = useMutation({
@@ -1436,23 +1447,19 @@ function SendToPharmacist({
       const created = await api.createCase(body);
       return await api.refer(created.case_id);
     },
-    onSuccess: (response) => setActiveReferral(response),
   });
-
-  if (activeReferral) return null;
 
   if (!user) {
     return (
       <div className="max-w-xs space-y-2">
         <Button
-          size={primary ? "lg" : "default"}
-          variant={primary ? "default" : "outline"}
-          className={primary ? "h-11 w-full px-6 sm:w-auto" : ""}
+          size="lg"
+          className="h-11 w-full px-6 sm:w-auto"
           onClick={() =>
             void navigate({ to: "/login", search: { next: "/result", intent: "refer" } })
           }
         >
-          <LogIn /> {label ?? "Ask a pharmacist"}
+          <LogIn /> Ask a pharmacist
         </Button>
         <p className="text-xs leading-5 text-muted-foreground">
           Sign in securely to send this result. No account is needed to calculate or view it.
@@ -1464,14 +1471,17 @@ function SendToPharmacist({
   return (
     <div className="space-y-2">
       <Button
-        size={primary ? "lg" : "default"}
-        variant={primary ? "default" : "outline"}
-        className={primary ? "h-11 px-6" : ""}
-        onClick={() => mutation.mutate()}
+        size="lg"
+        className="h-11 px-6"
+        onClick={() =>
+          mutation.mutate(undefined, {
+            onSuccess: (response) => setActiveReferral({ ...response, reminderDate: date }),
+          })
+        }
         disabled={mutation.isPending}
       >
-        {primary ? <Send /> : <ArrowRight />}
-        {mutation.isPending ? t("sending") : (label ?? t("send_to_pharmacist"))}
+        <Send />
+        {mutation.isPending ? t("sending") : t("send_to_pharmacist")}
       </Button>
       {mutation.error && (
         <p className="mono text-xs text-destructive">{(mutation.error as Error).message}</p>
@@ -1482,13 +1492,18 @@ function SendToPharmacist({
 
 function PatientReviewTracker({
   caseId,
+  userId,
+  reminderDate,
+  approvalBlocked,
   onStartAgain,
 }: {
   caseId: string;
+  userId?: string;
+  reminderDate: string;
+  approvalBlocked: boolean;
   onStartAgain: () => void;
 }) {
   const client = useQueryClient();
-  const reminderDate = useApp((state) => state.start_date);
   const [message, setMessage] = useState("");
   const review = useQuery({
     queryKey: ["patient-review-status", caseId],
@@ -1497,7 +1512,7 @@ function PatientReviewTracker({
     retry: 1,
   });
   const conversation = useQuery({
-    queryKey: ["patient-case-conversation", caseId],
+    queryKey: ["patient-case-conversation", caseId, userId],
     queryFn: () => api.caseConversation(caseId),
     refetchInterval: 8_000,
     retry: 1,
@@ -1506,7 +1521,7 @@ function PatientReviewTracker({
     mutationFn: () => api.sendPatientMessage(caseId, message.trim()),
     onSuccess: (response) => {
       setMessage("");
-      client.setQueryData(["patient-case-conversation", caseId], response);
+      client.setQueryData(["patient-case-conversation", caseId, userId], response);
       client.setQueryData(["patient-review-status", caseId], response.status);
     },
   });
@@ -1515,7 +1530,7 @@ function PatientReviewTracker({
   const completed = ["APPROVED", "CHANGES_REQUESTED", "NOT_AGREED"].includes(state);
   const messagePermissions = conversation.data?.permissions;
   const reviewedResult = useQuery({
-    queryKey: ["patient-reviewed-result", caseId],
+    queryKey: ["patient-reviewed-result", caseId, userId],
     queryFn: () => api.caseReviewResult(caseId),
     enabled: state === "APPROVED",
     retry: 1,
@@ -1527,6 +1542,18 @@ function PatientReviewTracker({
       void reviewedResult.refetch();
     },
   });
+  const reviewedWindow =
+    !approvalBlocked &&
+    state === "APPROVED" &&
+    review.isSuccess &&
+    review.data.case_id === caseId &&
+    review.data.can_create_reminders &&
+    reviewedResult.isSuccess &&
+    reviewedResult.data.case_id === caseId &&
+    reviewedResult.data.review_status.state === "APPROVED" &&
+    reviewedResult.data.review_status.can_create_reminders
+      ? reviewedResult.data.window
+      : undefined;
 
   const missingReview = [review.error, conversation.error].some(
     (error) => error instanceof ApiError && error.status === 404,
@@ -1578,7 +1605,14 @@ function PatientReviewTracker({
           )}
         </div>
       )}
-      {reviewedResult.data?.schedule?.length ? (
+      {!approvalBlocked && !reviewedWindow && (
+        <p role="status" className="border-t border-border bg-secondary/40 px-5 py-3 text-sm">
+          {review.isError || reviewedResult.isError
+            ? "We could not confirm the reviewed schedule. Sign in as the patient and refresh before setting reminders or exporting times."
+            : "Reminders and calendar export require a pharmacist-approved schedule."}
+        </p>
+      )}
+      {state === "APPROVED" && reviewedResult.data?.schedule?.length ? (
         <div className="border-t border-border px-5 py-5">
           <div className="flex items-center gap-2 text-[color:var(--verified)]">
             <CheckCircle2 className="h-4 w-4" />
@@ -1605,17 +1639,16 @@ function PatientReviewTracker({
               {reviewedResult.data.provenance.banner}
             </p>
           )}
-          {review.data?.can_create_reminders && (
+          {reviewedWindow && (
             <ReviewedReminderRelease
+              caseId={caseId}
               date={reminderDate}
+              iftar={reviewedWindow.iftar}
               events={
-                releaseReminders.data?.events ??
-                reviewedResult.data.schedule.map((dose) => ({
-                  time: dose.wall,
-                  title: dose.name_en,
-                }))
+                releaseReminders.data?.status === "CALENDAR_REMINDERS_CREATED"
+                  ? releaseReminders.data.events
+                  : []
               }
-              released={Boolean(releaseReminders.data)}
               pending={releaseReminders.isPending}
               onRelease={() => releaseReminders.mutate()}
             />
@@ -1731,20 +1764,31 @@ function PatientReviewTracker({
 }
 
 function ReviewedReminderRelease({
+  caseId,
   date,
+  iftar,
   events,
-  released,
   pending,
   onRelease,
 }: {
+  caseId: string;
   date: string;
+  iftar: string;
   events: Array<{ time: string; title: string }>;
-  released: boolean;
   pending: boolean;
   onRelease: () => void;
 }) {
   const [alertMessage, setAlertMessage] = useState("");
-  const doses = events.map((event) => ({ medicine: event.title, time: event.time }));
+  const released = events.length > 0;
+  // A reviewed night starts at iftar and ends on the following calendar date.
+  const tomorrow = new Date(`${date}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const doses = events.map((event) => ({
+    medicine: event.title,
+    time: event.time,
+    date:
+      clockMinutes(event.time) < clockMinutes(iftar) ? tomorrow.toISOString().slice(0, 10) : date,
+  }));
 
   const sendTestAlert = async () => {
     if (!("Notification" in window)) {
@@ -1782,7 +1826,7 @@ function ReviewedReminderRelease({
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             {released
               ? "The calendar and notification preview now use the pharmacist-reviewed schedule."
-              : "This server gate remains locked until the pharmacist has completed the case."}
+              : "Release the times approved by your pharmacist to set reminders or add them to your calendar."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {!released ? (
@@ -1791,23 +1835,14 @@ function ReviewedReminderRelease({
                 Release reviewed reminders
               </Button>
             ) : (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => downloadReminderCalendar(date, doses)}
-                >
-                  <CalendarPlus /> Add all to calendar
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void sendTestAlert()}
-                >
-                  <Bell /> Send a test alert
-                </Button>
-              </>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void sendTestAlert()}
+              >
+                <Bell /> Send a test alert
+              </Button>
             )}
           </div>
           {alertMessage && (
@@ -1817,6 +1852,7 @@ function ReviewedReminderRelease({
           )}
         </div>
       </div>
+      {released && <ReminderPanel date={date} doses={doses} reviewedCaseId={caseId} />}
     </div>
   );
 }
@@ -1949,7 +1985,7 @@ function plainRequirement(requirement: PrescanResponse["requirements"][number]) 
 function scheduleBrowserNotifications(date: string, doses: ReminderDose[]) {
   const maximumDelay = 2_147_000_000;
   return doses.flatMap((dose) => {
-    const when = new Date(`${date}T${dose.time}:00`).getTime();
+    const when = new Date(`${dose.date ?? date}T${dose.time}:00`).getTime();
     const delay = when - Date.now();
     if (!Number.isFinite(delay) || delay <= 0 || delay > maximumDelay) return [];
     const timer = window.setTimeout(() => {
@@ -1965,7 +2001,7 @@ function scheduleBrowserNotifications(date: string, doses: ReminderDose[]) {
 function hasSchedulableBrowserNotification(date: string, doses: ReminderDose[]) {
   const maximumDelay = 2_147_000_000;
   return doses.some((dose) => {
-    const delay = new Date(`${date}T${dose.time}:00`).getTime() - Date.now();
+    const delay = new Date(`${dose.date ?? date}T${dose.time}:00`).getTime() - Date.now();
     return Number.isFinite(delay) && delay > 0 && delay <= maximumDelay;
   });
 }
@@ -1974,8 +2010,8 @@ function downloadReminderCalendar(date: string, doses: ReminderDose[]) {
   const events = doses
     .map((dose, index) => {
       const time = dose.time.replace(":", "");
-      const start = calendarDateTime(date, dose.time);
-      const end = calendarDateTime(date, dose.time, 10);
+      const start = calendarDateTime(dose.date ?? date, dose.time);
+      const end = calendarDateTime(dose.date ?? date, dose.time, 10);
       return [
         "BEGIN:VEVENT",
         `UID:hilal-${date.replaceAll("-", "")}-${time}-${index}@hilal-rx`,
